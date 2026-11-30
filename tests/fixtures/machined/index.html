@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <title>Material size study</title
+  ><link rel="icon" href="data:," /><style>
+    body {
+      margin: 36px;
+      display: grid;
+      gap: 22px;
+      background: #fff;
+    }
+    .metal,
+    .wire {
+      width: var(--w, 160px);
+      height: calc(var(--w, 160px) / 2);
+    }
+    .metal {
+      border-radius: 18%;
+    }
+    .metal:not([data-oyn-active]) {
+      background: #ddd;
+    }
+  </style>
+  <div class="metal"></div>
+  <div class="wire"></div>
+  <div
+    class="bed"
+    style="
+      position: absolute;
+      left: 300px;
+      top: 80px;
+      width: 200px;
+      height: 90px;
+    "
+  ></div>
+  <script type="module">
+    import { createEngine, createSurface } from "@oyn/core";
+    import { machined, filament, keybed } from "@oyn/materials";
+    const e = createEngine();
+    for (const [selector, material, props] of [
+      [".metal", machined, { relief: 0.07 }],
+      [
+        ".wire",
+        filament,
+        {
+          radius: 0.07,
+          color: "#888888",
+          points: [
+            [0, 0.5],
+            [0.12, 0.1],
+            [0.32, 0.1],
+            [0.5, 0.5],
+            [0.68, 0.9],
+            [0.88, 0.9],
+            [1, 0.5],
+          ],
+        },
+      ],
+    ])
+      createSurface(e, { material, props }).bind(
+        document.querySelector(selector),
+      );
+    const floor = createSurface(e, { material: keybed, props: { blocks: [] } });
+    floor.bind(document.querySelector(".bed"));
+    window.setGap = (gap, rise) => {
+      const width = (200 - gap) / 2;
+      floor.update({
+        color: "#dddddd",
+        blocks: [0, width + gap].map((x) => ({
+          x,
+          y: 0,
+          width,
+          height: 90,
+          radius: 6,
+          rise,
+        })),
+      });
+    };
+    window.setGap(8, 10);
+    e.start();
+  </script>
+</html>
