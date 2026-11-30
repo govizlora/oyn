@@ -1,4 +1,5 @@
-import { barCount, orange, samplePeaks, waveStart, waveWidth } from "./display-wave.js";
+import { bindDisc } from "./turn-disc.js";
+import { barCount, orange, waveStart, waveWidth } from "./display-wave.js";
 import { mountGrainControl } from "./grain-control.js";
 import { createEngine, createSurface } from "@oyn/core";
 import { studioFinish, aluminum, porcelain } from "./finish.js";
@@ -10,6 +11,15 @@ if (new URLSearchParams(location.search).get("view") === "shoulder")
   document.documentElement.dataset.view = "shoulder";
 const engine = createEngine(),
   clean = [];
+const focusMode = new AbortController();
+const focusOptions = { capture: true, signal: focusMode.signal };
+window.addEventListener("keydown", e => {
+  if (e.key === "Tab") document.documentElement.setAttribute("data-tab-focus", "");
+}, focusOptions);
+window.addEventListener("pointerdown", () => {
+  document.documentElement.removeAttribute("data-tab-focus");
+}, focusOptions);
+clean.push(() => focusMode.abort());
 const pitch =
   ((parseFloat(getComputedStyle($(".housing")).getPropertyValue("--pitch")) ||
     0) *
@@ -58,8 +68,9 @@ const wave = $(".wave"),
     wave.appendChild(document.createElement("i")),
   );
 const loop = $(".loop input");
+const slider = $(".bearing input");
 const transport = createTransport({
-  slider: $(".bearing input"),
+  slider,
   readout: $("#take"),
   record: $(".rec"),
   loop,
@@ -77,12 +88,14 @@ const transport = createTransport({
   onSelect(n) {
     cues.forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === n)));
   },
-  onWave(data) {
-    const peaks = samplePeaks(data);
+  onWave(peaks) {
     updateDisplay({samples: peaks});
-    bars.forEach((b, i) => (b.style.height = 4 + peaks[i] * 90 + "%"));
+    bars.forEach((b, i) => {
+      b.style.height = (peaks[i] < 0 ? 0 : 4 + peaks[i] * 90) + "%";
+    });
   },
 });
+clean.push(bindDisc(slider.parentElement, slider, transport));
 cues.forEach((b, i) => (b.onclick = () => transport.select(i + 1)));
 $(".rec").onclick = transport.capture;
 $("[aria-label=Play]").onclick = transport.play;

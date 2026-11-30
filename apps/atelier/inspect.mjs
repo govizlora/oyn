@@ -84,7 +84,16 @@ try {
     () =>
       document.querySelector(".rec").getAttribute("aria-pressed") === "true",
   );
-  await p.waitForTimeout(550);
+  await p.waitForFunction(() => {
+    const bars = [...document.querySelectorAll(".wave i")];
+    return +document.querySelector(".bearing input").value > 15 &&
+      bars.some(b => parseFloat(b.style.height) > 4) &&
+      bars.at(-1).style.height === "0%" &&
+      document.querySelector("#elapsed").textContent !== "0:00.0";
+  });
+  const livePosition = Number(await range.inputValue());
+  await p.waitForFunction(f => +document.querySelector(".bearing input").value > f+5, livePosition);
+  if (process.env.REC_PREVIEW) await p.locator(".display").screenshot({path:process.env.REC_PREVIEW});
   await p.getByRole("button", { name: "Stop" }).click();
   await p.waitForFunction(
     () => document.querySelector("#take").textContent === "TAKE 03",
