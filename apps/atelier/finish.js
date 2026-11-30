@@ -205,13 +205,18 @@ export const studioFinish = {
                 : 0;
         return { x: margin, y: margin };
       },
-      update({ angle = 0, grain = stock?.[4] ?? 0 }) {
+      update({ angle = 0, grain = stock?.[4] ?? 0, position, samples }) {
         setGrain(grain);
         parameters.set(6, angle);
+        if (position !== undefined) parameters.set(25, position);
+        if (samples) {
+          this.data = { bytes: new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength) };
+          return "draw";
+        }
       },
       bind(context) {
         if (scene.bind)
-          return scene.bind(context, { form, centre, pitch, mount });
+          return scene.bind(context, { form, centre, pitch, mount, parameters });
         const off = context.inputs.pointer.subscribe(context.requestDraw);
         let rect;
         return {

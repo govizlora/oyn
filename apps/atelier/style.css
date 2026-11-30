@@ -134,9 +134,10 @@ main {
 }
 .wave {
   position: absolute;
-  left: 30.2%;
-  width: 62.3%;
-  height: 55%;
+  left: var(--wave-start);
+  width: var(--wave-width);
+  height: 100%;
+  padding-block: calc(20 * var(--u));
   display: flex;
   align-items: center;
   gap: calc(0.95 * var(--u));
@@ -152,9 +153,10 @@ main {
   position: absolute;
   left: var(--position, 0%);
   width: calc(0.75 * var(--u));
-  height: 90%;
-  background: #ccd6d885;
+  inset-block: calc(2 * var(--u));
+  background: var(--orange);
 }
+.display[data-oyn-active] .wave { display: none; }
 .bed {
   top: calc(114 * var(--u));
   height: calc(282 * var(--u));
@@ -289,7 +291,7 @@ main {
   box-shadow: inset 0 calc(1.5 * var(--u)) calc(2 * var(--u)) #37343099;
 }
 .loop input:checked + .track:not([data-oyn-active]) {
-  background: #e47742;
+  background: var(--orange);
 }
 .thumb {
   position: absolute;

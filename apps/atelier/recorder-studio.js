@@ -1,3 +1,4 @@
+import { displayWaveWGSL, waveStart, waveWidth } from "./display-wave.js";
 import { ceramicGlossyNormalsWGSL } from "../../packages/materials/src/ceramic/effects/ceramic-geometry.ts";
 import { darkReflectionWGSL } from "../../packages/materials/src/ceramic/effects/dark-reflection.ts";
 import engraved from "./engraving.txt?raw";
@@ -96,7 +97,8 @@ fn letter(p:vec2f)->f32{
 `,
   hull: /* wgsl */ `fn hull(p:vec2f)->f32{return min(box(p-vec2f(-208.2,0),vec2f(204),33),box(p-vec2f(252.2,0),vec2f(248,204),26));}
 `,
-  keyShade: /* wgsl */ `// Heights share the DOM keys' travel; project each caster onto the receiving plane.
+  keyShade: /* wgsl */ `${displayWaveWGSL}
+// Heights share the DOM keys' travel; project each caster onto the receiving plane.
 fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
  var visibility=0.0;
  for(var i=0u;i<7u;i++){
@@ -221,7 +223,10 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
   let wall=edgeDir(q,h,r.form.w);
   let lens=wall*(seatDepth/glassRoll)*t/sqrt(1.0-t*t);
   slope=lens;cover*=glass;
-  tint=vec3f(.104,.118,.122);gloss=.23;rough=.28;
+  let backing=vec3f(.104,.118,.122);
+  let transmission=mix(1.0,.24,t*t);
+  tint=mix(backing,waveReadout(q,backing,lamp.xy-world,aa),transmission);
+  gloss=.23;rough=.28;
  }
  if(k==7.0){
   tint=vec3f(.244,.235,.223);gloss=.035;rough=.52;slope*=-1.0;
@@ -234,7 +239,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
   tint=vec3f(.746,.742,.733);gloss=.1;rough=.31;
  }
  if(k==9.0){
-  tint=select(vec3f(.225,.213,.201),vec3f(.835,.402,.170),f.geo.x>0.5);
+  tint=select(vec3f(.225,.213,.201),recorderOrange,f.geo.x>0.5);
   slope=-.85*edgeDir(p,h,r.form.w)*roll;rough=.43;gloss=.06;
   let lip=box(p-ray*2.25,h,r.form.w);
   occlusion*=1.0-.23*smoothstep(-1.0,1.3,lip);
@@ -259,7 +264,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
 `,
   bind(
     { element, inputs, signal, requestDraw },
-    { form, centre, pitch, mount },
+    { form, centre, pitch, mount, parameters },
   ) {
     const off = inputs.pointer.subscribe(requestDraw);
     signal.addEventListener("abort", off, { once: true });
@@ -286,6 +291,22 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
     const stage = element.closest("main") ?? element;
     const receivers = key || form[0] === 7 || mount === 2;
     const caps = receivers ? [...stage.querySelectorAll(".key")] : [];
+    const display = form[0] === 5;
+    const reduced = display && matchMedia("(prefers-reduced-motion: reduce)");
+    let focus = 0, last = 0;
+    function displayFocus(x, y) {
+      const needle = parameters.get(25);
+      const localX = x - centre[0], localY = y - centre[1];
+      const over = Math.abs(localX) < form[1]/2 && Math.abs(localY) < form[2]/2;
+      const target = over ? Math.min(1, Math.max(0, (localX/form[1]+.5-waveStart)/waveWidth)) : needle;
+      const now = performance.now();
+      const step = Math.min(45, now-last);
+      last = now;
+      focus = reduced.matches ? target : focus+(target-focus)*(-Math.expm1(-step/62));
+      if (Math.abs(target-focus) < .0004) focus = target;
+      else requestDraw();
+      return focus;
+    }
     let rect;
     return {
       measure() {
@@ -313,7 +334,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
         });
         const s = inputs.pointer.getSnapshot();
         if (!rect || !s.position || !s.inside || !s.visible || !s.focused)
-          return [-230, -350, state, ...lanes, fill];
+          return [-230, -350, display ? displayFocus(Infinity, Infinity) : state, ...lanes, fill];
         const scale = 912.4 / Math.max(1, rect.width);
         let x = (s.position.x - rect.left - rect.width / 2) * scale,
           y =
@@ -329,7 +350,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
         return [
           44 + x,
           y,
-          state,
+          display ? displayFocus(44+x, y) : state,
           ...lanes,
           fill,
         ];
