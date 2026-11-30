@@ -1,3 +1,4 @@
+import { barCount, orange, samplePeaks, waveStart, waveWidth } from "./display-wave.js";
 import { mountGrainControl } from "./grain-control.js";
 import { createEngine, createSurface } from "@oyn/core";
 import { studioFinish, aluminum, porcelain } from "./finish.js";
@@ -39,7 +40,11 @@ const panelFinish = attach($(".panel .plate-face"), aluminum(chassis), {
   mount: 2,
 });
 mountGrainControl(grain => { deckFinish({grain}); panelFinish({grain}); });
-bind($(".display"), 5, 404, 90, 14, 218.2, -147);
+const display = $(".display");
+display.style.setProperty("--wave-start",waveStart*100+"%");
+display.style.setProperty("--wave-width",waveWidth*100+"%");
+document.querySelector(".housing").style.setProperty("--orange",orange);
+const updateDisplay = bind(display, 5, 404, 90, 14, 218.2, -147);
 const rotor = $(".rotor"),
   rotate = bind(rotor, 1, 386.8, 386.8, 193.4, -208.2, 0);
 const keys = [...document.querySelectorAll(".key")],
@@ -49,7 +54,7 @@ keys.forEach((k, i) => {
   attach(k, porcelain(shape), { centre, pitch, keyShadow: true });
 });
 const wave = $(".wave"),
-  bars = Array.from({ length: 90 }, () =>
+  bars = Array.from({ length: barCount }, () =>
     wave.appendChild(document.createElement("i")),
   );
 const loop = $(".loop input");
@@ -62,6 +67,7 @@ const transport = createTransport({
     const degrees = f * 360;
     rotor.style.setProperty("--turn", degrees + "deg");
     rotate({angle: degrees * Math.PI / 180});
+    updateDisplay({position:f});
     wave.style.setProperty("--position", 100 * f + "%");
     $("#elapsed").textContent =
       Math.floor(seconds / 60) +
@@ -72,18 +78,9 @@ const transport = createTransport({
     cues.forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === n)));
   },
   onWave(data) {
-    const peaks = bars.map((_, i) => {
-      let peak = 0;
-      for (
-        let j = Math.floor((i * data.length) / bars.length);
-        j < ((i + 1) * data.length) / bars.length;
-        j += 4
-      )
-        peak = Math.max(peak, Math.abs(data[j]));
-      return peak;
-    });
-    const max = Math.max(0.0001, ...peaks);
-    bars.forEach((b, i) => (b.style.height = 4 + (peaks[i] / max) * 90 + "%"));
+    const peaks = samplePeaks(data);
+    updateDisplay({samples: peaks});
+    bars.forEach((b, i) => (b.style.height = 4 + peaks[i] * 90 + "%"));
   },
 });
 cues.forEach((b, i) => (b.onclick = () => transport.select(i + 1)));
