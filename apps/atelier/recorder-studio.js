@@ -223,9 +223,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
   let wall=edgeDir(q,h,r.form.w);
   let lens=wall*(seatDepth/glassRoll)*t/sqrt(1.0-t*t);
   slope=lens;cover*=glass;
-  let backing=vec3f(.104,.118,.122);
-  let transmission=mix(1.0,.24,t*t);
-  tint=mix(backing,waveReadout(q,backing,lamp.xy-world,aa),transmission);
+  tint=vec3f(.104,.118,.122);
   gloss=.23;rough=.28;
  }
  if(k==7.0){
@@ -249,6 +247,8 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
  if(k==5.0){
    let q=glassPoint(p,h,r.form.w,eye);
    let sd=box(q,h,r.form.w)+seatWidth;
+   let roll=clamp(1.0+sd/glassRoll,0.0,1.0);
+   c=mix(c,waveReadout(q,c,lamp.xy-world,aa),mix(1.0,.24,roll*roll));
    glint=rimReflection(sd,2.35,edgeDir(q,h,r.form.w),H,lamp.xy-world,max(.1,fwidth(sd)));
  }
  if(shaped && r.cut.w>0.0 && !skirt){
@@ -256,6 +256,12 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
  }
  glint=max(glint,gripGlint);
  c=mix(c,select(vec3f(.99,.99,.985),vec3f(.96,.975,.98),k==5.0),glint);
+ if(k==5.0){
+    let metal=needleSurface(p,eye,L,H,aa);
+    let alpha=metal.a+cover*(1.0-metal.a);
+    c=mix(c,metal.rgb,metal.a/max(.00001,alpha));
+    cover=alpha;
+ }
  if(k==1.0){
     let window=normalize(vec3f(rot(vec2f(-.30,-.52),-a),1.0));
     let hFill=normalize(window+Vdir);
@@ -293,7 +299,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
     const caps = receivers ? [...stage.querySelectorAll(".key")] : [];
     const display = form[0] === 5;
     const reduced = display && matchMedia("(prefers-reduced-motion: reduce)");
-    let focus = 0, last = 0;
+    let focus = 0, last = 0, lastTarget = 0, departing = 0, departingWeight = 0;
     function displayFocus(x, y) {
       const needle = parameters.get(25);
       const localX = x - centre[0], localY = y - centre[1];
@@ -302,10 +308,19 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
       const now = performance.now();
       const step = Math.min(45, now-last);
       last = now;
-      focus = reduced.matches ? target : focus+(target-focus)*(-Math.expm1(-step/62));
+      if (Math.abs(target-lastTarget) > .5) {
+        departing = focus;
+        departingWeight = 1-departingWeight;
+        focus = target;
+      }
+      lastTarget = target;
+      const decay = reduced.matches ? 0 : Math.exp(-step/62);
+      focus = target+(focus-target)*decay;
+      departingWeight *= decay;
+      if (departingWeight < .001) departingWeight = 0;
       if (Math.abs(target-focus) < .0004) focus = target;
-      else requestDraw();
-      return focus;
+      if (focus !== target || departingWeight) requestDraw();
+      return [focus, departing, departingWeight];
     }
     let rect;
     return {
@@ -334,7 +349,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
         });
         const s = inputs.pointer.getSnapshot();
         if (!rect || !s.position || !s.inside || !s.visible || !s.focused)
-          return [-230, -350, display ? displayFocus(Infinity, Infinity) : state, ...lanes, fill];
+          return [-230, -350, ...(display ? displayFocus(Infinity, Infinity) : [state, ...lanes]), fill];
         const scale = 912.4 / Math.max(1, rect.width);
         let x = (s.position.x - rect.left - rect.width / 2) * scale,
           y =
@@ -350,8 +365,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
         return [
           44 + x,
           y,
-          display ? displayFocus(44+x, y) : state,
-          ...lanes,
+          ...(display ? displayFocus(44+x, y) : [state, ...lanes]),
           fill,
         ];
       },

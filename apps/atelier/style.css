@@ -49,6 +49,9 @@ main {
   background: #807e7b;
 }
 .bearing {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   width: 94.8%;
   aspect-ratio: 1;
   position: relative;
@@ -58,7 +61,9 @@ main {
     0 calc(2 * var(--u)) calc(1.5 * var(--u)) #302e2be0,
     calc(2 * var(--u)) calc(5 * var(--u)) calc(6 * var(--u)) #24211e66;
 }
+.bearing[data-held] { cursor: grabbing; }
 .rotor {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   border-radius: 50%;
@@ -88,12 +93,10 @@ main {
   width: 100%;
   height: 100%;
   opacity: 0;
-  cursor: ew-resize;
-  touch-action: pan-y;
+  pointer-events: none;
 }
-.bearing:focus-within,
-.key:focus-visible,
-.loop:has(input:focus-visible) .track {
+.key:focus { outline: none; }
+[data-tab-focus] :is(.bearing:has(input:focus), .key:focus, .loop:has(input:focus) .track) {
   outline: 2px solid #a4511e;
   outline-offset: 2px;
 }
@@ -152,9 +155,12 @@ main {
   content: "";
   position: absolute;
   left: var(--position, 0%);
-  width: calc(0.75 * var(--u));
-  inset-block: calc(2 * var(--u));
-  background: var(--orange);
+  width: calc(1.35 * var(--u));
+  inset-block: var(--u);
+  translate: -50% 0;
+  border-radius: calc(.4 * var(--u));
+  background: linear-gradient(90deg, #feb38c, var(--orange) 32% 72%, #a45732);
+  box-shadow: calc(2 * var(--u)) var(--u) calc(1.3 * var(--u)) #100e0d85;
 }
 .display[data-oyn-active] .wave { display: none; }
 .bed {
@@ -221,7 +227,7 @@ main {
     --hover-fill: 1;
   }
 }
-:is(.key:focus-visible, .bearing:has(input:focus-visible) .rotor, .loop:has(input:focus-visible) .thumb) {
+[data-tab-focus] :is(.key:focus, .bearing:has(input:focus) .rotor, .loop:has(input:focus) .thumb) {
   --hover-fill: 1;
 }
 :is(.key, .rotor, .thumb):not([data-oyn-active]) {
