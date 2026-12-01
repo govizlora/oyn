@@ -2,7 +2,7 @@ import { Article } from "../../../article";
 import { catalog } from "../../../catalog";
 import { pageMeta } from "../../../meta";
 export const metadata = pageMeta(
-  "Components · OYN",
+  "Components · oyn",
   "Browse working Ceramic controls and their integration examples.",
   "/docs/components/",
 );
@@ -17,7 +17,7 @@ export default function Components() {
             className="border-0 border-t border-solid border-neutral-200 dark:border-neutral-800 py-5"
           >
             <a
-              className="text-xl font-medium no-underline hover:underline"
+              className="text-xl no-underline hover:underline"
               href={page.url + "/"}
             >
               {page.data.title}

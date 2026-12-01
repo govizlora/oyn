@@ -20,7 +20,7 @@ or cancellation. Real input permanently ends automatic motion for this visit.
 Desktop users retain their native cursor; the decorative arrow never intercepts
 clicks or replaces native semantics.
 
-Reduced motion disables automatic movement, and hidden pages pause it. The last
+Reduced motion disables automatic movement, and hidden or unfocused pages pause it. Recorder lighting keeps the last pointer position when the pointer leaves or the window loses focus. The last
 unsubscribe releases listeners and animation. Page hide stops the engine and cursor
 subscription; back/forward-cache restoration reconnects the same state. WebGPU
 failure still leaves native controls and the app-owned cursor usable, without retry.

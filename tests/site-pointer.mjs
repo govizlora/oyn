@@ -48,6 +48,12 @@ assert.equal(host.frames.size, 1);
 host.tick(0);
 host.tick(3000);
 assert.notDeepEqual(read(), { x: 195, y: 422 });
+const beforeBlur = read();
+host.emit("blur", {});
+host.tick(5000);
+assert.equal(host.frames.size, 0);
+assert.deepEqual(read(), beforeBlur);
+host.emit("focus", {});
 const reduced = host.matchMedia("(prefers-reduced-motion: reduce)");
 reduced.matches = true;
 reduced.dispatchEvent(new Event("change"));
@@ -147,7 +153,6 @@ try {
   await page.goto(url);
   assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).overscrollBehavior), "none");
   assert.equal(await page.getByText("UI you can feel.", { exact: true }).isVisible(), true);
-  await page.goto(url + "/docs/components/tabs/");
   const cursor = page.locator("[data-study-cursor]");
   await cursor.waitFor({ state: "visible" });
   const position = () =>
@@ -271,7 +276,15 @@ try {
   );
   await reader.close();
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await desktop.addInitScript(() => {
+    const add = Worklet.prototype.addModule;
+    Worklet.prototype.addModule = async function(url, ...options) {
+      await add.call(this, url, ...options);
+      if (String(url).includes("disc-audio")) window.discReady = true;
+    };
+  });
   await desktop.goto(url);
+  await desktop.waitForFunction(() => window.discReady);
   assert.equal(await desktop.locator("iframe").count(), 0);
   const recorder = desktop.locator(".field-recorder");
   const play = recorder.getByRole("button", { name: "Play" });
@@ -285,6 +298,14 @@ try {
   };
   const left = await sampleDisc(100, 120);
   assert.notDeepEqual(await sampleDisc(1150, 120), left, "Page hover moves the recorder light before focus");
+  const heldLight = await disc.screenshot();
+  for (const event of ["pointerout", "blur", "focus"]) {
+    await desktop.evaluate(async type => {
+      window.dispatchEvent(type === "pointerout" ? new PointerEvent(type, {relatedTarget:null}) : new Event(type));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, event);
+    assert.deepEqual(await disc.screenshot(), heldLight, `Recorder lighting holds on ${event}`);
+  }
   const box = await disc.boundingBox();
   assert.notDeepEqual(await sampleDisc(box.x + 50, box.y + 60), await sampleDisc(box.x + 180, box.y + 90), "Hover within the recorder moves the light without a click");
   const body = await recorder.locator(".housing").boundingBox();

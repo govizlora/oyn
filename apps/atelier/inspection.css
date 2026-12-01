@@ -3,16 +3,17 @@
   display: none;
 }
 :scope.recorder-demo {
+  --recorder-gap: 4.5rem;
   --recorder-max-width: 59.8rem;
   width: min(81vw, 100%, var(--recorder-max-width));
   margin: 0 auto 3rem;
-  padding-top: 2.8rem;
+  padding-top: var(--recorder-gap);
   position: relative;
 }
 :scope.recorder-demo .inspection {
   display: grid;
   justify-items: center;
-  padding-top: 4.5rem;
+  padding-top: var(--recorder-gap);
   gap: 0.65rem;
 }
 .mode { position: relative; white-space: nowrap; cursor: pointer; }
@@ -30,12 +31,12 @@
 .annotation {
   position: absolute;
   right: 0;
-  top: calc(2.8rem + 44.72cqw + .4rem);
+  top: calc(var(--recorder-gap) + 44.72cqw + .4rem);
   display: grid;
   gap: .15rem;
   z-index: 3;
   padding-inline-start: .65rem;
-  font: 11px/1.35 var(--oyn-mono);
+  font: var(--oyn-copy-weight) 11px/1.35 var(--oyn-mono);
   white-space: nowrap;
   pointer-events: none;
 }

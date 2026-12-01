@@ -17,7 +17,7 @@
     line-height: 1.25;
   }
   [data-oyn-button="primary"] {
-    font-weight: 600;
+    font-weight: var(--oyn-copy-weight, 600);
   }
   [data-oyn-button]:focus-visible {
     outline: 2px solid currentColor;
