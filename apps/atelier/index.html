@@ -6,66 +6,11 @@
     <link rel="icon" href="data:," />
     <title>OYN · Field recorder</title>
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./inspection.css" />
   </head>
-  <body>
-    <main>
-      <section class="housing" aria-label="Field recorder">
-        <i class="cast" aria-hidden="true"></i>
-        <div class="bridge" aria-hidden="true"></div>
-        <div class="deck metal">
-          <i class="plate-face" aria-hidden="true"></i>
-          <div class="bearing">
-            <div class="rotor" aria-hidden="true">
-              <i class="grip"></i><i class="grip"></i><i class="grip"></i><i class="grip"></i>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="360"
-              step="0.1"
-              value="0"
-              aria-label="Playback position"
-            />
-          </div>
-        </div>
-        <div class="panel metal">
-          <i class="plate-face" aria-hidden="true"></i>
-          <output class="display" aria-live="off"
-            ><span class="info"
-              ><strong id="take">TAKE 02</strong
-              ><small id="elapsed">0:00.0</small></span
-            ><span class="wave" aria-hidden="true"></span
-          ></output>
-          <div class="bed" role="group" aria-label="Recorder keys">
-            <i class="well-floor" aria-hidden="true"></i>
-            <button class="key cue" aria-label="Take 1">01</button
-            ><button class="key cue" aria-label="Take 2">02</button
-            ><button class="key cue" aria-label="Take 3">03</button
-            ><button class="key cue" aria-label="Take 4">04</button>
-            <button class="key rec" aria-label="Record" aria-pressed="false">
-              <i class="red-dot"></i>
-            </button>
-            <button class="key paddle" aria-label="Play">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M2 1.7 14 8 2 14.3Z" />
-              </svg>
-            </button>
-            <button class="key paddle" aria-label="Stop">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3 3h10v10H3z" />
-              </svg>
-            </button>
-          </div>
-          <label class="loop"
-            ><span>Loop</span><input type="checkbox" role="switch" checked /><i
-              class="track"
-              ><b class="thumb"></b></i
-          ></label>
-          <i class="signature" role="img" aria-label="OYN"></i>
-        </div>
-      </section>
-    </main>
+  <body class="atelier-recorder">
+    <main class="field-recorder"></main>
     <footer class="grain-control"></footer>
-    <script type="module" src="./recorder.js"></script>
+    <script type="module" src="./atelier.js"></script>
   </body>
 </html>

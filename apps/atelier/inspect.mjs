@@ -85,10 +85,9 @@ try {
       document.querySelector(".rec").getAttribute("aria-pressed") === "true",
   );
   await p.waitForFunction(() => {
-    const bars = [...document.querySelectorAll(".wave i")];
+    const display = document.querySelector(".display");
     return +document.querySelector(".bearing input").value > 15 &&
-      bars.some(b => parseFloat(b.style.height) > 4) &&
-      bars.at(-1).style.height === "0%" &&
+      display.querySelectorAll("canvas").length === 1 &&
       document.querySelector("#elapsed").textContent !== "0:00.0";
   });
   const livePosition = Number(await range.inputValue());

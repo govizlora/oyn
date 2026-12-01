@@ -1,8 +1,9 @@
-import { displayWaveWGSL, waveStart, waveWidth } from "./display-wave.js";
+import { displayWaveWGSL, waveLanes, waveStart, waveWidth } from "./display-wave.js";
 import { ceramicGlossyNormalsWGSL } from "../../packages/materials/src/ceramic/effects/ceramic-geometry.ts";
+import { gaussianCoverageWGSL } from "../../packages/materials/dist/ceramic/effects/shadow.js";
 import { darkReflectionWGSL } from "../../packages/materials/src/ceramic/effects/dark-reflection.ts";
-import engraved from "./engraving.txt?raw";
-import { caps as layout } from "./recorder-parts.js";
+import engraved from "./engraving.json";
+import { caps as layout, drive, chassis } from "./recorder-parts.js";
 
 const stampBytes = Uint8Array.from(atob(engraved.trim()), (c) =>
   c.charCodeAt(0),
@@ -21,31 +22,127 @@ const gripKnots = gripSection.map(([r,z], i, pts) => {
   return `vec3f(${r.toFixed(7)},${z.toFixed(7)},${tangent.toFixed(7)})`;
 });
 
+const lampHeight = 455;
+const mountScale = 0.4;
+const softboxRadius = 100;
+const gaussianExtent = 4;
+const deckZ = 39;
+const keyTopZ = deckZ + layout[0].shape.size[2];
+const groundSpread = 2.8;
+const restingLight = [-230, -350];
+const bodySize = [912.4, 408];
+const bodyCentreX = 44;
+
 export const recorderStudio = {
+  waveLanes,
+  lampHeight,
+  mountScale,
+  discPadding(width, height, pitch) {
+    const extent = (drive.size[0] - 386.8) / 2 + Math.tan(pitch) * mountScale * 19;
+    return { x: Math.ceil(extent * width / 386.8) + 2, y: Math.ceil(extent * height / 386.8) + 2 };
+  },
+  groundPadding(width, height, pitch) {
+    // Bound the bitmap, not the light. Allow the housing to be partially offscreen.
+    const heightZ = deckZ * mountScale;
+    const t = heightZ / (lampHeight - heightZ);
+    const span = pitch ? Math.hypot(innerWidth, innerHeight) / Math.cos(pitch) : 0;
+    const margin = (px, size, viewport, rest) => Math.ceil(t * (
+      gaussianExtent * softboxRadius * groundSpread * px / size + Math.max(viewport + px, px * (.5 + Math.abs(rest) / size))
+    )) + 2;
+    return { x: margin(width, bodySize[0], span || innerWidth, restingLight[0] - bodyCentreX),
+      y: margin(height, bodySize[1], span || innerHeight, restingLight[1]) };
+  },
   stampBytes,
   engraving: /* wgsl */ `
 struct CeramicOptics {reflection:vec4f,gradient:vec4f}
 ${darkReflectionWGSL}
 ${ceramicGlossyNormalsWGSL}
-// The socket starts at the aluminum datum. The glass rolls up from its seat
-// through a quarter ellipse, becoming flat at that same datum.
-// xy: machined wall normal slope; z: coverage of the aluminum above the pocket.
-fn panelPocket(p:vec2f,h:vec2f,eye:vec2f,depth:f32,aa:f32)->vec3f{
- let rim=box(p,h,14.0);
- let base=box(p-eye*depth,h-vec2f(.42),13.58);
- let wall=select(vec2f(0),-edgeDir(p,h,14.0)*mix(.12,6.0,smoothstep(0.0,1.4,-rim)),rim<.65);
- return vec3f(wall,clamp(.5+max(rim,base)/aa,0.0,1.0));
+// At depth z, return the inset and the normal slope of the same machined section.
+fn pocketSection(z:f32,drop:f32,lip:f32,foot:f32)->vec2f{
+ if(z<lip){
+   let y=lip-z;
+   let x=sqrt(max(0.0,z*(2.0*lip-z)));
+   return vec2f(x,x/max(.001,y));
+ }
+ let y=max(0.0,z-(drop-foot));
+ let x=sqrt(max(0.0,(foot-y)*(foot+y)));
+ return vec2f(lip+foot-x,x/max(.001,y));
 }
-const seatWidth=1.65;
-const glassRoll=5.4;
-const seatDepth=2.8;
+fn pocketShadow(q:vec2f,h:vec2f,rise:f32,drop:f32,lip:f32,foot:f32,toLamp:vec2f)->f32{
+ let above=${lampHeight.toFixed(1)}-mountScale*${deckZ.toFixed(1)}+rise;
+ let ray=(toLamp)/above;
+ let spread=${softboxRadius.toFixed(1)}/above;
+ var blocked=0.0;
+ if(rise>.001 && -box(q,h,14.0)<lip+foot+rise*(length(ray)+spread)){
+   // At each height, the aluminum outside the opening can hide the softbox.
+   for(var i=1;i<=10;i++){
+     let t=f32(i)*.1;
+     let dz=rise*t;
+     let wall=box(q+ray*dz,h,14.0)+pocketSection(rise*(1.0-t),drop,lip,foot).x;
+     let blur=max(.001,dz*spread);
+     blocked=max(blocked,smoothstep(-blur,blur,wall));
+   }
+ }
+ return blocked;
+}
+fn pocketLip(drop:f32)->f32{return min(.5,drop*.16);}
+fn pocketFoot(drop:f32)->f32{return drop*.58;}
+const displayDepth=10.0;
+const displayDrop=mountScale*displayDepth;
+const glassRoll=4.0;
+const glassEdgeDrop=1.2;
+fn glassInset()->f32{return pocketLip(displayDrop)+pocketFoot(displayDrop);}
+fn glassDepth(t:f32)->f32{return displayDrop-glassEdgeDrop*sqrt(max(0.0,1.0-t*t));}
 fn glassPoint(pos:vec2f,h:vec2f,radius:f32,eye:vec2f)->vec2f{
  var q=pos;
  for(var i=0;i<3;i++){
-   let t=clamp(1.0+(box(q,h,radius)+seatWidth)/glassRoll,0.0,1.0);
-   q=pos-eye*seatDepth*(1.0-sqrt(max(0.0,1.0-t*t)));
+   let t=clamp(1.0+(box(q,h,radius)+glassInset())/glassRoll,0.0,1.0);
+   q=pos-eye*glassDepth(t);
  }
  return q;
+}
+fn pocketSample(p:vec2f,h:vec2f,eye:vec2f,depth:f32,toLamp:vec2f)->vec4f{
+ let sd=box(p,h,14.0);
+ if(sd>=0.0){return vec4f(0);}
+ let drop=mountScale*depth;
+ let lip=pocketLip(drop);
+ let foot=pocketFoot(drop);
+ let width=lip+foot;
+ var rise=drop;
+ var normal=vec2f(0);
+ if(-sd<width+length(eye)*drop){
+   var lo=0.0;var hi=drop;
+   for(var i=0;i<12;i++){
+     let z=(lo+hi)*.5;
+     if(box(p-eye*z,h,14.0)+pocketSection(z,drop,lip,foot).x<0.0){lo=z;}else{hi=z;}
+   }
+   if(hi<drop){
+     rise=(lo+hi)*.5;
+     normal=-edgeDir(p-eye*rise,h,14.0)*pocketSection(rise,drop,lip,foot).y;
+   }
+ }
+ let q=p-eye*rise;
+ return vec4f(normal,rise/mountScale,pocketShadow(q,h,rise,drop,lip,foot,toLamp+p-q));
+}
+// Resolve the narrow wall against a device pixel. A vertical wall has a bounded
+// unit normal but an unbounded slope, so filter normals before converting back.
+fn panelPocket(p:vec2f,h:vec2f,eye:vec2f,depth:f32,toLamp:vec2f)->vec4f{
+ let pixel=r.form.yz/(f.rect.zw*f.geo.yz);
+ let margin=.5*length(pixel);
+ let sd=box(p,h,14.0);
+ let drop=mountScale*depth;
+ if(sd>margin || -sd>pocketLip(drop)+pocketFoot(drop)+length(eye)*drop+margin){
+   return pocketSample(p,h,eye,depth,toLamp);
+ }
+ var n=vec3f(0);
+ var values=vec2f(0);
+ for(var i=0u;i<8u;i++){
+   let offset=((vec2f(f32(i),f32((i*3u)%8u))+.5)/8.0-.5)*pixel;
+   let sample=pocketSample(p+offset,h,eye,depth,toLamp-offset);
+   n+=normalize(vec3f(sample.xy,1.0));
+   values+=sample.zw;
+ }
+ return vec4f(n.xy/max(.00001,n.z),values*.125);
 }
 fn gripOffset(p:vec2f,r:f32)->vec2f{
  let vertical=abs(p.y)>abs(p.x);
@@ -95,40 +192,85 @@ fn letter(p:vec2f)->f32{
  return mix(mix(byteAt(i),byteAt(i+vec2i(1,0)),a.x),mix(byteAt(i+vec2i(0,1)),byteAt(i+vec2i(1,1)),a.x),a.y);
 }
 `,
-  hull: /* wgsl */ `fn hull(p:vec2f)->f32{return min(box(p-vec2f(-208.2,0),vec2f(204),33),box(p-vec2f(252.2,0),vec2f(248,204),26));}
-`,
   keyShade: /* wgsl */ `${displayWaveWGSL}
-// Heights share the DOM keys' travel; project each caster onto the receiving plane.
-fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
+${gaussianCoverageWGSL}
+fn blurredOutline(p:vec2f,h:vec2f,corner:f32,sigma:f32)->f32{
+ let sd=box(p,h,corner);
+ let extent=${gaussianExtent.toFixed(1)}*sigma;
+ if(sd < -extent){return 1.0;}
+ if(sd >= extent){return 0.0;}
+ return roundedCoverage(p,h,corner,sigma);
+}
+// At each height, compare the caster silhouette with the cone from this receiver
+// to the softbox. A solid blocks each light direction once along that sightline.
+fn solidShade(p:vec2f,h:vec2f,corner:f32,ray:vec2f,bottom:f32,top:f32,lightAbove:f32)->f32{
+ if(top<=0.0){return 0.0;}
+ var blocked=0.0;
+ for(var j=0;j<=5;j++){
+  let dz=mountScale*mix(max(0.0,bottom),top,f32(j)/5.0);
+  let q=p+ray*dz;
+  let sigma=max(.5,dz*${softboxRadius.toFixed(1)}/lightAbove);
+  blocked=max(blocked,blurredOutline(q,h,corner,sigma));
+  if(blocked==1.0){return 1.0;}
+ }
+ return blocked;
+}
+// Average the Gaussian edge over the entire interval between two heights.
+// Its antiderivative keeps grazing projections continuous regardless of their length.
+fn meanCoverage(a:f32,b:f32)->f32{
+ if(min(a,b)>4.0){return 1.0;}
+ if(max(a,b)< -4.0){return 0.0;}
+ if(abs(b-a)<.01){return normalCDF(.5*(a+b));}
+ let fa=a*normalCDF(a)+.39894228*exp(-.5*a*a);
+ let fb=b*normalCDF(b)+.39894228*exp(-.5*b*b);
+ return clamp((fb-fa)/(b-a),0.0,1.0);
+}
+fn groundEdge(p:vec2f,ray:vec2f,u:f32,spread:f32)->f32{
+ let height=mountScale*(${(deckZ-chassis.size[2]).toFixed(1)}+u*${chassis.size[2].toFixed(1)});
+ let q=p+ray*height;
+ let d=min(${[[drive,-208.2],[chassis,252.2]].map(([part,x]) =>
+   `box(q-vec2f(${x},0),vec2f(${part.size[0]/2},${part.size[1]/2}),${part.corner}.0)`).join(",")});
+ let sigma=max(.5,height*spread);
+ return -d/sigma;
+}
+fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
+ let lightAbove=lamp.z-mountScale*receiver;
+ let ray=(lamp.xy-p)/lightAbove;
  var visibility=0.0;
  for(var i=0u;i<7u;i++){
   let bits=u32(select(f.geo.w,f.extra.x,i>=4u));
-  let travel=f32((bits>>((i%4u)*6u))&63u)*.25;
-  let dz=level-travel;if(dz<=.01){continue;}
+  let packed=(bits>>((i%4u)*6u))&63u;
+  if(packed==63u){continue;}
+  let travel=f32(packed)*.25;
+  let dz=${keyTopZ.toFixed(2)}-travel-receiver;if(dz<=.01){continue;}
   let part=array<vec4f,7>(${layout.map(({ centre, shape }) => "vec4f(" + [...centre, shape.size[0] / 2, shape.size[1] / 2].join(",") + ")").join(",")})[i];
   let centre=part.xy;let half=part.zw;
   let corner=array<f32,7>(${layout.map(({ shape }) => shape.corner.toFixed(4)).join(",")})[i];
   if(all(abs(centre-r.pose.xy)<vec2f(.05))){continue;}
   let q=p-centre;
-  let direct=occult(box(q+ray*dz,half,corner),max(.5,dz*.29));
-  let ambient=occult(box(q,half,corner),max(.5,dz*.95));
-  visibility=max(visibility,(direct*.70+ambient*.30)*smoothstep(0.0,4.0,dz));
+  visibility=max(visibility,solidShade(q,half,corner,ray,27.28-travel-receiver,dz,lightAbove));
  }
  return visibility;
 }
 `,
   ground: /* wgsl */ ` if(k==6.0){
-  let contact=occult(hull(world+ray*6.0),7.0);
-  let shadow=occult(hull(world+ray*34.0),24.0);
-  let opacity=.115*contact+.235*shadow;
+  var blocked=0.0;
+  let spread=${(softboxRadius*groundSpread).toFixed(1)}/lamp.z*mix(.85,1.0,f.geo.x);
+  var prev=groundEdge(world,ray,0.0,spread);
+  for(var i=1;i<=8;i++){
+   let next=groundEdge(world,ray,f32(i)*.125,spread);
+   blocked+=.125*meanCoverage(prev,next);
+   prev=next;
+  }
+  let opacity=.30*blocked;
   return vec4f(vec3f(.15,.14,.13)*opacity,opacity);
  }
 `,
-  housings: /* wgsl */ ` if(shaped && r.shape.w>0.0){
+  housings: /* wgsl */ ` if(shaped && r.shape.w==2.0){
   // Mounted hardware belongs to the recorder assembly, not the aluminum stock.
 
   let mark=world-vec2f(460.2,121);
-  if(r.shape.w==2.0 && abs(mark.x)<13.1 && abs(mark.y)<36.8){
+  if(abs(mark.x)<13.1 && abs(mark.y)<36.8){
    let sd=letter(mark);
    let grad=vec2f(letter(mark+vec2f(.25,0))-letter(mark-vec2f(.25,0)),letter(mark+vec2f(0,.25))-letter(mark-vec2f(0,.25)))*2.0;
    // Shallow cosine-bottomed cut: tangent at both the face and floor.
@@ -137,25 +279,11 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
    slope-=grad*(.44*1.570796/1.25)*sin(3.141593*t);
    occlusion*=exp(-.19*depth);
   }
-  if(r.shape.w==1.0){
-   // The charcoal bearing liner sits 2.55 units below the deck; its exposed crescent
-   // grows on the near side at the shoulder angle.
-   let linerEdge=length(world-eye*2.55-vec2f(-208.2,0))-194.9;
-   let liner=clamp(.5-linerEdge/aa,0.0,1.0);
-   tint=mix(tint,vec3f(.14,.137,.132),liner);
-   gloss=mix(gloss,.025,liner);
-   let dist=length(world+ray*14.0-vec2f(-208.2,0))-193.4;
-   occlusion*=1.0-.28*occult(dist,6.8)-.13*occult(length(world-vec2f(-208.2,0))-194.4,2.4);
-  }else{
-   let wp=world-vec2f(218.2,51);
-   let kb=panelPocket(wp,vec2f(202,141),eye,13.6,aa);
-   slope+=kb.xy;cover*=kb.z;
-   let lcd=panelPocket(world-vec2f(218.2,-147),vec2f(202,45),eye,seatDepth,aa);
-   slope=(slope+lcd.xy)*lcd.z;
-   tint=mix(vec3f(.09,.092,.09),tint,lcd.z);
-   gloss=mix(.025,gloss,lcd.z);
-   occlusion*=1.0-.065*keyShade(world,ray,16.45);
-  }
+  let kb=panelPocket(world-vec2f(218.2,51),vec2f(202,141),eye,13.6,lamp.xy-world);
+  let lcd=panelPocket(world-vec2f(218.2,-147),vec2f(202,45),eye,displayDepth,lamp.xy-world);
+  slope+=kb.xy+lcd.xy;
+  occlusion*=1.0-.55*max(kb.w,lcd.w);
+  occlusion*=1.0-mix(.065,.67,kb.z/13.6)*keyShade(world,lamp,${deckZ.toFixed(1)}-kb.z-lcd.z);
  }
 `,
   wheel: /* wgsl */ ` var gripGlint=0.0;
@@ -189,7 +317,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
   let lightXY=rot(lamp.xy-r.pose.xy,-a)-q;
   let lightZ=lamp.z-z-section.x*rise;
   let elevation=atan2(lightZ,max(.001,length(lightXY)));
-  let halfAngle=atan2(100.0,length(vec3f(lightXY,lightZ)));
+  let halfAngle=atan2(${softboxRadius.toFixed(1)},length(vec3f(lightXY,lightZ)));
   let reach=(1.0-section.x)*rise/tan(max(.04,elevation-halfAngle));
   if(reach>.001 && length(delta)<radius*${gripSection.at(-1)[0].toFixed(5)}+reach){
    let dir=unit(lightXY);var horizon=0.0;var peak=0.0;
@@ -214,21 +342,28 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
   tint=vec3f(.795,.792,.785)+grain*.0018;gloss=.098;rough=.258;
  }
 `,
-  capShade: /* wgsl */ `  if(r.cut.w>0.0){occlusion*=1.0-.27*keyShade(world,ray,travel);}`,
+  capShade: /* wgsl */ `  if(r.cut.w>0.0){occlusion*=1.0-.27*keyShade(world,lamp,${keyTopZ.toFixed(2)}-travel);}`,
+  hardwareShadow: /* wgsl */ `if(k==1.0 && cover<1.0){
+    let receiver=v.p-rot(eye,a)*mountScale*19.0;
+    let deck=box(receiver,vec2f(${drive.size[0]/2},${drive.size[1]/2}),${drive.corner}.0);
+    let above=lamp.z-mountScale*${deckZ.toFixed(1)};
+    shadow=.32*clamp(.5-deck/aa,0.0,1.0)*solidShade(receiver,h,h.x,(lamp.xy-r.pose.xy-receiver)/above,0.0,19.0,above);
+  }
+  if(k==8.0){
+    let above=lamp.z-mountScale*37.0;
+    shadow=.33*solidShade(p,h,r.form.w,(lamp.xy-world)/above,.95,7.75,above);
+  }`,
   hardware: /* wgsl */ ` if(k==5.0){
   let q=glassPoint(p,h,r.form.w,eye);
-  let sd=box(q,h,r.form.w)+seatWidth;
+  let sd=box(q,h,r.form.w)+glassInset();
   let t=clamp(1.0+sd/glassRoll,0.0,.9995);
   let glass=clamp(.5-sd/aa,0.0,1.0);
   let wall=edgeDir(q,h,r.form.w);
-  let lens=wall*(seatDepth/glassRoll)*t/sqrt(1.0-t*t);
-  slope=lens;cover*=glass;
+  let lens=wall*(glassEdgeDrop/glassRoll)*t/sqrt(1.0-t*t);
+  slope=lens;cover=glass;
+  occlusion*=1.0-.55*pocketShadow(q,h,glassDepth(t),displayDrop,pocketLip(displayDrop),pocketFoot(displayDrop),lamp.xy-world+p-q);
   tint=vec3f(.104,.118,.122);
   gloss=.23;rough=.28;
- }
- if(k==7.0){
-  tint=vec3f(.244,.235,.223);gloss=.035;rough=.52;slope*=-1.0;
-  occlusion=1.0-.67*keyShade(world,ray,27.0);
  }
  if(k==8.0){
   let x=clamp(round(p.x/4.0),-2.0,2.0)*4.0;
@@ -246,9 +381,9 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
   reflections: /* wgsl */ ` var glint=0.0;
  if(k==5.0){
    let q=glassPoint(p,h,r.form.w,eye);
-   let sd=box(q,h,r.form.w)+seatWidth;
+   let sd=box(q,h,r.form.w)+glassInset();
    let roll=clamp(1.0+sd/glassRoll,0.0,1.0);
-   c=mix(c,waveReadout(q,c,lamp.xy-world,aa),mix(1.0,.24,roll*roll));
+   c=mix(c,waveReadout(q,c,(lamp.xy-world)/(lamp.z-mountScale*50.0),aa),mix(1.0,.24,roll*roll));
    glint=rimReflection(sd,2.35,edgeDir(q,h,r.form.w),H,lamp.xy-world,max(.1,fwidth(sd)));
  }
  if(shaped && r.cut.w>0.0 && !skirt){
@@ -257,7 +392,7 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
  glint=max(glint,gripGlint);
  c=mix(c,select(vec3f(.99,.99,.985),vec3f(.96,.975,.98),k==5.0),glint);
  if(k==5.0){
-    let metal=needleSurface(p,eye,L,H,aa);
+    let metal=needleSurface(p-eye*glassDepth(0.0),eye,L,H,aa);
     let alpha=metal.a+cover*(1.0-metal.a);
     c=mix(c,metal.rgb,metal.a/max(.00001,alpha));
     cover=alpha;
@@ -278,7 +413,8 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
       form[0] === 9 ? element.closest("label").querySelector("input") : null;
     const key = element.matches(".key") ? element : null;
     const lit = key || form[0] === 1 || form[0] === 8;
-    if (lit)
+    const ground = form[0] === 6;
+    if (lit || ground)
       for (const event of [
         "transitionrun",
         "transitionend",
@@ -294,8 +430,8 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
     if (control)
       for (const event of ["focus", "blur"])
         control.addEventListener(event, requestDraw, { signal });
-    const stage = element.closest("main") ?? element;
-    const receivers = key || form[0] === 7 || mount === 2;
+    const stage = element.closest(".housing");
+    const receivers = key || mount === 2;
     const caps = receivers ? [...stage.querySelectorAll(".key")] : [];
     const display = form[0] === 5;
     const reduced = display && matchMedia("(prefers-reduced-motion: reduce)");
@@ -322,20 +458,16 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
       if (focus !== target || departingWeight) requestDraw();
       return [focus, departing, departingWeight];
     }
-    let rect;
     return {
-      measure() {
-        rect = stage.getBoundingClientRect();
-      },
       frame() {
         const state = key
           ? parseFloat(getComputedStyle(key).getPropertyValue("--travel"))
-          : Number(toggle?.checked ?? false);
+          : ground ? Number(getComputedStyle(element).getPropertyValue("--housing-shadow-focus")) : Number(toggle?.checked ?? false);
         const fill = lit
           ? Number(getComputedStyle(element).getPropertyValue("--hover-fill"))
           : 0;
         if (
-          lit &&
+          (lit || ground) &&
           element.getAnimations().some((a) => a.playState === "running")
         )
           requestDraw();
@@ -345,12 +477,13 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
             cap === key
               ? state
               : parseFloat(getComputedStyle(cap).getPropertyValue("--travel"));
-          lanes[i >> 2] += Math.round(depth * 4) * 2 ** (6 * (i % 4));
+          lanes[i >> 2] += (cap.hasAttribute("data-oyn-active") ? Math.round(depth * 4) : 63) * 2 ** (6 * (i % 4));
         });
         const s = inputs.pointer.getSnapshot();
-        if (!rect || !s.position || !s.inside || !s.visible || !s.focused)
-          return [-230, -350, ...(display ? displayFocus(Infinity, Infinity) : [state, ...lanes]), fill];
-        const scale = 912.4 / Math.max(1, rect.width);
+        if (!s.position || !s.inside || !s.visible || !s.focused)
+          return [...restingLight, ...(display ? displayFocus(Infinity, Infinity) : [state, ...lanes]), fill];
+        const rect = stage.getBoundingClientRect();
+        const scale = bodySize[0] / Math.max(1, pitch ? stage.offsetWidth : rect.width);
         let x = (s.position.x - rect.left - rect.width / 2) * scale,
           y =
             ((s.position.y - rect.top - rect.height / 2) * scale) /
@@ -363,9 +496,9 @@ fn keyShade(p:vec2f,ray:vec2f,level:f32)->f32{
           ];
         }
         return [
-          44 + x,
+          bodyCentreX + x,
           y,
-          ...(display ? displayFocus(44+x, y) : [state, ...lanes]),
+          ...(display ? displayFocus(bodyCentreX+x, y) : [state, ...lanes]),
           fill,
         ];
       },
