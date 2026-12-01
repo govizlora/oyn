@@ -480,7 +480,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
           lanes[i >> 2] += (cap.hasAttribute("data-oyn-active") ? Math.round(depth * 4) : 63) * 2 ** (6 * (i % 4));
         });
         const s = inputs.pointer.getSnapshot();
-        if (!s.position || !s.inside || !s.visible || !s.focused)
+        if (!s.position)
           return [...restingLight, ...(display ? displayFocus(Infinity, Infinity) : [state, ...lanes]), fill];
         const rect = stage.getBoundingClientRect();
         const scale = bodySize[0] / Math.max(1, pitch ? stage.offsetWidth : rect.width);

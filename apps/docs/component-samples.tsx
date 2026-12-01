@@ -37,7 +37,7 @@ function FavoriteButton() {
 export function ComponentSamples({ code }: { code: ReactNode }) {
   return (
     <section aria-label="Component samples" className="sample-gallery">
-      <div className="flex justify-end pb-3"><ThemeSwitch /></div>
+      <div className="flex justify-center pb-3"><ThemeSwitch /></div>
       <div className="sample-grid">
         <figure className="sample">
           <Button className="h-10 text-base">Button</Button>

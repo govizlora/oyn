@@ -107,7 +107,7 @@
   display: grid;
   gap: calc(3 * var(--u));
   font:
-    650 calc(13 * var(--u))/1.1 var(--oyn-mono);
+    var(--oyn-copy-weight) calc(13 * var(--u))/1.1 var(--oyn-mono);
   letter-spacing: 0.03em;
 }
 .info small {
@@ -135,7 +135,7 @@
   place-items: center;
   padding: 0;
   font:
-    400 calc(11 * var(--u))/1 var(--oyn-mono);
+    var(--oyn-copy-weight) calc(11 * var(--u))/1 var(--oyn-mono);
 }
 .key:before {
   content: "";
@@ -221,7 +221,7 @@
   height: calc(72 * var(--u));
   text-align: center;
   text-transform: uppercase;
-  font: 500 calc(7 * var(--u))/1.2 var(--oyn-sans);
+  font: var(--oyn-copy-weight) calc(7 * var(--u))/1.2 var(--oyn-sans);
   letter-spacing: 0.07em;
   cursor: pointer;
   touch-action: pan-y;

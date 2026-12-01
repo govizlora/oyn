@@ -1,6 +1,6 @@
 # @oyn/react
 
-React bindings and standard OYN materials. In a React 19 app, install `@oyn/react`. For plain DOM, use `@oyn/core` and `@oyn/materials`. Version `0.0.0` is a local workspace build.
+React bindings and standard oyn materials. In a React 19 app, install `@oyn/react`. For plain DOM, use `@oyn/core` and `@oyn/materials`. Version `0.0.0` is a local workspace build.
 
 ## React
 
@@ -36,7 +36,7 @@ Prefer one provider per document. It owns the engine, not theme or animation.
 
 Keep semantics, native props, focus and state in HTML or your UI SDK. Compose refs
 onto the same DOM host, with only one material binding. Hosts must accept children;
-use an explicit container for void/replaced elements. OYN does not wrap or reparent
+use an explicit container for void/replaced elements. oyn does not wrap or reparent
 DOM. CSS owns dimensions, radius, clipping and stacking.
 
 ### Applying Ceramic to an existing control

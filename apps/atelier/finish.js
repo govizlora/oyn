@@ -222,7 +222,7 @@ export const studioFinish = {
           dispose: off,
           frame(frame) {
             const s = context.inputs.pointer.getSnapshot();
-            if (!s.position || !s.inside || !s.visible || !s.focused)
+            if (!s.position)
               return [-230, -350, 0];
             const point = frame.toLocal(s.position);
             const pad = thisMaterial.measurePadding(frame.width, frame.height);

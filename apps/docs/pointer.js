@@ -34,15 +34,16 @@ export function createStudyPointer(win) {
     previous = now;
     const t = elapsed / 1000;
     const ease = 1 - Math.exp(-t / 3);
+    const phase = t * 0.25;
     const origin = center();
     publish({
       position: {
         x:
           origin.x +
-          Math.min(win.innerWidth * 0.22, 130) * Math.sin(t * 0.22) * ease,
+          Math.min(win.innerWidth * 0.29, 170) * Math.sin(phase) * ease,
         y:
           origin.y +
-          Math.min(win.innerHeight * 0.1, 65) * Math.sin(t * 0.44) * ease,
+          Math.min(win.innerHeight * 0.14, 92) * Math.sin(phase * 2) * ease,
       },
     });
     if (canAnimate()) raf = win.requestAnimationFrame(frame);
@@ -52,12 +53,14 @@ export function createStudyPointer(win) {
     !engaged &&
     showCursor() &&
     !reduced.matches &&
+    snapshot.focused &&
     !doc.hidden;
   const schedule = () => {
     cancel();
     if (canAnimate()) raf = win.requestAnimationFrame(frame);
   };
   const take = (x, y) => {
+    if (!snapshot.focused || !snapshot.visible) return;
     engaged = true;
     cancel();
     publish({ position: { x, y }, inside: true });
@@ -104,8 +107,12 @@ export function createStudyPointer(win) {
       },
       options,
     );
-    win.addEventListener("blur", () => publish({ focused: false }), options);
-    win.addEventListener("focus", () => publish({ focused: true }), options);
+    const focus = (event) => {
+      publish({ focused: event.type === "focus" });
+      schedule();
+    };
+    win.addEventListener("blur", focus, options);
+    win.addEventListener("focus", focus, options);
     doc.addEventListener(
       "visibilitychange",
       () => {
@@ -117,7 +124,7 @@ export function createStudyPointer(win) {
     win.addEventListener(
       "resize",
       () => {
-        if (!engaged) {
+        if (!engaged && snapshot.focused && snapshot.visible) {
           elapsed = 0;
           publish({ position: center() });
           schedule();

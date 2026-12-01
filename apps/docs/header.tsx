@@ -16,7 +16,7 @@ export function Header() {
       >
         <Link
           href="/"
-          aria-label="OYN home"
+          aria-label="oyn home"
           className="mr-2 block h-4 w-10 bg-current text-inherit mask-[url(/oyn.svg)] mask-contain mask-center mask-no-repeat sm:mr-4"
         />
         {[
@@ -35,7 +35,7 @@ export function Header() {
               variant="ghost"
               render={<Link href={href} />}
               aria-current={current}
-              className="px-2 py-1.5 text-neutral-600 dark:text-neutral-400 aria-[current]:font-semibold aria-[current]:text-inherit"
+              className="px-2 py-1.5 text-neutral-600 dark:text-neutral-400 aria-[current]:text-inherit"
             >
               {label}
             </Button>

@@ -14,7 +14,7 @@ export function pageMeta(
       title,
       description,
       url: path,
-      siteName: "OYN",
+      siteName: "oyn",
       type: "website",
       images: [
         {

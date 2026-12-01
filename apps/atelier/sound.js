@@ -19,6 +19,16 @@ export function createTransport({
     pending = 0;
   const takes = new Map(), flushing = new Map();
   const context = () => (ctx ??= new AudioContext());
+  function preparePlayback() {
+    return moduleReady ??= context().audioWorklet.addModule(new URL("./disc-audio.js", import.meta.url)).catch(error => {
+      moduleReady = undefined;
+      throw error;
+    });
+  }
+  // Register the processor before Play; only a user gesture resumes audio.
+  if (globalThis.AudioContext && globalThis.AudioWorkletNode) {
+    try { preparePlayback().catch(() => {}); } catch {}
+  }
   function buffer() {
     if (!takes.has(take)) takes.set(take, factoryTake(take));
     return takes.get(take);
@@ -61,7 +71,7 @@ export function createTransport({
     const token = ++pending;
     stopSource();
     const audio = context();
-    await Promise.all([audio.resume(), flushing.get(take), moduleReady ??= audio.audioWorklet.addModule(new URL("./disc-audio.js", import.meta.url))]);
+    await Promise.all([audio.resume(), flushing.get(take), preparePlayback()]);
     if (token !== pending) return;
     const clip = buffer();
     if (position === 1 && !held) move(0);

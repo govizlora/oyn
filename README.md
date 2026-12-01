@@ -1,8 +1,8 @@
-# [![OYN wordmark above a raised Ceramic tab in a recessed track](assets/oyn-ceramic.png)](https://oyn.dev/)
+# [![oyn wordmark above a raised Ceramic tab in a recessed track](assets/oyn-ceramic.png)](https://oyn.dev/)
 
 **UI you can feel**
 
-OYN separates surface rendering from DOM structure. WebGPU materials draw the surfaces while native elements handle layout and interaction.
+oyn separates surface rendering from DOM structure. WebGPU materials draw the surfaces while native elements handle layout and interaction.
 
 ## Architecture
 
@@ -20,6 +20,6 @@ npm run dev
 
 ## Website
 
-The [OYN website](https://oyn.dev/) lives in `apps/docs/`. Its Next.js App Router
-pages use the public OYN packages. Run `npm run build:site` to export the homepage,
+The [oyn website](https://oyn.dev/) lives in `apps/docs/`. Its Next.js App Router
+pages use the public oyn packages. Run `npm run build:site` to export the homepage,
 guides and component examples to `apps/docs/out/` for Vercel.
