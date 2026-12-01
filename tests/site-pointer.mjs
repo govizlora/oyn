@@ -221,6 +221,9 @@ try {
   assert.equal(await favorite.getAttribute("aria-pressed"), "false");
   const cells = samples.locator(".sample-grid > *");
   assert.equal(await cells.count(), 6);
+  assert.ok(await cells.evaluateAll(nodes => nodes.every((node, i) => !i ||
+    node.getBoundingClientRect().top >= nodes[i - 1].getBoundingClientRect().bottom - 1)),
+    "Phone samples stack one per row");
   assert.ok(await cells.evaluateAll(nodes => nodes.every(node => {
     const { width, height } = node.getBoundingClientRect();
     return Math.abs(width - height) < 1 && getComputedStyle(node).borderTopWidth === "0px";
