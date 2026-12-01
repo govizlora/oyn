@@ -18,7 +18,7 @@ function withShape(shape, stampBytes) {
 }
 const makeShader = (scene) => /* wgsl */ `
 struct Frame { viewport:vec4f, rect:vec4f, geo:vec4f, extra:vec4f }
-struct Recipe {form:vec4f,pose:vec4f,shape:vec4f,cut:vec4f,color:vec4f,optics:vec4f,textureMode:vec4f}
+struct Recipe {form:vec4f,pose:vec4f,shape:vec4f,cut:vec4f,color:vec4f,optics:vec4f,textureMode:vec4f${scene.waveLanes ? `,peaks:array<vec4f,${scene.waveLanes}>` : ""}}
 @group(0) @binding(0) var<uniform> f:Frame;
 @group(0) @binding(1) var<uniform> r:Recipe;
 @group(0) @binding(2) var<storage,read> stamp:array<u32>;
@@ -37,6 +37,7 @@ fn edgeDir(p:vec2f,h:vec2f,rad:f32)->vec2f{
  let q=abs(p)-h+rad;
  return sign(p)*select(select(vec2f(0,1),vec2f(1,0),q.x>q.y),unit(max(q,vec2f(0))),max(q.x,q.y)>0.0);
 }
+const mountScale=${(scene.mountScale ?? 1).toFixed(3)};
 ${scene.engraving ?? ""}
 // Ceramic outer lips: a vertical wall meeting a flat face through a quarter-circle.
 fn lipRadius(id:u32)->f32{return select(1.61,r.shape.y,id==3u);}
@@ -58,13 +59,13 @@ fn insetAt(id:u32,depth:f32)->f32{
  let i=u32(r.cut.z)+130u+u32(t);
  return mix(bitcast<f32>(stamp[i]),bitcast<f32>(stamp[i+1u]),fract(t));
 }
-${scene.hull ?? ""}
 // Soft visibility for a finite light. The projected silhouette is evaluated on the receiver.
 fn occult(distance:f32,penumbra:f32)->f32{return 1.0-smoothstep(-penumbra,penumbra,distance);}
 ${scene.keyShade ?? ""}
 @fragment fn finish(v:V)->@location(0) vec4f{
- let k=r.form.x;let h=r.form.yz*.5;var p=v.p;let a=r.pose.z;
- let world=r.pose.xy+rot(p,a);let lamp=vec3f(f.viewport.zw,455);
+ let k=r.form.x;let h=r.form.yz*.5;let a=r.pose.z;
+ let local=select(v.p,rot(v.p,-a),k==1.0);var p=local;
+ let world=r.pose.xy+rot(p,a);let lamp=vec3f(f.viewport.zw,${(scene.lampHeight ?? 455).toFixed(1)});
  let ray=(lamp.xy-world)/lamp.z;
 ${scene.ground ?? ""}
  var d=box(p,h,r.form.w);let aa=max(fwidth(d),.22);
@@ -79,12 +80,12 @@ ${scene.ground ?? ""}
     outline=100.0;
     for(var j=0;j<=12;j++){
       let t=f32(j)/12.0;let dep=t*t*height;
-      let sd=box(v.p-eye*dep,h,r.form.w)+insetAt(id,dep);
+      let sd=box(local-eye*mountScale*dep,h,r.form.w)+insetAt(id,dep);
       outline=min(outline,sd);
       if(!hit && sd<=0.0){
         var low=last;var high=dep;
-        for(var b=0;b<5;b++){let mid=(low+high)*.5;if(box(v.p-eye*mid,h,r.form.w)+insetAt(id,mid)>0.0){low=mid;}else{high=mid;}}
-        p=v.p-eye*high;skirt=high>sectionAt(id,0.0).x;hit=true;
+        for(var b=0;b<5;b++){let mid=(low+high)*.5;if(box(local-eye*mountScale*mid,h,r.form.w)+insetAt(id,mid)>0.0){low=mid;}else{high=mid;}}
+        p=local-eye*mountScale*high;skirt=high>sectionAt(id,0.0).x;hit=true;
       }
       if(hit && outline < -aa){break;}
       last=dep;
@@ -92,7 +93,7 @@ ${scene.ground ?? ""}
     d=box(p,h,r.form.w);
  }
  var cover=clamp(.5-outline/aa,0.0,1.0);
- let z=select(select(39.0,56.0,k==1.0 || (shaped && r.cut.w>0.0)),25.4,k==7.0);
+ let z=mountScale*select(select(39.0,58.0,k==1.0),39.0+r.shape.z-travel,shaped && r.cut.w>0.0);
  let L=normalize(vec3f(rot(lamp.xy-world,-a),lamp.z-z));
  let Vdir=vec3f(rot(vec2f(0,sin(r.pose.w)),-a),cos(r.pose.w));
  let H=normalize(L+Vdir);
@@ -147,7 +148,8 @@ ${scene.reflections ?? ""}
  // A broad fill on the operable face; keep the key wells and cast shadows untouched.
  let softFill=normalize(vec3f(rot(vec2f(-.30,-.42),-a),1.0));
  c+=f.extra.y*tint*.067*max(0.0,dot(N,softFill));
- let shadow=select(0.0,.33*occult(box(p+ray*4.4,h,r.form.w),2.7),k==8.0);
+ var shadow=0.0;
+${scene.hardwareShadow ?? ""}
  return vec4f(clamp(c*occlusion,vec3f(0),vec3f(1))*cover,cover+(1.0-cover)*shadow);
 }`;
 const standalone = {};
@@ -183,61 +185,57 @@ export const studioFinish = {
       Number(keyShadow),
       ...(stock ?? [0, 0, 0, 0, 0, 0, 0, 0]),
       Number(pixelGrain), 0, 0, 0,
+      ...Array((scene.waveLanes ?? 0) * 4).fill(0),
     ]);
     function setGrain(value) {
       if (!Number.isFinite(value) || value < 0 || value > 1) throw Error("Invalid grain intensity");
       parameters.set(20, value);
     }
     setGrain(grain);
-    return {
+    const thisMaterial = {
       parameters,
       shader: programs.get(scene),
       data: shape ? withShape(shape, stamp) : emptyField,
       passes: ["finish"],
       measurePadding(w, h) {
-        const margin =
-          form[0] === 6
-            ? Math.ceil(w * 0.12)
-            : form[0] === 8
+        if (form[0] === 1 && scene.discPadding) return scene.discPadding(w, h, pitch);
+        if (form[0] === 6) return scene.groundPadding(w, h, pitch);
+        const margin = form[0] === 8
               ? Math.ceil(w * 0.32)
               : pitch && (shape || form[0] === 1)
                 ? Math.ceil((14 * w) / form[1]) + 2
                 : 0;
         return { x: margin, y: margin };
       },
+      /** @param {{angle?: number, grain?: number, position?: number, samples?: number[] | Float32Array}} changes */
       update({ angle = 0, grain = stock?.[4] ?? 0, position, samples }) {
         setGrain(grain);
         parameters.set(6, angle);
         if (position !== undefined) parameters.set(25, position);
-        if (samples) {
-          this.data = { bytes: new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength) };
-          return "draw";
-        }
+        if (samples) samples.forEach((peak, i) => parameters.set(28 + i, peak));
       },
       bind(context) {
         if (scene.bind)
           return scene.bind(context, { form, centre, pitch, mount, parameters });
         const off = context.inputs.pointer.subscribe(context.requestDraw);
-        let rect;
         return {
           dispose: off,
-          measure() {
-            rect = context.element.getBoundingClientRect();
-          },
-          frame() {
+          frame(frame) {
             const s = context.inputs.pointer.getSnapshot();
-            if (!rect || !s.position || !s.inside || !s.visible || !s.focused)
+            if (!s.position || !s.inside || !s.visible || !s.focused)
               return [-230, -350, 0];
-            const u = form[1] / Math.max(1, rect.width);
+            const point = frame.toLocal(s.position);
+            const pad = thisMaterial.measurePadding(frame.width, frame.height);
             return [
-              centre[0] + (s.position.x - rect.left - rect.width / 2) * u,
-              centre[1] + (s.position.y - rect.top - rect.height / 2) * u,
+              centre[0] + ((point.x - pad.x) / frame.width - .5) * form[1],
+              centre[1] + ((point.y - pad.y) / frame.height - .5) * form[2],
               0,
             ];
           },
         };
       },
     };
+    return thisMaterial;
   },
 };
 

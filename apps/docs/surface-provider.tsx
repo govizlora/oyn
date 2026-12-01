@@ -1,15 +1,19 @@
 "use client";
 import {
   Activity,
+  createContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { flushSync } from "react-dom";
 import { OynProvider } from "@oyn/react";
 import { createStudyPointer } from "./pointer";
+
+export const SiteInputs = createContext<ReturnType<typeof createStudyPointer>["inputs"] | undefined>(undefined);
 
 function StudyCursor({
   studyPointer,
@@ -60,6 +64,7 @@ function StudyCursor({
 }
 
 export function SurfaceProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [pointer] = useState(() =>
     typeof window === "undefined" ? null : createStudyPointer(window),
   );
@@ -79,8 +84,8 @@ export function SurfaceProvider({ children }: { children: ReactNode }) {
   return (
     <Activity mode={visible ? "visible" : "hidden"}>
       <OynProvider inputs={pointer?.inputs}>
-        {children}
-        <StudyCursor studyPointer={pointer} />
+        <SiteInputs value={pointer?.inputs}>{children}</SiteInputs>
+        {pathname !== "/" && <StudyCursor studyPointer={pointer} />}
       </OynProvider>
     </Activity>
   );

@@ -110,13 +110,15 @@ export async function createRenderer(
     }[],
   ) {
     if (!items.length || disposed) return;
-    const encoder = device.createCommandEncoder();
+    let encoder: GPUCommandEncoder | undefined;
     for (const { target, material, frame } of items) {
+      let changed = false;
       if (
         target.shader !== material.shader ||
         target.passes !== material.passes ||
         !!target.data !== !!material.data
       ) {
+        changed = true;
         target.pipelines = cache.get(material);
         target.shader = material.shader;
         target.passes = material.passes;
@@ -127,6 +129,7 @@ export async function createRenderer(
           target.parameters.destroy();
           target.parameters = uniform(size);
         }
+        changed = true;
         const bind = binding(target.frame, target.parameters, material.data);
         drop(target.data);
         target.data = material.data;
@@ -136,6 +139,7 @@ export async function createRenderer(
         !target.uploadedFrame ||
         frame.some((value, index) => value !== target.uploadedFrame![index])
       ) {
+        changed = true;
         device.queue.writeBuffer(target.frame, 0, frame);
         if (target.uploadedFrame) target.uploadedFrame.set(frame);
         else target.uploadedFrame = frame.slice();
@@ -144,6 +148,7 @@ export async function createRenderer(
         target.uploadedParameters !== material.parameters ||
         target.uploadedVersion !== material.parameters.version
       ) {
+        changed = true;
         device.queue.writeBuffer(
           target.parameters,
           0,
@@ -152,6 +157,8 @@ export async function createRenderer(
         target.uploadedParameters = material.parameters;
         target.uploadedVersion = material.parameters.version;
       }
+      if (!changed) continue;
+      encoder ??= device.createCommandEncoder();
       const pass = encoder.beginRenderPass({
         colorAttachments: [
           {
@@ -169,7 +176,7 @@ export async function createRenderer(
       }
       pass.end();
     }
-    device.queue.submit([encoder.finish()]);
+    if (encoder) device.queue.submit([encoder.finish()]);
   }
   function dispose() {
     if (disposed) return;

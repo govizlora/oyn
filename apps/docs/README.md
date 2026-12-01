@@ -1,6 +1,8 @@
-# Website Ceramic Tabs study
+# Website
 
-The homepage study, Tabs example and Preview and Code switcher use the Ceramic track from the registry.
+The homepage renders the native controls from `apps/atelier/instrument.html`. The recorder and site materials read the same viewport pointer. In the recorder, turn off the material layer and point to a part to inspect its finish.
+
+The Tabs example and Preview and Code switcher use the Ceramic track from the registry.
 UI SDK owns tab selection, keyboard behavior and indicator geometry. A single raised
 indicator moves along the recessed Ceramic track as the panels crossfade.
 Build with `npm run build:site`; run `node tests/site-pointer.mjs` for headless checks.

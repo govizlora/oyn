@@ -1,3 +1,4 @@
+import { factoryTake } from "./factory-takes.js";
 import { barCount, samplePeaks } from "./display-wave.js";
 // Keep takes in memory. The microphone is requested only by the record key.
 export function createTransport({
@@ -14,35 +15,12 @@ export function createTransport({
     recording,
     micReady,
     moduleReady, held = false, position = 0, version = 0,
-    take = 2,
+    take,
     pending = 0;
   const takes = new Map(), flushing = new Map();
   const context = () => (ctx ??= new AudioContext());
   function buffer() {
-    if (!takes.has(take)) {
-      const rate = 24000,
-        samples = new Float32Array(rate * 6);
-      let seed = take,
-        y = 0;
-      for (let i = 0; i < samples.length; i++) {
-        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-        const t = i / rate,
-          noise = seed / 2147483648 - 1;
-        y = 0.956 * y + 0.044 * noise;
-        const q = t / 6,
-          shift = (take - 2) * 0.012;
-        const lobe = (c, w) => Math.exp(-(((q - c - shift) / w) ** 2));
-        const env =
-          0.025 +
-          0.4 * lobe(0.16, 0.09) +
-          0.27 * lobe(0.32, 0.05) +
-          0.49 * lobe(0.58, 0.09) +
-          0.2 * lobe(0.79, 0.1);
-        samples[i] =
-          env * (y * 2 + 0.2 * Math.sin(2 * Math.PI * (82 + take * 13) * t));
-      }
-      takes.set(take, { samples, rate });
-    }
+    if (!takes.has(take)) takes.set(take, factoryTake(take));
     return takes.get(take);
   }
   function move(f, seconds = f * buffer().samples.length / buffer().rate) {
@@ -116,13 +94,24 @@ export function createTransport({
       const node = new AudioWorkletNode(audio, "atelier-mic", {
         channelCount:1, channelCountMode:"explicit", outputChannelCount:[1],
       });
-      const rate = audio.sampleRate, pageSize = rate*6, chunks = [];
+      const rate = audio.sampleRate, pageSeconds = 6, pageSize = rate*pageSeconds, chunks = [];
       const peaks = new Float32Array(barCount).fill(-1);
       let length = 0, page = 0, max = .0001;
+      let startedAt, frame = 0, waveDirty = false;
+      function paint() {
+        if (waveDirty) {
+          onWave(peaks.map(v => v < 0 ? -1 : v/max));
+          waveDirty = false;
+        }
+        const seconds = Math.max(0, audio.currentTime - startedAt);
+        move((seconds % pageSeconds) / pageSeconds, seconds);
+        frame = requestAnimationFrame(paint);
+      }
       let flushed;
       const finished = new Promise(resolve => { flushed = resolve; });
       const session = recording = {
         stop() {
+          cancelAnimationFrame(frame);
           flushing.set(slot, finished);
           input.disconnect();
           mic.getTracks().forEach(t=>t.stop());
@@ -130,7 +119,7 @@ export function createTransport({
         },
       };
       revisions.set(slot, id);
-      node.port.onmessage = ({data:{samples,end}}) => {
+      node.port.onmessage = ({data:{samples,end,startedAt:origin}}) => {
         if (samples.length) chunks.push(samples);
         if (session === recording) {
           for (let i=0; i<samples.length; i++) {
@@ -140,8 +129,11 @@ export function createTransport({
             peaks[k] = Math.max(peaks[k],Math.abs(samples[i]));
             max = Math.max(max,peaks[k]);
           }
-          onWave(peaks.map(v=>v<0 ? -1 : v/max));
-          move((length+samples.length-page)/pageSize,(length+samples.length)/rate);
+          waveDirty = true;
+          if (startedAt === undefined && origin !== undefined) {
+            startedAt = origin;
+            frame = requestAnimationFrame(paint);
+          }
         }
         length += samples.length;
         if (!end) return;
@@ -205,8 +197,8 @@ export function createTransport({
     stop,
     capture,
     select(n) {
-      stop();
       take = n;
+      stop();
       readout.textContent = "TAKE 0" + n;
       onSelect(n);
       onWave(samplePeaks(buffer().samples));

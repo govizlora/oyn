@@ -1,27 +1,28 @@
-* {
-  box-sizing: border-box;
-}
-body {
+.atelier-recorder {
+  background-image: linear-gradient(139deg, #ececeb, #d8d8d8 43%, #b2b1b0 88%, #bcbcbc);
   margin: 0;
   min-height: 100svh;
   display: grid;
   place-items: center;
-  background: linear-gradient(
-    139deg,
-    #ececeb,
-    #d8d8d8 43%,
-    #b2b1b0 88%,
-    #bcbcbc
-  );
   color: #494847;
-  font-family: Arial, sans-serif;
+  font-family: var(--oyn-sans);
 }
-main {
+.atelier-recorder .field-recorder {
   width: min(88.58vw, 1460px);
-  container-type: inline-size;
+}
+@media (max-width: 640px) {
+  .atelier-recorder .field-recorder {
+    width: 96vw;
+  }
+}
+.field-recorder { container-type: inline-size; }
+@scope (.field-recorder) {
+* {
+  box-sizing: border-box;
 }
 .housing {
   --u: calc(100cqw / 912.4);
+  --z: calc(var(--u) * var(--mount-scale, 1));
   aspect-ratio: 912.4/408;
   position: relative;
   display: grid;
@@ -32,7 +33,7 @@ main {
   position: relative;
   background: linear-gradient(145deg, #dfdfdf, #aaa9a9);
   box-shadow:
-    calc(10 * var(--u)) calc(27 * var(--u)) calc(22 * var(--u)) #45413c68,
+    calc(10 * var(--z)) calc(27 * var(--z)) calc(22 * var(--z)) #45413c68,
     0 calc(2 * var(--u)) calc(3 * var(--u)) #36333055;
 }
 .deck {
@@ -42,11 +43,6 @@ main {
 }
 .panel {
   border-radius: calc(26 * var(--u));
-}
-.bridge {
-  position: absolute;
-  inset: 44% 52% 44% 42%;
-  background: #807e7b;
 }
 .bearing {
   cursor: grab;
@@ -59,7 +55,7 @@ main {
   background: #44423e;
   box-shadow:
     0 calc(2 * var(--u)) calc(1.5 * var(--u)) #302e2be0,
-    calc(2 * var(--u)) calc(5 * var(--u)) calc(6 * var(--u)) #24211e66;
+    calc(2 * var(--z)) calc(5 * var(--z)) calc(6 * var(--z)) #24211e66;
 }
 .bearing[data-held] { cursor: grabbing; }
 .rotor {
@@ -67,25 +63,9 @@ main {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  rotate: var(--turn, 0deg);
   background: linear-gradient(152deg, #e5e4e2, #cac8c5);
   box-shadow: inset 0 1px 2px #fff8;
 }
-.grip {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 37%;
-  height: 8%;
-  border-radius: 999px;
-  transform: translate(-50%, -50%) rotate(var(--axis, 0deg)) translateX(69%);
-  background: linear-gradient(#d2d0cd, #eeedeb 13%, #dddcda 16% 83%, #bcbab7 87%, #cfcdca);
-  box-shadow: 0 calc(2 * var(--u)) calc(3.5 * var(--u)) #49453e52;
-}
-.grip:nth-child(2) { --axis: 90deg; }
-.grip:nth-child(3) { --axis: 180deg; }
-.grip:nth-child(4) { --axis: 270deg; }
-.rotor[data-oyn-active] > .grip { display: none; }
 .bearing input {
   position: absolute;
   inset: 0;
@@ -96,7 +76,7 @@ main {
   pointer-events: none;
 }
 .key:focus { outline: none; }
-[data-tab-focus] :is(.bearing:has(input:focus), .key:focus, .loop:has(input:focus) .track) {
+:scope[data-tab-focus] :is(.bearing:has(input:focus), .key:focus, .loop:has(input:focus) .track) {
   outline: 2px solid #a4511e;
   outline-offset: 2px;
 }
@@ -127,42 +107,12 @@ main {
   display: grid;
   gap: calc(3 * var(--u));
   font:
-    650 calc(13 * var(--u))/1.1 ui-monospace,
-    Menlo,
-    monospace;
+    650 calc(13 * var(--u))/1.1 var(--oyn-mono);
   letter-spacing: 0.03em;
 }
 .info small {
   font-size: calc(8 * var(--u));
 }
-.wave {
-  position: absolute;
-  left: var(--wave-start);
-  width: var(--wave-width);
-  height: 100%;
-  padding-block: calc(20 * var(--u));
-  display: flex;
-  align-items: center;
-  gap: calc(0.95 * var(--u));
-}
-.wave i {
-  flex: 1;
-  min-width: 0;
-  border-radius: 2px;
-  background: currentColor;
-}
-.wave::after {
-  content: "";
-  position: absolute;
-  left: var(--position, 0%);
-  width: calc(1.35 * var(--u));
-  inset-block: var(--u);
-  translate: -50% 0;
-  border-radius: calc(.4 * var(--u));
-  background: linear-gradient(90deg, #feb38c, var(--orange) 32% 72%, #a45732);
-  box-shadow: calc(2 * var(--u)) var(--u) calc(1.3 * var(--u)) #100e0d85;
-}
-.display[data-oyn-active] .wave { display: none; }
 .bed {
   top: calc(114 * var(--u));
   height: calc(282 * var(--u));
@@ -185,9 +135,7 @@ main {
   place-items: center;
   padding: 0;
   font:
-    400 calc(11 * var(--u))/1 ui-monospace,
-    Menlo,
-    monospace;
+    400 calc(11 * var(--u))/1 var(--oyn-mono);
 }
 .key:before {
   content: "";
@@ -223,11 +171,13 @@ main {
   initial-value: 0;
 }
 @media (hover: hover) and (pointer: fine) {
+  .key:enabled:hover,
+  .bearing:has(input:enabled):hover .rotor,
   .loop:has(input:enabled):hover .thumb {
     --hover-fill: 1;
   }
 }
-[data-tab-focus] :is(.key:focus, .bearing:has(input:focus) .rotor, .loop:has(input:focus) .thumb) {
+:scope[data-tab-focus] :is(.key:focus, .bearing:has(input:focus) .rotor, .loop:has(input:focus) .thumb) {
   --hover-fill: 1;
 }
 :is(.key, .rotor, .thumb):not([data-oyn-active]) {
@@ -271,7 +221,7 @@ main {
   height: calc(72 * var(--u));
   text-align: center;
   text-transform: uppercase;
-  font: 500 calc(7 * var(--u))/1.2 system-ui;
+  font: 500 calc(7 * var(--u))/1.2 var(--oyn-sans);
   letter-spacing: 0.07em;
   cursor: pointer;
   touch-action: pan-y;
@@ -325,28 +275,13 @@ main {
   );
   border-radius: 2px;
 }
-.signature {
-  position: absolute;
-  left: 92%;
-  top: 79.7%;
-  width: 14%;
-  height: 4.8%;
-  translate: -50% -50%;
-  rotate: -90deg;
-  background: linear-gradient(0deg, #949390, #aaa9a6 35%, #bbb9b7 80%, #a7a5a3);
-  mask: url("../docs/public/oyn.svg") center/contain no-repeat;
-}
 .metal:has(.plate-face[data-oyn-active]),
 .display[data-oyn-active],
 .rotor[data-oyn-active],
 .key[data-oyn-active] {
   background: transparent;
 }
-@media (max-width: 640px) {
-  main {
-    width: 96vw;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .thumb, .key, .rotor {
     transition: none !important;
@@ -364,53 +299,60 @@ main {
 .bed {
   transform-style: preserve-3d;
 }
-.bridge {
-  transform: translateZ(calc(-28 * var(--u)));
-}
 .plate-face {
   transform: translateZ(-0.1px);
 }
 .bearing {
-  transform: translateZ(calc(19 * var(--u)));
+  transform: translateZ(calc(19 * var(--z)));
 }
 .key {
   /* A finite viewing distance makes key travel legible even from directly above. */
-  transform: translateZ(calc((16.45 - var(--travel)) * var(--u))) scale(calc(620 / (620 + var(--travel))));
+  transform: translateZ(calc((16.45 - var(--travel)) * var(--z))) scale(calc(620 / (620 + var(--travel) * var(--mount-scale, 1))));
   transition: --travel 85ms ease-out, --hover-fill 120ms ease-out;
 }
 .loop {
-  transform: translateZ(calc(5 * var(--u)));
+  transform: translateZ(calc(5 * var(--z)));
 }
-.signature,
 .display {
   transform: translateZ(0.1px);
 }
 /* The shoulder inspection is orthographic. Project the vertical skirt below
    each elevated face by its height times tan(18deg). */
-[data-view="shoulder"] .housing {
+:scope[data-view="shoulder"] .housing {
   --pitch: 18deg;
   transform: rotateX(var(--pitch)) rotateZ(-8deg);
 }
-[data-view="shoulder"] .metal {
+:scope[data-view="shoulder"] .metal {
   box-shadow:
     -0.14cqw 1.18cqw 0.14cqw #a6a5a3,
     -0.6cqw 2.65cqw 2.2cqw #49464252;
 }
-[data-view="shoulder"] .bearing {
+:scope[data-view="shoulder"] .bearing {
   box-shadow:
     -0.05cqw 0.32cqw 0.1cqw #b4b2ae,
     -0.08cqw 0.54cqw 0.1cqw #464440,
     -0.15cqw 0.8cqw 0.42cqw #3e3b386e;
 }
-[data-view="shoulder"] .key {
+:scope[data-view="shoulder"] .key {
   box-shadow: -0.08cqw 0.58cqw 0.12cqw #afadaa;
 }
 
+@property --housing-shadow-focus {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .housing:hover .cast { --housing-shadow-focus: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cast { transition: --housing-shadow-focus 180ms ease-in-out; }
+}
 .cast {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transform: translateZ(calc(-39 * var(--u)));
+  transform: translateZ(calc(-39 * var(--z)));
 }
 .housing:has(.cast[data-oyn-active]) .metal {
   box-shadow: none;
@@ -418,10 +360,8 @@ main {
 .housing:has(.cast[data-oyn-active]) .bearing {
   box-shadow: none;
 }
-.panel:has(.plate-face[data-oyn-active]) .signature {
-  opacity: 0;
-}
-.bed:has(.well-floor[data-oyn-active]),
+.panel:has(.plate-face[data-oyn-active]) .bed,
+.bearing:has(.rotor[data-oyn-active]),
 .thumb[data-oyn-active] {
   background: transparent;
   box-shadow: none;
@@ -433,7 +373,7 @@ main {
 .display[data-oyn-active] {
   box-shadow: none;
 }
-[data-view="shoulder"] .key[data-oyn-active] {
+:scope[data-view="shoulder"] .key[data-oyn-active] {
   box-shadow: none;
 }
 
@@ -442,10 +382,4 @@ main {
   box-shadow: none;
 }
 
-.well-floor {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  transform: translateZ(calc(-13.6 * var(--u)));
-  pointer-events: none;
 }

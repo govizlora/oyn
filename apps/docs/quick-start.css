@@ -1,0 +1,12 @@
+.pin-button {
+  padding: 10px 20px;
+  border-radius: 16px;
+  font: inherit;
+}
+
+/* Without WebGPU, the browser keeps its native button background and border. */
+.pin-button[data-oyn-active] {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+}
