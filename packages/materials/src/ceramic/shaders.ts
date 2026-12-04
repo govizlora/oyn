@@ -28,7 +28,7 @@ ${groundFrostWGSL}
  let g=ceramicGeometry(in);
  let face=lightCeramic(material,g,frame.viewportLight.zw,ceramicRelief(material.shape.y));
  let b=in.card.zw*0.5;
- let shadow=ceramicShadow(in.local-b,in.card.xy+b-frame.viewportLight.zw,material.shape.y,material.shadow);
+ let shadow=ceramicShadow(in.local-b,(in.card.xy+b-frame.viewportLight.zw)*material.optics.w,material.shape.y,material.shadow);
  // Only the receiver outside the silhouette can see this surface's shadow,
  // even when the surface has no pigment of its own.
  let frost=groundFrost(in.local-b,geometryShadowDistance(in.local-b),material.shape.y,material.optics.x*material.reflection.w,material.optics.z);

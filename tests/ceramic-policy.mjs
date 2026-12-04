@@ -34,6 +34,14 @@ assert.throws(
   () => createCeramicMaterial({ colorScheme: "invalid" }),
   /colorScheme/,
 );
+for (const [key, value] of [
+  ["pointerGlow", "false"],
+  ["pointerGlowStrength", 1.01],
+  ["pointerGlowRadius", 0],
+  ["shadowDirectionScale", -1],
+]) {
+  assert.throws(() => createCeramicMaterial({ [key]: value }), new RegExp(key));
+}
 const fixtureUrl =
   "http://127.0.0.1:5199/tests/fixtures/material-lifecycle.html";
 const server = spawn(

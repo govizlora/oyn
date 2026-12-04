@@ -66,6 +66,8 @@ const samples = cases
       const rect = element.getBoundingClientRect();
       const source = createCeramicMaterial({
         ...options,
+        // These reference captures isolate relief, pigment and receiver lighting.
+        shadowDirectionScale: 1,
         elevation,
         maxElevation: 8,
         light: {

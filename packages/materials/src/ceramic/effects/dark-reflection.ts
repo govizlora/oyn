@@ -1,5 +1,20 @@
 export const darkReflectionWGSL = /* wgsl */ `
-fn darkReflection(material:CeramicOptics,grad:vec2f,edge:f32,rimMask:f32,halfVec:vec3f,toLight:vec2f,normalFresnel:vec3f,normalSpec:vec3f)->vec4f {
+struct CeramicOptics { shape: vec4f, colorMode: vec4f, optics: vec4f, shadow: vec4f, reflection: vec4f, floating: vec4f, gradient: vec4f }
+// Intersect the reflected view ray with the light plane. The same circular
+// emitter compresses into an arc where the glaze normal turns at the bevel.
+fn ceramicEmitter(m:CeramicOptics,n:vec3f,toLight:vec2f)->f32 {
+  let ray=reflect(vec3f(0,0,-1),n);
+  if(ray.z<=0 || m.floating.w==0){return 0;}
+  let offset=toLight-ray.xy*(m.reflection.x/max(ray.z,0.0001f));
+  let distance=length(offset);
+  let halfWidth=max(0.01f,0.5f*m.shape.z/sqrt(m.reflection.z));
+  let q=distance/halfWidth;
+  let core=exp2(-q*q);
+  let t=distance/m.gradient.z;
+  let halo=(1-smoothstep(0.5f,1.0f,t))/(1+12*t*t);
+  return clamp(m.floating.w*(0.56*core+0.44*halo),0,1);
+}
+fn darkReflection(material:CeramicOptics,grad:vec2f,edge:f32,exposure:f32,halfVec:vec3f,toLight:vec2f,normalFresnel:vec3f,normalSpec:vec3f)->f32 {
   let viewDir=vec3f(0,0,1);
   let edgeCurve=pow(edge,1.15);let specCurve=pow(edge,2.25);
   let nh=max(dot(normalSpec,halfVec),0);let spec=pow(nh,mix(82.0,210.0,edgeCurve)*material.reflection.z);
@@ -11,8 +26,9 @@ fn darkReflection(material:CeramicOptics,grad:vec2f,edge:f32,rimMask:f32,halfVec
   let borderBand=0.2+0.8*edgeCurve;
   let response=spec*specAttenuation*(0.35+0.65*facing)*(0.15+0.85*specCurve)*4.2*material.reflection.y+fresnel*(0.15+0.85*facing)*1.6*material.gradient.w;
   let intensity=clamp(response*borderBand*attenuation*2.6 + 0.004*pow(edge,6.0f)*material.gradient.w,0,1);
-  // Coverage is not radiance. Apply it after saturation so a tiny exposed band
-  // cannot become fully opaque merely because the specular response is bright.
-  return vec4f(vec3f(intensity),intensity)*rimMask;
+  let faceNormal=normalize(mix(viewDir,normalSpec,clamp(exposure,0,1)));
+  let face=clamp(ceramicEmitter(material,faceNormal,toLight)*material.reflection.y,0,1);
+  let bevel=exposure*smoothstep(0.0f,0.35f,edge);
+  return mix(face,1.0f,intensity*bevel);
 }
 `;
