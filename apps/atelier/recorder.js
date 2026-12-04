@@ -117,7 +117,7 @@ export function mountRecorder(root, inputs, grainControl) {
     218.2,
     -147,
     display,
-    ["Display glass", '<output>'],
+    ["Glossy ceramic display", '<output>'],
   );
   const rotor = $(".rotor"),
     rotate = bind(

@@ -4,7 +4,7 @@ From the workspace root run `npx vite --host 127.0.0.1 --port 4179`, then open <
 
 The geometry comes from `concepts/recorder/porcelain-record/oyn-record.blend`. Each switch, button, display and rotating disc has its own DOM element. The local OYN material calculates the spherical cuts, capsule, rounded edges and finish under a shared studio light. The transport position sets both the disc rotation and the material's orientation relative to the light. The instrument loads no Blender pictures; native CSS remains usable without WebGPU.
 
-- Move the pointer across the display to lift the nearby waveform bars. Leave the glass to return the lift to the orange playhead. Run `node apps/atelier/check-wave.mjs` to check both interactions.
+- Move the pointer across the display to lift the nearby waveform bars. Leave the display to return the lift to the orange playhead. Run `node apps/atelier/check-wave.mjs` to check both interactions.
 - `?view=shoulder` uses the same instrument and controls, tilted 18 degrees.
 - `compare.html` pairs Blender and browser captures at three wheel positions and the shoulder angle.
 - With Vite running, `node apps/atelier/inspect.mjs` exercises rendering, recording, transport, switch, phone layout and the CSS fallback, and refreshes the browser captures.
