@@ -2,6 +2,7 @@
   "name": "oyn-workspace",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build:site": "npm run build && npm run build --workspace=@oyn/docs",
