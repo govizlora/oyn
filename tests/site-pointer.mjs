@@ -228,7 +228,12 @@ try {
     const { width, height } = node.getBoundingClientRect();
     return Math.abs(width - height) < 1 && getComputedStyle(node).borderTopWidth === "0px";
   })), "All six samples occupy borderless squares");
-  assert.equal(await samples.getByRole("button", {name:"Button", exact:true}).evaluate(el => getComputedStyle(el).borderRadius), "16px");
+  assert.deepEqual(
+    await samples.getByRole("button", { name: "Button", exact: true }).evaluate(el => [
+      el.offsetHeight, getComputedStyle(el).borderRadius,
+    ]),
+    [32, "8px"],
+  );
   await samples.locator(".sample-card[data-oyn-active]").waitFor();
   assert.ok(await samples.locator("code span").count() > 1);
   await samples.getByRole("tab", { name: "03" }).tap();

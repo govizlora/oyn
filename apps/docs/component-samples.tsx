@@ -40,7 +40,7 @@ export function ComponentSamples({ code }: { code: ReactNode }) {
       <div className="sample-theme"><ThemeSwitch /></div>
       <div className="sample-grid">
         <figure className="sample">
-          <Button className="sample-button">Button</Button>
+          <Button>Button</Button>
           <figcaption>Button · Ceramic</figcaption>
         </figure>
         <figure className="sample">

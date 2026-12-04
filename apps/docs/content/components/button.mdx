@@ -1,9 +1,23 @@
 ---
 title: Button
-description: A Ceramic button with primary, secondary and ghost variants.
+description: Compare Ceramic button variants and sizes.
 ---
 
-<ComponentExample item="button" />
+<ComponentExample name="button-primary" title="Primary" />
+
+<ComponentExample name="button-secondary" title="Secondary" />
+
+<ComponentExample name="button-ghost" title="Ghost" />
+
+<ComponentExample name="button-destructive" title="Destructive" />
+
+<ComponentExample name="button-link" title="Link" />
+
+<ComponentExample name="button-sizes" title="Sizes" />
+
+<ComponentExample name="button-icon-sizes" title="Icon sizes" />
+
+<ComponentExample name="button-toggle" title="Toggle" />
 
 <h2 id="installation">Installation</h2>
 
@@ -12,6 +26,8 @@ Add Button to your React 19 project with the shadcn CLI.
 <InstallCommand item="button" />
 
 ## Usage
+
+Choose a visual style with `variant` and a size with `size`. Button uses the `"primary"` variant and `"default"` size when omitted. Give icon-only buttons an accessible label.
 
 Wrap your app in an `OynProvider` once. With the default shadcn UI alias:
 

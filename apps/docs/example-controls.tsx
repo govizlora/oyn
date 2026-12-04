@@ -2,39 +2,62 @@
 import { useState, type ReactNode } from "react";
 import { Tabs, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { TabsList } from "@/components/ui/oyn/tabs";
-import { ButtonDemo } from "./button-demo";
-import { TabsDemo } from "./tabs-demo";
 import { CodeBlock, RecessedCode } from "./code-block";
 import { Recess } from "./recess";
 
-const examples = { button: ButtonDemo, tabs: TabsDemo };
-export type ExampleItem = keyof typeof examples;
-
 export function ExampleTabs({
-  item,
+  label,
+  title,
   source,
+  code,
+  children,
 }: {
-  item: ExampleItem;
-  source: ReactNode;
+  label: string;
+  title?: string;
+  source: string;
+  code: ReactNode;
+  children: ReactNode;
 }) {
-  const Demo = examples[item];
+  const [copyLabel, setCopyLabel] = useState("Copy code");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(source);
+      setCopyLabel("Copied");
+    } catch {
+      setCopyLabel("Select code to copy");
+    }
+  }
   return (
     <Tabs defaultValue="preview">
-      <TabsList
-        aria-label={item === "button" ? "Button example" : "Tabs example"}
-        className="example-tabs"
-      >
-        <TabsTab value="preview">Preview</TabsTab>
-        <TabsTab value="code">Code</TabsTab>
-      </TabsList>
-      <Recess className="example-frame">
+      <div className="example-heading">
+        {title && (
+          <h2
+            id={title.toLowerCase().replaceAll(" ", "-")}
+            className="example-title"
+          >
+            {title}
+          </h2>
+        )}
+        <TabsList aria-label={label} className="example-tabs">
+          <TabsTab value="preview">Preview</TabsTab>
+          <TabsTab value="code">Code</TabsTab>
+        </TabsList>
+      </div>
+      <Recess className={title ? "compact-example-frame" : "example-frame"}>
         <TabsPanel value="preview" className="preview-panel" keepMounted>
-          <div className="preview-content">
-            <Demo />
-          </div>
+          <div className="preview-content">{children}</div>
         </TabsPanel>
         <TabsPanel value="code" className="source-panel">
-          <CodeBlock className="source-code">{source}</CodeBlock>
+          <button
+            className="example-copy"
+            type="button"
+            onClick={copy}
+            onBlur={() => setCopyLabel("Copy code")}
+            aria-live="polite"
+          >
+            {copyLabel}
+          </button>
+          <CodeBlock className="source-code">{code}</CodeBlock>
         </TabsPanel>
       </Recess>
     </Tabs>

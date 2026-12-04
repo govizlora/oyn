@@ -1,7 +1,9 @@
+"use client";
+
 import { Tabs, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { TabsList, TabsPanels } from "@/components/ui/oyn/tabs";
 
-export function TabsDemo() {
+export default function TabsDemo() {
   return (
     <Tabs defaultValue="surface" style={{ width: "min(24rem, 100%)" }}>
       <TabsList aria-label="Ceramic details">
