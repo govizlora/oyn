@@ -20,7 +20,7 @@ export default async function Docs() {
         Give a native HTML button a ceramic surface. Click it to press the surface
         in; click again to raise it.
       </p>
-      <div className="my-6"><CeramicButton /></div>
+      <div className="docs-demo"><CeramicButton /></div>
       <h2>1. Install <span className="brand-name">oyn</span></h2>
       <p>In a React 19 project, install the React package. It includes access to the renderer and materials.</p>
       <RecessedCode>
@@ -38,7 +38,7 @@ export default async function Docs() {
         <li><code>elevation</code> sets the surface height: 8 raises the button, −3 recesses it.</li>
         <li>The button keeps its keyboard behavior. React tracks whether it’s pressed, and CSS sets its size and corners.</li>
       </ul>
-      <p className="flex flex-wrap gap-x-5 gap-y-2 pt-4">
+      <p className="docs-links">
         <a href="/docs/components/">Explore components →</a>
         <a href="/about/">About <span className="brand-name">oyn</span></a>
       </p>

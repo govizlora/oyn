@@ -233,22 +233,13 @@ try {
   assert.ok(await samples.locator("code span").count() > 1);
   await samples.getByRole("tab", { name: "03" }).tap();
   assert.ok(await samples.getByRole("tabpanel", { name: "03" }).isVisible());
-  const matchesBackground = (shade) =>
-    page.evaluate((shade) => {
-      const probe = document.createElement("span");
-      probe.style.backgroundColor = shade === 100 ? "#efefef" : `var(--color-neutral-${shade})`;
-      document.body.append(probe);
-      const expected = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return (
-        getComputedStyle(document.documentElement).backgroundColor === expected
-      );
-    }, shade);
+  const pageBackground = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   await page.emulateMedia({ colorScheme: "light" });
-  assert.ok(await matchesBackground(100));
+  assert.equal(await pageBackground(), "rgb(239, 239, 239)");
   await page.getByRole("tab", { name: "Dark" }).tap();
   await page.waitForTimeout(400);
-  assert.ok(await matchesBackground(950));
+  assert.equal(await pageBackground(), "rgb(10, 10, 10)");
   assert.equal(await samples.evaluate(el => getComputedStyle(el).colorScheme), "dark");
   await page.screenshot({ path: "/tmp/oyn-pointer-dark.png" });
   for (const width of [320, 390, 430]) {

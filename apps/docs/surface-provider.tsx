@@ -35,17 +35,17 @@ function StudyCursor({
   }, [studyPointer]);
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-10 overflow-clip"
+      className="pointer-layer"
       aria-hidden="true"
     >
       <div
         ref={ref}
         hidden
         data-study-cursor=""
-        className="absolute -top-px -left-px h-7 w-5"
+        className="pointer-position"
       >
         <svg
-          className="block size-full drop-shadow-[0_1px_1px_#0005]"
+          className="pointer-image"
           viewBox="0 0 20 28"
           focusable="false"
         >

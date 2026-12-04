@@ -1,6 +1,6 @@
 @import "./surface-radius.css";
 
-@layer components {
+@layer oyn {
   [data-oyn-button] {
     box-sizing: border-box;
     text-decoration: none;

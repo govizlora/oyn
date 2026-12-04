@@ -13,7 +13,7 @@ export function Recess({
   return (
     <div
       ref={ref}
-      className={`min-w-0 rounded-(--oyn-surface-radius) bg-current/5 data-oyn-active:bg-transparent ${className}`}
+      className={className}
       data-oyn-recess=""
     >
       {children}

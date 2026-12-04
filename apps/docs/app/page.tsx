@@ -30,11 +30,11 @@ export default async function Home() {
           }),
         }}
       />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center box-border px-3 pt-10 pb-12 sm:px-8">
-        <h1 className="m-0 aspect-[1388.626/448] w-[clamp(7rem,16vw,11rem)] bg-current mask-[url(/oyn.svg)] mask-contain mask-center mask-no-repeat">
-          <span className="sr-only">oyn</span>
+      <main className="home-page">
+        <h1 className="home-wordmark">
+          <span className="visually-hidden">oyn</span>
         </h1>
-        <p className="mt-4 mb-12 text-center text-[clamp(1.25rem,2.6vw,2rem)]">
+        <p className="home-tagline">
           UI you can feel.
         </p>
         <p className="home-prose home-intro">
@@ -47,15 +47,15 @@ export default async function Home() {
           <del className="css-property">border</del>, add any <span className="brand-name">oyn</span> material, and see the magic.
         </p>
         <ComponentSamples code={<HighlightedCode lang="bash">{'echo "Hello, world!"'}</HighlightedCode>} />
-        <footer className="text-center">
+        <footer className="home-footer">
           <div className="sample-ending">
-            <p className="m-0">More coming.</p>
-            <p className="m-0 mt-2 whitespace-nowrap">Follow us <span aria-hidden="true">↓</span></p>
+            <p className="footer-message">More coming.</p>
+            <p className="footer-follow">Follow us <span aria-hidden="true">↓</span></p>
           </div>
-          <nav aria-label="Follow oyn" className="flex justify-center gap-5">
+          <nav aria-label="Follow oyn" className="follow-links">
             {profiles.map(({ name, href, label, path }) => (
-              <a key={name} href={href} aria-label={label} className="grid size-16 place-items-center text-inherit">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-12"><path d={path} /></svg>
+              <a key={name} href={href} aria-label={label} className="follow-link">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="follow-icon"><path d={path} /></svg>
               </a>
             ))}
           </nav>
