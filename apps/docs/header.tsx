@@ -9,15 +9,15 @@ import { profiles } from "./project-profiles";
 export function Header() {
   const path = usePathname();
   return (
-    <header className="mx-auto flex flex-wrap min-h-16 w-full max-w-6xl box-border items-center justify-between gap-2 px-3 text-sm sm:min-h-20 sm:px-10">
+    <header className="site-header">
       <nav
         aria-label="Main navigation"
-        className="flex items-center gap-1 sm:gap-2"
+        className="main-nav"
       >
         <Link
           href="/"
           aria-label="oyn home"
-          className="mr-2 block h-4 w-10 bg-current text-inherit mask-[url(/oyn.svg)] mask-contain mask-center mask-no-repeat sm:mr-4"
+          className="header-wordmark"
         />
         {[
           ["Docs", "/docs/"],
@@ -35,28 +35,28 @@ export function Header() {
               variant="ghost"
               render={<Link href={href} />}
               aria-current={current}
-              className="px-2 py-1.5 text-neutral-600 dark:text-neutral-400 aria-[current]:text-inherit"
+              className="nav-link"
             >
               {label}
             </Button>
           );
         })}
       </nav>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="header-actions">
         {path !== "/" && <ThemeSwitch />}
-        <nav aria-label="Project links" className="flex items-center">
+        <nav aria-label="Project links" className="project-links">
           {profiles.map(({ name, label, href, path }) => (
             <Button
               key={name}
               variant="ghost"
               render={<a href={href} />}
               aria-label={label}
-              className="p-1.5"
+              className="project-link"
             >
-              <svg viewBox="0 0 24 24" fill="currentColor" className="size-4" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" className="project-icon" aria-hidden="true">
                 <path d={path} />
               </svg>
-              <span className="hidden sm:inline">{name}</span>
+              <span className="project-name">{name}</span>
             </Button>
           ))}
         </nav>

@@ -46,7 +46,7 @@ export function ThemeSwitch() {
         }
       }}
     >
-      <TabsList aria-label="Color scheme" className="text-xs">
+      <TabsList aria-label="Color scheme" className="theme-track">
         {(Object.keys(themes) as Theme[]).map((value) => {
           const Icon = themes[value];
           return (
@@ -54,7 +54,7 @@ export function ThemeSwitch() {
               key={value}
               value={value}
               aria-label={value}
-              className="grid place-items-center p-1.5"
+              className="theme-option"
             >
               <Icon size={14} aria-hidden="true" />
             </TabsTab>

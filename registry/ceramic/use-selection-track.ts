@@ -131,7 +131,7 @@ export function useSelectionTrack<State>({
       "data-oyn-track": "",
       style: (state: State): CSSProperties =>
         ({
-          "--track-radius": radius === undefined ? undefined : radius + "px",
+          "--oyn-track-radius": radius === undefined ? undefined : radius + "px",
           ...(typeof style === "function" ? style(state) : style),
         }) as CSSProperties,
     },
