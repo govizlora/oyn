@@ -1,3 +1,4 @@
+import { PNG } from "pngjs";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -64,7 +65,7 @@ try {
               { length: 7 },
               (_, j) => `vec4f(${c.values.slice(j * 4, j * 4 + 4).join(",")})`,
             );
-            return `result[${i}]=darkReflection(CeramicOptics(${vectors.join(",")}),vec2f(0,-1),0.8,${c.mask},normalize(vec3f(0,-1,1)),vec2f(0,-30),normalize(vec3f(0,-0.9,0.435)),normalize(vec3f(0,-1,1))).a;`;
+            return `result[${i}]=${c.mask}*darkReflection(CeramicOptics(${vectors.join(",")}),vec2f(0,-1),0.8,1.0,normalize(vec3f(0,-1,1)),vec2f(0,-30),normalize(vec3f(0,-0.9,0.435)),normalize(vec3f(0,-1,1)));`;
           })
           .join("\n") +
         profileCases
@@ -152,6 +153,67 @@ try {
       "profile preserves requested depth",
     );
   }
+  // Sample the real surface pass with the light on the face and just beyond
+  // the right edge. A wider emitter must broaden both images of that light.
+  const captures = await page.evaluate(async () => {
+    const { createEngine } = await import("/packages/core/src/engine.ts");
+    const { createCeramicMaterial } = await import("/packages/materials/dist/ceramic/index.js");
+    const engine = createEngine();
+    const hosts = [];
+    for (const elevation of [8, 0, -3]) {
+      for (const rim of [6, 12]) {
+        for (const [x, y, pointerGlow] of [[48.5, 24.5, true], [99.5, 24.5, true], [84.5, 58.5], [48.5, 24.5]]) {
+          const host = document.createElement("div");
+          host.style.cssText = "width:96px;height:48px;border-radius:10px";
+          document.body.append(host);
+          const rect = host.getBoundingClientRect();
+          const material = createCeramicMaterial({
+            elevation, rim, pointerGlow, pointerGlowRadius: 120, colorScheme: "dark", darkFrost: 0,
+            light: { source: "fixed", position: { x: rect.left + x, y: rect.top + y } },
+          });
+          engine.entries.set(host, { element: host, material });
+          hosts.push(host);
+        }
+      }
+    }
+    engine.start();
+    for (let i = 0; i < 180 && !hosts.every(h => h.hasAttribute("data-oyn-active")); i++)
+      await new Promise(requestAnimationFrame);
+    return hosts.map(host => {
+      const canvas = host.querySelector("canvas");
+      if (!canvas) throw Error("Missing Ceramic reflection capture");
+      return { png: canvas.toDataURL(), pad: -parseFloat(canvas.style.left) };
+    });
+  });
+  const corner = captures[2];
+  const cornerImage = PNG.sync.read(Buffer.from(corner.png.split(",")[1], "base64"));
+  const brightColumns = [];
+  for (let x = 68; x < 96; x++) {
+    for (let y = 41; y < 48; y++) {
+      const index = ((corner.pad + y) * cornerImage.width + corner.pad + x) * 4;
+      if (cornerImage.data[index + 3] > 115) {
+        brightColumns.push(x);
+        break;
+      }
+    }
+  }
+  assert.ok(brightColumns.length >= 7, `Approaching the corner lights a visible arc across ${brightColumns.length} columns`);
+  const centerRow = ({ png, pad }) => {
+    const image = PNG.sync.read(Buffer.from(png.split(",")[1], "base64"));
+    return Array.from({length: 96}, (_, x) => image.data[((pad + 24) * image.width + pad + x) * 4 + 3]);
+  };
+  const rows = captures.filter((_, i) => i % 4 < 2).map(centerRow);
+  for (const capture of captures.filter((_, i) => i % 4 === 3)) {
+    const row = centerRow(capture);
+    assert.ok(row[48] < 12 && row[48] === row[70], "Default Ceramic has no core or halo above the uniform floor tint");
+  }
+  const brightWidth = row => row.filter(a => a > 110).length;
+  assert.ok(brightWidth(rows[2]) > brightWidth(rows[0]), "Core widens on the face");
+  assert.ok(brightWidth(rows[3]) > brightWidth(rows[1]), "Arc widens at the bevel");
+  for (const i of [0, 4, 8]) {
+    assert.ok(rows[i][48] > 180 && rows[i][70] > 20, "Bright core and broad halo at every elevation");
+  }
+  assert.ok(Math.max(...rows[1].slice(85)) > Math.max(...rows[0].slice(85)) + 40, "Glint leaves the rim when the light moves inward");
   console.log(
     "PASS: GPU recessed lip tangency, continuous joins and integrated depth at 7 depths.",
   );

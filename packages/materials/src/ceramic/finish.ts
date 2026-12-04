@@ -95,6 +95,14 @@ export type CeramicOptions = {
    * @defaultValue 0.012
    */
   lightSurfaceShade?: number;
+  /** Enable the circular reflection and halo on the face. Defaults to false. */
+  pointerGlow?: boolean;
+  /** Peak opacity of the enabled face reflection, in [0, 1]. */
+  pointerGlowStrength?: number;
+  /** Radius of the pointer reflection in CSS pixels. */
+  pointerGlowRadius?: number;
+  /** Scales the lateral light offset used to project the cast shadow. Defaults to 6. */
+  shadowDirectionScale?: number;
   /** Pointer/fixed light-source policy, independent of environment and lighting. */
   light?: CeramicLight;
   /**
@@ -202,6 +210,15 @@ export function ceramicFinish(options: CeramicOptions = {}) {
     options.rimReflectionStrength ?? settings.reflectionStrength;
   if (!Number.isFinite(Math.fround(rimStrength)) || rimStrength < 0)
     throw Error("Invalid Ceramic rimReflectionStrength.");
+  if (options.pointerGlow !== undefined && typeof options.pointerGlow !== "boolean")
+    throw Error("Ceramic pointerGlow must be a boolean.");
+  const { pointerGlowStrength, pointerGlowRadius, shadowDirectionScale } = settings;
+  if (!Number.isFinite(pointerGlowStrength) || pointerGlowStrength < 0 || pointerGlowStrength > 1)
+    throw Error("Ceramic pointerGlowStrength must be in [0, 1].");
+  if (!Number.isFinite(Math.fround(pointerGlowRadius)) || Math.fround(pointerGlowRadius) <= 0)
+    throw Error("Ceramic pointerGlowRadius must be positive.");
+  if (!Number.isFinite(shadowDirectionScale) || shadowDirectionScale < 0 || shadowDirectionScale > 16)
+    throw Error("Ceramic shadowDirectionScale must be in [0, 16].");
   const values = [
     0,
     elevation,
@@ -211,7 +228,7 @@ export function ceramicFinish(options: CeramicOptions = {}) {
     Number(glossy),
     Number(!glossy),
     settings.frostSpread,
-    0,
+    shadowDirectionScale,
     lightHeight,
     settings.shadowLightSize,
     shadows ? settings.shadowStrength : 0,
@@ -223,10 +240,10 @@ export function ceramicFinish(options: CeramicOptions = {}) {
     settings.lightReflectionStrength,
     settings.lightReflectionSpread,
     settings.lightEdgeShade,
-    0,
+    options.pointerGlow ? pointerGlowStrength : 0,
     settings.lightSurfaceTop,
     settings.lightSurfaceShade,
-    0,
+    pointerGlowRadius,
     rimStrength,
   ];
   return {

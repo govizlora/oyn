@@ -1,3 +1,19 @@
+## Ceramic pointer lighting
+
+The polished bevel reflects the light by default. Set `pointerGlow: true` to add a circular reflection and halo to the face. The registry Button enables this for every variant. On a flat face the core diameter at half brightness is the active rim width divided by the square root of `sharpness`. The same rim width sets the span of the polished bevel. Its curved surface reflects the approaching light as an arc. Set `pointerGlowRadius` for the reach of the surrounding halo and `pointerGlowStrength` for the emitter brightness. These settings apply at positive, zero and negative elevation. In light environments, `shadowDirectionScale` controls how far the cast shadow moves away from the source. Contact shadows stay close to the surface.
+
+```ts
+import { createCeramicMaterial } from "@oyn/materials";
+
+const material = createCeramicMaterial({
+  elevation: 12,
+  pointerGlow: true,
+  pointerGlowStrength: 0.84,
+  pointerGlowRadius: 120,
+  shadowDirectionScale: 6,
+});
+```
+
 ## Machined surfaces
 
 Bind `machined` to a rounded DOM host. Set a uniform circular corner radius in CSS; the material reads it when the host is measured. The signed relief is relative to the shorter side. A negative value forms an inset edge. Use `satin` for a grained metal face, `polymer` for a matte cap, `polished` for reflective hardware, or `glass` for a dark glazed display. Glass shades its own face and rim; it does not refract content behind the host.

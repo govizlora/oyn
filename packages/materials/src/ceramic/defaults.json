@@ -15,5 +15,8 @@
   "darkFrost": 0.025,
   "frostSpread": 0.625,
   "lightSurfaceTop": 0.2,
-  "lightSurfaceShade": 0.012
+  "lightSurfaceShade": 0.012,
+  "pointerGlowStrength": 0.84,
+  "pointerGlowRadius": 40,
+  "shadowDirectionScale": 6
 }
