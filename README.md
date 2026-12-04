@@ -2,7 +2,13 @@
 
 **UI you can feel**
 
-oyn separates surface rendering from DOM structure. WebGPU materials draw the surfaces while native elements handle layout and interaction.
+OYN is a WebGPU UI library for React and native HTML. Its Ceramic Button lifts on hover and sinks on press. Ceramic Tabs move a raised indicator along a recessed track. Both use native CSS when WebGPU is unavailable.
+
+## Try the components
+
+Add [Button](https://oyn.dev/docs/components/button) or [Tabs](https://oyn.dev/docs/components/tabs) to a React 19 project with the shadcn CLI. Each guide includes a live preview, the installation command and the provider setup.
+
+To apply a material to an existing element, use [the React bindings or the plain DOM API](packages/react/README.md).
 
 ## Architecture
 
@@ -14,7 +20,6 @@ oyn separates surface rendering from DOM structure. WebGPU materials draw the su
 
 ```sh
 npm install
-npm run build
 npm run dev
 ```
 
