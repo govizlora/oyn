@@ -1,0 +1,15 @@
+{
+  "behavior": {
+    "selectedRatio": 0.5,
+    "hoverLift": 12,
+    "pressedHeight": 2,
+    "ghostSelectedHeight": -3.2,
+    "ghostPressedHeight": -8,
+    "duration": 150,
+    "height": 12
+  },
+  "primaryFinish": {
+    "shadowStrength": 0.2,
+    "contactShadowStrength": 0.15
+  }
+}

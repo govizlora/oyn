@@ -1,36 +1,60 @@
 "use client";
 
 import "./oyn-button.css";
-import type { ComponentProps } from "react";
+import { createContext, useContext, useMemo, type ComponentProps } from "react";
 import { Button as Action } from "@ui-sdk/react/button";
 import { useCeramicControl } from "./ceramic-control";
 
+import type { CeramicOptions } from "@oyn/materials";
+import defaults from "./button-defaults.json";
+
 export * from "@ui-sdk/react/button";
-const raised = 8;
-const lift = 16;
+
+type ButtonSettings = typeof defaults & {
+  finish?: Omit<CeramicOptions, "elevation" | "maxElevation">;
+};
+export const ButtonSettingsContext = createContext<ButtonSettings>(defaults);
 
 export function Button({
   variant = "primary",
+  size = "default",
   ...props
 }: ComponentProps<typeof Action> & {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "destructive" | "link";
+  size?:
+    "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg";
 }) {
+  const { behavior, primaryFinish, finish } = useContext(ButtonSettingsContext);
+  const primary = variant === "primary";
+  const surfaceFinish = useMemo(
+    () => ({
+      ...(primary && { lighting: "glossy" as const }),
+      ...finish,
+      ...(primary && primaryFinish),
+      pointerGlow: true,
+    }),
+    [primary, finish, primaryFinish],
+  );
   const pressed = props["aria-pressed"];
-  const ghost = variant === "ghost";
+  const flat = variant === "ghost" || variant === "link";
   const selected = pressed === true || pressed === "true";
-  const height = variant === "secondary" ? 4 : raised;
-  const rest = ghost
+  const rest = flat
     ? selected
-      ? -3.2
+      ? behavior.ghostSelectedHeight
       : null
     : selected
-      ? height / 2
-      : height;
+      ? behavior.height * behavior.selectedRatio
+      : behavior.height;
   const face = useCeramicControl(rest, props.ref, {
-    hoverOffset: ghost ? undefined : lift,
-    pressElevation: ghost ? -8 : 2,
+    hoverOffset: flat ? undefined : behavior.hoverLift,
+    pressElevation: flat ? behavior.ghostPressedHeight : behavior.pressedHeight,
     // A mounted ghost can switch to a raised variant without rebinding.
-    maxElevation: raised + lift,
+    maxElevation: Math.max(
+      behavior.pressedHeight,
+      behavior.height + behavior.hoverLift,
+    ),
+    duration: behavior.duration,
+    finish: surfaceFinish,
   });
   // A trigger rendering a Button has already bound its material to this host.
   return (
@@ -38,7 +62,7 @@ export function Button({
       {...props}
       {...("data-oyn-face" in props
         ? undefined
-        : { ...face, "data-oyn-button": variant })}
+        : { ...face, "data-oyn-button": variant, "data-oyn-size": size })}
     />
   );
 }
