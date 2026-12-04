@@ -43,7 +43,7 @@ fn waveDistance(p:vec2f,bar:vec4f)->f32{
 // A bent strip: a flat crown, quarter-round returns and feet at the two ends.
 const needleUnder=maxDepth+1.2;
 const needleTop=needleUnder+1.5;
-fn needleEnd()->f32{return r.form.z*.5-glassInset();}
+fn needleEnd()->f32{return r.form.z*.5-displayInset();}
 const needleBend=3.2;
 const needleHalfWidth=.675;
 fn needleLocal(p:vec2f)->vec2f{return p-vec2f(waveLeft+r.textureMode.y*waveSpan,0);}

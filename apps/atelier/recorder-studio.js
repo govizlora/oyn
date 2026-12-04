@@ -1,10 +1,18 @@
 import { displayWaveWGSL, waveLanes, waveStart, waveWidth } from "./display-wave.js";
 import { ceramicGlossyNormalsWGSL } from "../../packages/materials/src/ceramic/effects/ceramic-geometry.ts";
 import { gaussianCoverageWGSL } from "../../packages/materials/dist/ceramic/effects/shadow.js";
+import { createCeramicMaterial } from "@oyn/materials";
 import { darkReflectionWGSL } from "../../packages/materials/src/ceramic/effects/dark-reflection.ts";
 import engraved from "./engraving.json";
 import { caps as layout, drive, chassis } from "./recorder-parts.js";
 
+function ceramicOptics(options) {
+  const values = createCeramicMaterial({ lighting: "glossy", ...options }).parameters.snapshot();
+  const vectors = Array.from({ length: values.length / 4 }, (_, index) =>
+    `vec4f(${values.slice(index * 4, index * 4 + 4).join(",")})`,
+  );
+  return `CeramicOptics(${vectors.join(",")})`;
+}
 const stampBytes = Uint8Array.from(atob(engraved.trim()), (c) =>
   c.charCodeAt(0),
 );
@@ -54,8 +62,9 @@ export const recorderStudio = {
   },
   stampBytes,
   engraving: /* wgsl */ `
-struct CeramicOptics {reflection:vec4f,gradient:vec4f}
 ${darkReflectionWGSL}
+const hardwareCeramic=${ceramicOptics({})};
+const displayCeramic=${ceramicOptics({ color: "#17191a", pointerGlow: true, pointerGlowRadius: 120 })};
 ${ceramicGlossyNormalsWGSL}
 // At depth z, return the inset and the normal slope of the same machined section.
 fn pocketSection(z:f32,drop:f32,lip:f32,foot:f32)->vec2f{
@@ -89,15 +98,15 @@ fn pocketLip(drop:f32)->f32{return min(.5,drop*.16);}
 fn pocketFoot(drop:f32)->f32{return drop*.58;}
 const displayDepth=10.0;
 const displayDrop=mountScale*displayDepth;
-const glassRoll=4.0;
-const glassEdgeDrop=1.2;
-fn glassInset()->f32{return pocketLip(displayDrop)+pocketFoot(displayDrop);}
-fn glassDepth(t:f32)->f32{return displayDrop-glassEdgeDrop*sqrt(max(0.0,1.0-t*t));}
-fn glassPoint(pos:vec2f,h:vec2f,radius:f32,eye:vec2f)->vec2f{
+const displayRoll=4.0;
+const displayEdgeDrop=1.2;
+fn displayInset()->f32{return pocketLip(displayDrop)+pocketFoot(displayDrop);}
+fn displaySurfaceDepth(t:f32)->f32{return displayDrop-displayEdgeDrop*sqrt(max(0.0,1.0-t*t));}
+fn displayPoint(pos:vec2f,h:vec2f,radius:f32,eye:vec2f)->vec2f{
  var q=pos;
  for(var i=0;i<3;i++){
-   let t=clamp(1.0+(box(q,h,radius)+glassInset())/glassRoll,0.0,1.0);
-   q=pos-eye*glassDepth(t);
+   let t=clamp(1.0+(box(q,h,radius)+displayInset())/displayRoll,0.0,1.0);
+   q=pos-eye*displaySurfaceDepth(t);
  }
  return q;
 }
@@ -167,19 +176,24 @@ fn gripSightline(q:vec2f,dir:vec2f,run:f32,r:f32,radius:f32,rise:f32,level:f32)-
  let caster=gripProfile(length(gripOffset(q+dir*run,r))/radius).x;
  return (caster-level)*rise/max(.00001,run);
 }
-fn rimReflection(sd:f32,polishWidth:f32,grad:vec2f,H:vec3f,toLight:vec2f,footprint:f32)->f32{
- if(sd>footprint*.5 || sd < -polishWidth-footprint*.5){return 0.0;}
-   let mat=CeramicOptics(vec4f(0,2.8,1.35,0),vec4f(0));
-   
+fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,H:vec3f,toLight:vec2f,footprint:f32)->f32{
+ if(sd>footprint*.5){return 0.0;}
+   var mat=finish;
+   mat.shape.z=polishWidth;
+   if(sd < -polishWidth-footprint*.5){
+     if(mat.floating.w==0){return 0;}
+     let up=vec3f(0,0,1);
+     return darkReflection(mat,grad,0,0,H,toLight,up,up);
+   }
    var strength=0.0;var covered=0.0;
    for(var i=0;i<6;i++){
      let dist=sd+((f32(i)+.5)/6.0-.5)*footprint;
      if(dist>0.0){continue;}
      covered+=1.0;
-     if(dist < -polishWidth){continue;}
+
      let edge=clamp(1.0+dist/polishWidth,0.0,1.0);
      let normals=ceramicGlossyNormals(grad,edge);
-     strength+=darkReflection(mat,grad,edge,smoothstep(0.0,.28,edge),H,toLight,normals[0],normals[1]).a;
+     strength+=darkReflection(mat,grad,edge,1.0,H,toLight,normals[0],normals[1]);
    }
    return strength/max(1.0,covered);
 }
@@ -311,7 +325,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
   slope-=unit(delta)*(rise/radius)*section.y;
   let rimEnd=radius*${gripSection[3][0]};
   let rimWidth=rimEnd-radius*${gripSection[0][0]};
-  gripGlint=rimReflection(length(delta)-rimEnd,rimWidth,unit(delta),H,L.xy*120.0,max(.1,fwidth(length(delta))));
+  gripGlint=rimReflection(hardwareCeramic,length(delta)-rimEnd,rimWidth,unit(delta),H,L.xy*120.0,max(.1,fwidth(length(delta))));
   // From this point on the foot, wall or disc, find the highest angle blocked
   // by the same profile used for shading. Compare it to the softbox's angular span.
   let lightXY=rot(lamp.xy-r.pose.xy,-a)-q;
@@ -353,18 +367,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
     let above=lamp.z-mountScale*37.0;
     shadow=.33*solidShade(p,h,r.form.w,(lamp.xy-world)/above,.95,7.75,above);
   }`,
-  hardware: /* wgsl */ ` if(k==5.0){
-  let q=glassPoint(p,h,r.form.w,eye);
-  let sd=box(q,h,r.form.w)+glassInset();
-  let t=clamp(1.0+sd/glassRoll,0.0,.9995);
-  let glass=clamp(.5-sd/aa,0.0,1.0);
-  let wall=edgeDir(q,h,r.form.w);
-  let lens=wall*(glassEdgeDrop/glassRoll)*t/sqrt(1.0-t*t);
-  slope=lens;cover=glass;
-  occlusion*=1.0-.55*pocketShadow(q,h,glassDepth(t),displayDrop,pocketLip(displayDrop),pocketFoot(displayDrop),lamp.xy-world+p-q);
-  tint=vec3f(.104,.118,.122);
-  gloss=.23;rough=.28;
- }
+  hardware: /* wgsl */ ` if(k==5.0){tint=vec3f(0);}
  if(k==8.0){
   let x=clamp(round(p.x/4.0),-2.0,2.0)*4.0;
   let rib=p-vec2f(x,clamp(p.y,-6.0,6.0));
@@ -379,20 +382,24 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
  }
 `,
   reflections: /* wgsl */ ` var glint=0.0;
- if(k==5.0){
-   let q=glassPoint(p,h,r.form.w,eye);
-   let sd=box(q,h,r.form.w)+glassInset();
-   let roll=clamp(1.0+sd/glassRoll,0.0,1.0);
-   c=mix(c,waveReadout(q,c,(lamp.xy-world)/(lamp.z-mountScale*50.0),aa),mix(1.0,.24,roll*roll));
-   glint=rimReflection(sd,2.35,edgeDir(q,h,r.form.w),H,lamp.xy-world,max(.1,fwidth(sd)));
- }
  if(shaped && r.cut.w>0.0 && !skirt){
-   glint=rimReflection(d,r.shape.y,edgeDir(p,h,r.form.w),H,L.xy*120.0,max(.1,aa));
+   glint=rimReflection(hardwareCeramic,d,r.shape.y,edgeDir(p,h,r.form.w),H,L.xy*120.0,max(.1,aa));
  }
- glint=max(glint,gripGlint);
- c=mix(c,select(vec3f(.99,.99,.985),vec3f(.96,.975,.98),k==5.0),glint);
+ c=mix(c,vec3f(.99,.99,.985),max(glint,gripGlint));
  if(k==5.0){
-    let metal=needleSurface(p-eye*glassDepth(0.0),eye,L,H,aa);
+    let q=displayPoint(p,h,r.form.w,eye);
+    let sd=box(q,h,r.form.w)+displayInset();
+    cover=clamp(.5-sd/aa,0.0,1.0);
+    let roll=clamp(1.0+sd/displayRoll,0.0,1.0);
+    let depth=displaySurfaceDepth(roll);
+    occlusion*=1.0-.55*pocketShadow(q,h,depth,displayDrop,pocketLip(displayDrop),pocketFoot(displayDrop),lamp.xy-world+p-q);
+    let px=f.rect.z/r.form.y;
+    let toLight=(lamp.xy-world)*px;
+    let ceramicHalf=normalize(normalize(vec3f(toLight,displayCeramic.reflection.x))+vec3f(0,0,1));
+    let reflection=rimReflection(displayCeramic,sd*px,displayCeramic.shape.z,edgeDir(q,h,r.form.w),ceramicHalf,toLight,max(.1,fwidth(sd)*px));
+    let base=mix(displayCeramic.colorMode.rgb,vec3f(1),reflection);
+    c=mix(base,waveReadout(q,base,(lamp.xy-world)/(lamp.z-mountScale*50.0),aa),mix(1.0,.24,roll*roll));
+    let metal=needleSurface(p-eye*displaySurfaceDepth(0.0),eye,L,H,aa);
     let alpha=metal.a+cover*(1.0-metal.a);
     c=mix(c,metal.rgb,metal.a/max(.00001,alpha));
     cover=alpha;
