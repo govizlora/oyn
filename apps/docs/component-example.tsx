@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { origin } from "./meta";
 import { HighlightedCode } from "./highlighted-code";
 import {
   ExampleTabs,
@@ -30,7 +31,7 @@ export function InstallCommand({ item }: { item: ExampleItem }) {
   const commands = Object.entries(runners).map(([name, runner]) => ({
     name,
     code: (
-      <HighlightedCode lang="bash">{`${runner} shadcn@latest add http://127.0.0.1:7456/r/${item}.json`}</HighlightedCode>
+      <HighlightedCode lang="bash">{`${runner} shadcn@latest add ${origin}/r/${item}.json`}</HighlightedCode>
     ),
   }));
   return <InstallCommandPicker commands={commands} />;
