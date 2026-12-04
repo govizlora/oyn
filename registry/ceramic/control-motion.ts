@@ -1,20 +1,25 @@
 import type { MotionNumber } from "@oyn/core";
 
-const durationMs = 150;
+const defaultDuration = 150;
 
 /** Sample an instant-push ease-out, independent of travel distance or frame rate. */
 export function sampleControlMotion(
   origin: number,
   target: number,
   elapsed: number,
+  durationMs = defaultDuration,
 ) {
-  if (elapsed <= 0) return origin;
   if (elapsed >= durationMs) return target;
+  if (elapsed <= 0) return origin;
   return target + (origin - target) * (1 - elapsed / durationMs) ** 2;
 }
 
 /** Consumer-owned number source. No material writes or rendering work here. */
-export function createControlMotion(view: Window, initial: number) {
+export function createControlMotion(
+  view: Window,
+  initial: number,
+  duration = defaultDuration,
+) {
   const reduced = view.matchMedia("(prefers-reduced-motion: reduce)");
   const listeners = new Set<(value: number) => void>();
   let position = initial,
@@ -27,7 +32,7 @@ export function createControlMotion(view: Window, initial: number) {
     const previous = position;
     position = reduced.matches
       ? destination
-      : sampleControlMotion(origin, destination, time - started);
+      : sampleControlMotion(origin, destination, time - started, duration);
     if (position !== previous) listeners.forEach((notify) => notify(position));
   }
   function tick(time: number) {

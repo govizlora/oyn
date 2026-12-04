@@ -5,10 +5,11 @@ import {
   type MaterialInstance,
   type SurfaceBindingContext,
 } from "@oyn/core";
+import type { CeramicOptions } from "@oyn/materials";
 import { createCeramicMaterial, useMaterial } from "@oyn/react";
 import { bindAnimatedElevation } from "./animated-elevation";
 
-// Unpigmented controls have nothing to draw at zero relief.
+// Idle elevation of a flat control.
 const flat = 0;
 const unavailable =
   ":disabled,[aria-disabled=true],[data-disabled],[aria-busy=true],[data-pending]";
@@ -23,12 +24,17 @@ type ControlState = {
   maxElevation?: number;
 };
 
-const control: Material<ControlState> = {
+const createControl = (
+  finish?: CeramicOptions,
+  duration?: number,
+  reservation?: number,
+): Material<ControlState> => ({
   create(initial) {
     let { rest, hoverOffset, pressElevation } = initial;
     // Selected keys may start recessed and become raised without a new canvas.
-    const maxElevation = Math.max(8, rest ?? flat, initial.maxElevation ?? 0);
+    const maxElevation = Math.max(8, rest ?? flat, reservation ?? 0);
     const source = createCeramicMaterial({
+      ...finish,
       elevation: rest ?? flat,
       maxElevation,
     });
@@ -41,7 +47,8 @@ const control: Material<ControlState> = {
             source,
             context,
             rest ?? flat,
-            () => rest === null,
+            () => false,
+            duration,
           );
           const element = context.element;
           const doc = element.ownerDocument;
@@ -197,35 +204,12 @@ const control: Material<ControlState> = {
             },
             options,
           );
-          // Pending/disabled can change without another gesture, including an
-          // inherited disabled fieldset. They are facts from the DOM/SDK, not state here.
-          const observer = new MutationObserver((records) => {
-            if (
-              records.some((record) =>
-                (record.target as Element).contains(element),
-              )
-            )
-              update();
-          });
-          observer.observe(doc.documentElement, {
-            subtree: true,
-            attributes: true,
-            attributeFilter: [
-              "disabled",
-              "aria-disabled",
-              "data-disabled",
-              "aria-busy",
-              "data-pending",
-              "inert",
-            ],
-          });
           respond = update;
           update();
           context.signal.addEventListener(
             "abort",
             () => {
               releasePointer();
-              observer.disconnect();
               respond = undefined;
             },
             { once: true },
@@ -248,7 +232,7 @@ const control: Material<ControlState> = {
       },
     });
   },
-};
+});
 
 export function useCeramicControl(
   rest: number | null,
@@ -256,9 +240,17 @@ export function useCeramicControl(
   options?: Pick<
     ControlState,
     "hoverOffset" | "pressElevation" | "maxElevation"
-  >,
+  > & { finish?: CeramicOptions; duration?: number },
 ) {
-  const bind = useMaterial({ material: control, props: { rest, ...options } });
+  const { finish, duration, maxElevation, ...interaction } = options ?? {};
+  const control = useMemo(
+    () => createControl(finish, duration, maxElevation),
+    [finish, duration, maxElevation],
+  );
+  const bind = useMaterial({
+    material: control,
+    props: { rest, ...interaction },
+  });
   return {
     ...useMemo(() => mergeProps({ ref: bind }, { ref }), [bind, ref]),
     "data-oyn-control": "",

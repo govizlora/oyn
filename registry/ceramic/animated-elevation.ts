@@ -9,11 +9,13 @@ export function bindAnimatedElevation(
   context: SurfaceBindingContext,
   initial: number,
   omitFlat: () => boolean,
+  duration?: number,
 ) {
   const binding = source.bind!(context);
   const motion = createControlMotion(
     context.element.ownerDocument.defaultView!,
     initial,
+    duration,
   );
   const disconnect = bindMotion(motion, source.setElevation);
   context.signal.addEventListener(
