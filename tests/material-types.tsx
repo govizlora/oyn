@@ -16,7 +16,7 @@ function Check() {
   useMaterial({ material: alternate, props: { phase: 2 } });
   useMaterial({
     material: ceramic,
-    props: { color: "#c0c0c0", colorScheme: "dark", lighting: "soft" },
+    props: { color: "#c0c0c0", colorScheme: "dark", finish: "matte" },
   });
   useMaterial({
     material: ceramic,
@@ -24,7 +24,7 @@ function Check() {
     props: { color: { light: "#fff", dark: "#000" } },
   });
   // @ts-expect-error Optical branches are not color schemes.
-  useMaterial({ material: ceramic, props: { lighting: "dark" } });
+  useMaterial({ material: ceramic, props: { finish: "dark" } });
   // @ts-expect-error Removed parallel base-color control.
   useMaterial({ material: ceramic, props: { lightSurface: 192 } });
   Generic(ceramic, { elevation: 3 } satisfies CeramicProps);

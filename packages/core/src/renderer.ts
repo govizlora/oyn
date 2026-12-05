@@ -73,8 +73,10 @@ export async function createRenderer(
     const context = canvas.getContext("webgpu");
     if (!context) throw Error("Surface WebGPU canvas unavailable.");
     const programs = cache.get(material);
-    const frame = uniform(64),
+    const frame = uniform(80),
       parameters = uniform(material.parameters.length * 4);
+    // The first four vectors change per draw. The negotiated range lasts for the target lifetime.
+    if (hdr) device.queue.writeBuffer(frame, 64, new Float32Array([1]));
     const bind = binding(frame, parameters, material.data);
     const target = {
       context,

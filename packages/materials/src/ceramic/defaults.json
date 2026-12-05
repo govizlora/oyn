@@ -9,14 +9,14 @@
   "reflectionStrength": 1,
   "sharpness": 1,
   "lightRim": 3,
-  "lightReflectionStrength": 2.4,
+  "lightReflectionStrength": 5,
   "lightReflectionSpread": 0.8,
   "lightEdgeShade": 0.025,
   "darkFrost": 0.025,
   "frostSpread": 0.625,
   "lightSurfaceTop": 0.2,
   "lightSurfaceShade": 0.012,
-  "pointerGlowStrength": 0.84,
+  "pointerGlowStrength": 1.45,
   "pointerGlowRadius": 40,
   "shadowDirectionScale": 6
 }

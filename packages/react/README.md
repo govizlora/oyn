@@ -77,21 +77,9 @@ appearance without WebGPU.
 
 ### CSS fallback
 
-```css
-.key {
-  background: #eee;
-  box-shadow: 0 2px 6px #0002;
-}
-.key[data-oyn-active] {
-  background: transparent;
-  box-shadow: none;
-}
-```
+Without WebGPU, the registry components keep their layout, labels, keyboard focus and native interactions. Tabs indicate selection with a text underline. Material effects and transitions run only while Ceramic is active.
 
-Core alone writes `data-oyn-active`. Suppress competing background/shadow paint
-while it exists, including state-specific decorations, but retain text, focus
-indicators and layout. Missing or failed WebGPU removes the marker and stops the
-engine. There is no WebGL fallback, automatic retry or error callback prop.
+For an app-specific fallback, target the host with `:not([data-oyn-active])`. Core adds the attribute after drawing the surface and removes it if rendering fails.
 
 ## Without React
 
@@ -125,9 +113,10 @@ surfaces rather than allocating one per element.
 | -------------- | ---------------------------------------------------------------------------------------------------- |
 | `elevation`    | Instantaneous signed relief: positive raised, zero flat, negative recessed; default 16               |
 | `maxElevation` | Nonnegative exterior-space budget, not a clamp or animation target; omission reserves initial height |
-| `color`        | Optional HEX or numeric `rgb()` pigment. Defaults to transparent             |
+| `color`        | Optional HEX or numeric `rgb()` pigment, or a `light-dark()` pair. Defaults to transparent |
+| `surfaceContactShade` | Fraction of pigment brightness lost as the face lowers to the ground, from 0 to 1. Defaults to 0 |
 | `colorScheme`  | Optional `light` / `dark` environment override; otherwise inherited CSS then browser preference      |
-| `lighting`     | Defaults to `soft` in light environments and `glossy` in dark. Either can be set explicitly                                      |
+| `finish`       | Light pigments use `matte` and dark pigments use `glossy`. Transparent faces follow the environment. Set either finish explicitly to override. |
 | `light`        | Pointer/fixed source, viewport position, and independent leave/blur/hidden policies                  |
 
 Reserve animation overshoot with `maxElevation`; elevation changes alone do not
@@ -146,7 +135,7 @@ For external animation, use `bindMotion(source, instance.setElevation)` inside a
 consumer material definition and unsubscribe on disposal. The consumer owns
 curves, interruption and reduced motion; Ceramic only receives current numbers.
 
-`OynProvider` also accepts `hdr` (default false) and a stable `inputs` object.
+`OynProvider` requests HDR on supported displays by default. Use `hdr={false}` to keep surfaces in SDR. The provider also accepts a stable `inputs` object.
 Supplied `SurfaceInputs` replace default browser listeners; the caller owns their
 lifetime. Changing `hdr` or input identity restarts engine resources, so do not
 recreate input sources during render.

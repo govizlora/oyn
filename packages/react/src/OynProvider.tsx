@@ -5,7 +5,7 @@ import { OynContext } from "./OynContext.js";
 
 export function OynProvider({
   children,
-  hdr = false,
+  hdr = true,
   inputs,
 }: {
   children: ReactNode;

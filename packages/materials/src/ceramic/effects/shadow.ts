@@ -62,12 +62,12 @@ fn ceramicShadow(p:vec2f,delta:vec2f,height:f32,settings:vec4f)->vec4f {
 export const shadowWGSL = /* wgsl */ `
 ${gaussianCoverageWGSL}
 fn geometryShadowCoverage(p:vec2f,scale:f32,blur:f32,height:f32)->f32 {
- let b=frame.rect.zw*0.5;let r=min(frame.geometry.x,min(b.x,b.y));
- return roundedCoverage(p,b*scale,r*scale,blur);
+ let outline=ceramicOutline(frame.rect.zw*0.5);
+ return roundedCoverage(p-outline.offset*scale,outline.halfSize*scale,outline.radius*scale,blur);
 }
 fn geometryShadowDistance(p:vec2f)->f32 {
- let b=frame.rect.zw*0.5;let r=min(frame.geometry.x,min(b.x,b.y));
- return roundedRect(p,b,r);
+ let outline=ceramicOutline(frame.rect.zw*0.5);
+ return roundedRect(p-outline.offset,outline.halfSize,outline.radius);
 }
 ${ceramicShadowWGSL}
 `;

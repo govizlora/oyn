@@ -11,12 +11,23 @@ for (const colorScheme of ["light", "dark"]) {
     const pigment = material.parameters.snapshot().slice(4, 8);
     const expected = { "#fff": [1, 1, 1, 1], "#000": [0, 0, 0, 1], "#f00": [1, 0, 0, 1] };
     assert.deepEqual(Array.from(pigment), expected[color] ?? [0, 0, 0, 0]);
-    assert.equal(material.parameters.get(8), Number(colorScheme === "dark"));
-    for (const lighting of ["soft", "glossy"])
-      assert.equal(ceramicFinish({ colorScheme, color, lighting }).lighting, lighting);
+    assert.equal(material.parameters.get(8), Number(color === "#000" || (!expected[color] && colorScheme === "dark")));
+    for (const finish of ["matte", "glossy"]) {
+      const resolved = ceramicFinish({ colorScheme, color, finish, pointerGlow: true, pointerGlowStrength: 2 });
+      assert.equal(resolved.finish, finish);
+      assert.equal(resolved.values[23], finish === "glossy" ? 2 : 0);
+    }
   }
 }
+assert.throws(() => ceramicFinish({ finish: "invalid" }), /finish/);
 assert.throws(() => ceramicFinish({ color: "inverse" }), /Unsupported/);
+const pair = "light-dark(rgb(0, 0, 0), #fff)";
+for (const [colorScheme, channel] of [["light", 0], ["dark", 1]]) {
+  assert.equal(ceramicFinish({ color: pair, colorScheme }).finish, channel ? "matte" : "glossy");
+  assert.deepEqual(ceramicFinish({ color: pair, colorScheme }).values.slice(4, 8),
+    [channel, channel, channel, 1]);
+}
+assert.throws(() => ceramicFinish({ color: "light-dark(#000, invalid)", colorScheme: "light" }), /Unsupported/);
 assert.equal(
   ceramicFinish({
     colorScheme: "dark",
@@ -29,16 +40,16 @@ assert.throws(
   () => createCeramicMaterial({ color: { light: "#fff", dark: "#000" } }),
   /single string/,
 );
-assert.throws(() => createCeramicMaterial({ lighting: "invalid" }), /lighting/);
 assert.throws(
   () => createCeramicMaterial({ colorScheme: "invalid" }),
   /colorScheme/,
 );
 for (const [key, value] of [
   ["pointerGlow", "false"],
-  ["pointerGlowStrength", 1.01],
+  ["pointerGlowStrength", -0.01],
   ["pointerGlowRadius", 0],
   ["shadowDirectionScale", -1],
+  ["surfaceContactShade", 1.1],
 ]) {
   assert.throws(() => createCeramicMaterial({ [key]: value }), new RegExp(key));
 }

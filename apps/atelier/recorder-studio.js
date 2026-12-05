@@ -7,7 +7,7 @@ import engraved from "./engraving.json";
 import { caps as layout, drive, chassis } from "./recorder-parts.js";
 
 function ceramicOptics(options) {
-  const values = createCeramicMaterial({ lighting: "glossy", ...options }).parameters.snapshot();
+  const values = createCeramicMaterial({ finish: "glossy", ...options }).parameters.snapshot();
   const vectors = Array.from({ length: values.length / 4 }, (_, index) =>
     `vec4f(${values.slice(index * 4, index * 4 + 4).join(",")})`,
   );

@@ -10,7 +10,8 @@ fn ceramicGlossyNormals(grad:vec2f,edge:f32)->mat2x3f {
 /** Analytic rounded-card geometry adapter. No light or material-color logic. */
 export const ceramicGeometryWGSL = /* wgsl */ `
 ${ceramicGlossyNormalsWGSL}
-fn roundedCeramicGeometry(p:vec2f,b:vec2f,radius:f32,rim:f32,exposure:f32,center:vec2f)->CeramicGeometry {
+fn roundedCeramicGeometry(local:vec2f,extent:vec2f,outline:CeramicOutline,rim:f32,exposure:f32,center:vec2f)->CeramicGeometry {
+ let p=local-outline.offset;let b=outline.halfSize;let radius=outline.radius;
  let d=roundedRect(p,b,radius);let mask=surfaceMask(d);
  let width=rim*exposure;
  let inner=roundedRect(p,b-vec2f(width),max(0,radius-width));
@@ -23,6 +24,6 @@ fn roundedCeramicGeometry(p:vec2f,b:vec2f,radius:f32,rim:f32,exposure:f32,center
  let angle=smoothstep(0,1,edge*edge)*1.48;
  let normal=vec3f(grad*sin(angle),cos(angle));
  let glossy=ceramicGlossyNormals(grad,edge);
- return CeramicGeometry(normal,grad,edge,mask,rimMask,rimMask*angle/1.48,p,b,center,center+p,1.0,glossy[0],glossy[1]);
+ return CeramicGeometry(normal,grad,edge,mask,rimMask,rimMask*angle/1.48,local,extent,center,center+local,1.0,glossy[0],glossy[1]);
 }
 `;

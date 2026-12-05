@@ -5,6 +5,8 @@ import {
   type MaterialInstance,
   type SurfaceBindingContext,
 } from "@oyn/core";
+import { bindMotion } from "@oyn/core";
+import { wallLightMotion } from "./control-motion";
 import type { CeramicOptions } from "@oyn/materials";
 import { createCeramicMaterial, useMaterial } from "@oyn/react";
 import { bindAnimatedElevation } from "./animated-elevation";
@@ -28,6 +30,7 @@ const createControl = (
   finish?: CeramicOptions,
   duration?: number,
   reservation?: number,
+  interactionTarget?: (host: HTMLElement) => HTMLElement,
 ): Material<ControlState> => ({
   create(initial) {
     let { rest, hoverOffset, pressElevation } = initial;
@@ -50,16 +53,26 @@ const createControl = (
             () => false,
             duration,
           );
-          const element = context.element;
+          const element =
+            interactionTarget?.(context.element) ?? context.element;
           const doc = element.ownerDocument;
           const view = doc.defaultView!;
           const options = { signal: context.signal };
+          if (finish?.wallLight) {
+            const stop = bindMotion(
+              wallLightMotion(view),
+              source.setWallLightPosition,
+            );
+            context.signal.addEventListener("abort", stop, { once: true });
+          }
           let hovered =
             view.matchMedia("(hover: hover)").matches &&
             element.matches(":hover");
           let focused = element.matches(":focus-visible");
           let key: string | undefined;
           let pointer: { id: number; inside: boolean } | undefined;
+          let wasPressed = false;
+          let pressFrame = 0;
 
           function releasePointer() {
             pointer = undefined;
@@ -76,7 +89,9 @@ const createControl = (
             }
             const idle = rest ?? flat;
             const enabled = !disabled && element.matches(actionable);
-            const pressed = key !== undefined || !!pointer?.inside;
+            const pressed = enabled && (key !== undefined || !!pointer?.inside);
+            // A trackpad can send both edges of a tap before the next paint.
+            if (pressFrame && enabled && !pressed) return;
             const target = !enabled
               ? idle
               : pressed
@@ -86,7 +101,17 @@ const createControl = (
                     ? Math.min(-2.8, idle - 1.6)
                     : idle + hoverOffset
                   : idle;
-            motion.setTarget(target);
+            motion.setTarget(
+              target,
+              pressed || wasPressed ? "instant" : "animate",
+            );
+            if (pressed && !wasPressed && !pressFrame) {
+              pressFrame = view.requestAnimationFrame(() => {
+                pressFrame = 0;
+                update();
+              });
+            }
+            wasPressed = pressed;
           }
           function endPointer(event: PointerEvent) {
             if (event.pointerId !== pointer?.id) return;
@@ -112,14 +137,22 @@ const createControl = (
             },
             options,
           );
+          function beginPointer(event: PointerEvent) {
+            if (!event.isPrimary || pointer || !(event.buttons & 1)) return;
+            pointer = { id: event.pointerId, inside: true };
+            doc.addEventListener("pointerup", endPointer, true);
+            doc.addEventListener("pointercancel", endPointer, true);
+            update();
+          }
+          element.addEventListener("pointerdown", beginPointer, options);
           element.addEventListener(
-            "pointerdown",
+            "gotpointercapture",
             (event) => {
-              if (event.button !== 0 || !event.isPrimary || pointer) return;
-              pointer = { id: event.pointerId, inside: true };
-              doc.addEventListener("pointerup", endPointer, true);
-              doc.addEventListener("pointercancel", endPointer, true);
-              update();
+              if (
+                event.pointerType === "touch" &&
+                element.parentElement?.hasAttribute("data-oyn-slide")
+              )
+                beginPointer(event);
             },
             options,
           );
@@ -210,6 +243,7 @@ const createControl = (
             "abort",
             () => {
               releasePointer();
+              view.cancelAnimationFrame(pressFrame);
               respond = undefined;
             },
             { once: true },
@@ -240,12 +274,17 @@ export function useCeramicControl(
   options?: Pick<
     ControlState,
     "hoverOffset" | "pressElevation" | "maxElevation"
-  > & { finish?: CeramicOptions; duration?: number },
+  > & {
+    finish?: CeramicOptions;
+    duration?: number;
+    interactionTarget?: (host: HTMLElement) => HTMLElement;
+  },
 ) {
-  const { finish, duration, maxElevation, ...interaction } = options ?? {};
+  const { finish, duration, maxElevation, interactionTarget, ...interaction } =
+    options ?? {};
   const control = useMemo(
-    () => createControl(finish, duration, maxElevation),
-    [finish, duration, maxElevation],
+    () => createControl(finish, duration, maxElevation, interactionTarget),
+    [finish, duration, maxElevation, interactionTarget],
   );
   const bind = useMaterial({
     material: control,

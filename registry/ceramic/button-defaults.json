@@ -9,7 +9,7 @@
     "height": 12
   },
   "primaryFinish": {
-    "shadowStrength": 0.2,
-    "contactShadowStrength": 0.15
+    "shadowStrength": 0.15,
+    "contactShadowStrength": 0.092
   }
 }

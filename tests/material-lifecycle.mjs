@@ -15,7 +15,7 @@ try{
   window.addEventListener=function(type,listener,...args){if(type==='pointermove'){subscriptions.add(listener);stats.pointerListeners=subscriptions.size;}return add.call(this,type,listener,...args);};
   window.removeEventListener=function(type,listener,...args){if(type==='pointermove'){subscriptions.delete(listener);stats.pointerListeners=subscriptions.size;}return remove.call(this,type,listener,...args);};
   for(const [proto,name,key]of [[GPUDevice.prototype,'createBuffer','buffers'],[GPUDevice.prototype,'createRenderPipeline','pipelines'],[GPUQueue.prototype,'submit','submits']]){const original=proto[name];proto[name]=function(...args){stats[key]++;return original.apply(this,args);};}
-  const write=GPUQueue.prototype.writeBuffer;GPUQueue.prototype.writeBuffer=function(buffer,...args){if(buffer.size===64)stats.frameWrites++;else if(buffer.size===112)stats.parameterWrites++;return write.call(this,buffer,...args);};
+  const write=GPUQueue.prototype.writeBuffer;GPUQueue.prototype.writeBuffer=function(buffer,...args){if(buffer.size===80)stats.frameWrites++;else if(buffer.size===128)stats.parameterWrites++;return write.call(this,buffer,...args);};
  });
  await page.goto(fixtureUrl);await page.locator('#sample canvas').waitFor();
  const settle=()=>page.waitForTimeout(150);
@@ -198,6 +198,20 @@ try{
  }
  assert.ok(errors.some(e=>e.includes('test material failure')));
  assert.equal(errors.length,7,'Exactly one diagnostic per failed engine');
+
+ const hdrPage = await browser.newPage();
+ await hdrPage.addInitScript(() => {
+  const query = window.matchMedia.bind(window);
+  window.matchMedia = value => query(value === "(dynamic-range: high)" ? "all" : value);
+ });
+ await hdrPage.goto(fixtureUrl);
+ const waitForRange = mode => hdrPage.waitForFunction(expected =>
+  document.querySelector("[data-oyn-active] canvas")?.getContext("webgpu")
+   ?.getConfiguration()?.toneMapping?.mode === expected, mode);
+ await waitForRange("extended");
+ await hdrPage.evaluate(() => api.setHdr(false));
+ await waitForRange("standard");
+ await hdrPage.close();
 
  console.log('PASS material API: StrictMode, stable instances/canvases/buffers, props/theme, shared lazy pointer, hold/return/fixed policy, no-input idle, target/material replacement, CSS-only failure handling and cleanup.');
 }finally{await browser?.close();server.kill();}

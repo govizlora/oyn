@@ -1,18 +1,31 @@
-## Ceramic pointer lighting
+## Ceramic
 
-The polished bevel reflects the light by default. Set `pointerGlow: true` to add a circular reflection and halo to the face. The registry Button enables this for every variant. On a flat face the core diameter at half brightness is the active rim width divided by the square root of `sharpness`. The same rim width sets the span of the polished bevel. Its curved surface reflects the approaching light as an arc. Set `pointerGlowRadius` for the reach of the surrounding halo and `pointerGlowStrength` for the emitter brightness. These settings apply at positive, zero and negative elevation. In light environments, `shadowDirectionScale` controls how far the cast shadow moves away from the source. Contact shadows stay close to the surface.
+### Shape and interaction
 
-```ts
-import { createCeramicMaterial } from "@oyn/materials";
+Measure elevation from the surrounding surface in CSS pixels. Positive values raise the face, zero sits flush and negative values form a recess. Use bevels and rounded lips to show edges. Scale corner radius with the control and subtract the inset for nested corners.
 
-const material = createCeramicMaterial({
-  elevation: 12,
-  pointerGlow: true,
-  pointerGlowStrength: 0.84,
-  pointerGlowRadius: 120,
-  shadowDirectionScale: 6,
-});
-```
+| Control | At rest | Hover or keyboard focus | Held down |
+| --- | --- | --- | --- |
+| Primary and Secondary Button | Raised | Lifts | Drops to +2px by default |
+| Ghost Button and unselected Side Nav item | Flush | Shallow recess | Deeper recess |
+| Selected Side Nav item | Raised Secondary or Primary face | Lifts | Recesses |
+
+Show interaction through relief and light. Avoid painted borders, outlines and text underlines. A quick press should reach its pressed height before release.
+
+### Finish and light
+
+Set `color` for an opaque face. Primary uses `light-dark(#000, #e3e3e3)` and `surfaceContactShade: 0.4` to darken its pigment near the ground. Keep the active host background transparent. Provide a CSS fallback when WebGPU is unavailable.
+
+Choose matte for light pigments to show the shape with a broad gradient. Choose glossy for dark pigments to catch the light on the polished bevel and face. Ceramic picks the finish from the resolved pigment by default, including each color in a `light-dark()` pair. Transparent faces follow the surrounding color scheme. Set `finish: "matte"` or `finish: "glossy"` to override the choice. Secondary uses `light-dark(#f5f5f5, #0a0a0a)` to match the docs background.
+
+- **Matte finish.** Adjust `lightSurfaceTop` and `lightSurfaceShade` for the directional gradient and `lightEdgeShade` for the backlit bevel.
+- **Glossy finish.** Enable `pointerGlow` for a face reflection from the same light as the polished rim. Its core diameter at half brightness is the rim width divided by the square root of `sharpness`. Set `pointerGlowRadius` for halo reach and `pointerGlowStrength` for brightness. Values above 1 can exceed diffuse white on HDR displays.
+- **Shadow.** In light environments, `shadowDirectionScale` controls how far the cast shadow moves. Contact shadows stay close to the face.
+- **Loading.** On a recessed face, enable `wallLight` and drive `setWallLightPosition` from −1 (left) to 1 (right). Hold it at 0 for reduced motion.
+
+### Joined edges
+
+`ButtonGroup` places keys edge to edge. Each key forms half of the shared groove and moves independently. For custom groups, remove the gap, square the touching corners and set `--oyn-ceramic-join-start: 1` or `--oyn-ceramic-join-end: 1` on each joined side. Set `--oyn-ceramic-join-axis: y` for a column. Tabs use one raised indicator sliding inside a recessed track.
 
 ## Machined surfaces
 

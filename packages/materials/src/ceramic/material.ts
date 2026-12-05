@@ -9,8 +9,9 @@ import type {
   Material,
   MaterialInstance,
   MaterialUpdate,
+  SurfaceBindingContext,
 } from "@oyn/core";
-import { ceramicBinding } from "./interaction.js";
+import { ceramicBinding, type CeramicJoins } from "./interaction.js";
 import { ceramicWGSL } from "./shaders.js";
 import { receiverBounds } from "./bounds.js";
 import {
@@ -22,6 +23,7 @@ import {
 export type CeramicProps = CeramicOptions;
 export type CeramicMaterial = MaterialInstance<CeramicProps> & {
   setElevation(value: number): void;
+  setWallLightPosition(value: number): void;
   update(props: Readonly<CeramicProps>): MaterialUpdate;
 };
 
@@ -40,24 +42,44 @@ export function createCeramicMaterial(
   let finish = finishKey(config);
   let elevation = config.elevation;
   const reservation = Math.max(0, elevation ?? ceramicDefaults.elevation);
-  const listeners = new Set<(value: number) => void>();
-  const create = (colorScheme: ColorScheme) =>
-    createResolvedMaterial({ ...config, colorScheme, elevation }, reservation);
+  let wallLightPosition = 0;
+  type Write = (target: ReturnType<typeof createResolvedMaterial>) => void;
+  const listeners = new Set<(write: Write) => void>();
+  const create = (colorScheme: ColorScheme, joins?: CeramicJoins) => {
+    const resolved = createResolvedMaterial(
+      { ...config, colorScheme, elevation },
+      reservation,
+      joins,
+    );
+    resolved.parameters.set(29, wallLightPosition);
+    return resolved;
+  };
   const initial = create(config.colorScheme ?? preferredColorScheme());
   let writeElevation = initial.setElevation;
-  const bind = () =>
-    environmentBinding(config.colorScheme, create, (update) => {
-      const receive = (value: number) =>
-        update((target) => target.setElevation(value));
-      listeners.add(receive);
-      return () => listeners.delete(receive);
-    });
+  const bind = () => (context: SurfaceBindingContext) => {
+    const joins = { start: false, end: false, vertical: false };
+    return environmentBinding(
+      config.colorScheme,
+      (scheme) => create(scheme, joins),
+      (update) => {
+        listeners.add(update);
+        return () => listeners.delete(update);
+      },
+    )(context);
+  };
   const material: CeramicMaterial = Object.assign(initial, {
     bind: bind(),
     setElevation(value: number) {
       writeElevation(value);
       elevation = value;
-      listeners.forEach((update) => update(value));
+      listeners.forEach((update) => update(target => target.setElevation(value)));
+    },
+    setWallLightPosition(value: number) {
+      if (!Number.isFinite(value) || Math.abs(value) > 1)
+        throw Error("Ceramic wall light position must be in [-1, 1].");
+      wallLightPosition = value;
+      material.parameters.set(29, value);
+      listeners.forEach(update => update(target => target.parameters.set(29, value)));
     },
     update(next: Readonly<CeramicProps>): MaterialUpdate {
       const nextConfig = snapshotCeramicOptions(next);
@@ -85,6 +107,7 @@ export function createCeramicMaterial(
       key = nextKey;
       finish = nextFinish;
       writeElevation = resolved.setElevation;
+      resolved.parameters.set(29, wallLightPosition);
       material.parameters = resolved.parameters;
       material.measurePadding = resolved.measurePadding;
       material.bind = bind();
@@ -98,6 +121,7 @@ export function createCeramicMaterial(
 function createResolvedMaterial(
   options: CeramicOptions & { colorScheme: ColorScheme },
   reservedElevation?: number,
+  joins: CeramicJoins = { start: false, end: false, vertical: false },
 ): MaterialInstance & { setElevation(value: number): void } {
   const {
     values,
@@ -115,21 +139,35 @@ function createResolvedMaterial(
   // Bounds and GPU consume the same f32 optical parameters.
   const shadow = parameters.snapshot().slice(12, 16);
   return {
-    bind: ceramicBinding(options.light, true),
+    bind: ceramicBinding(options.light, true, joins),
     shader: ceramicWGSL,
     parameters,
     // The signed surface composites its own shadow, avoiding an empty draw pass
     // below the plane and a pipeline change when crossing it.
     passes: ["surface"],
-    measurePadding: (width, height) =>
-      receiverBounds(
+    measurePadding(width, height) {
+      const pad = receiverBounds(
         width,
         height,
         paddingElevation,
         shadow,
         shadows,
         frostReachPerHeight,
-      ),
+      );
+      // Let the compositor meet the two canvas boxes at the same CSS edge.
+      if (!joins.start && !joins.end) return pad;
+      return joins.vertical
+        ? {
+            x: pad.x,
+            y: joins.start ? 0 : pad.y,
+            bottom: joins.end ? 0 : pad.y,
+          }
+        : {
+            x: joins.start ? 0 : pad.x,
+            y: pad.y,
+            right: joins.end ? 0 : pad.x,
+          };
+    },
     setElevation(value: number) {
       validateSignedElevation(value);
       parameters.set(1, value);

@@ -1,6 +1,8 @@
 import type { MotionNumber } from "@oyn/core";
 
-const defaultDuration = 150;
+import defaults from "./button-defaults.json";
+
+const defaultDuration = defaults.behavior.duration;
 
 /** Sample an instant-push ease-out, independent of travel distance or frame rate. */
 export function sampleControlMotion(
@@ -28,23 +30,26 @@ export function createControlMotion(
     started = 0,
     frame = 0;
 
+  function publish(value: number) {
+    if (value === position) return;
+    position = value;
+    listeners.forEach((notify) => notify(value));
+  }
   function advance(time: number) {
-    const previous = position;
-    position = reduced.matches
-      ? destination
-      : sampleControlMotion(origin, destination, time - started, duration);
-    if (position !== previous) listeners.forEach((notify) => notify(position));
+    publish(sampleControlMotion(origin, destination, time - started, duration));
   }
   function tick(time: number) {
     frame = 0;
     advance(time);
     if (position !== destination) frame = view.requestAnimationFrame(tick);
   }
-  function snapIfReduced() {
-    if (!reduced.matches) return;
+  function snap() {
     view.cancelAnimationFrame(frame);
     frame = 0;
-    advance(view.performance.now());
+    publish(destination);
+  }
+  function snapIfReduced() {
+    if (reduced.matches) snap();
   }
   reduced.addEventListener("change", snapIfReduced);
   return {
@@ -55,15 +60,19 @@ export function createControlMotion(
         listeners.delete(listener);
       };
     },
-    setTarget(value: number) {
+    setTarget(value: number, transition: "animate" | "instant" = "animate") {
+      if (transition === "instant" || reduced.matches) {
+        destination = value;
+        snap();
+        return;
+      }
       if (value === destination) return;
       const now = view.performance.now();
       if (frame) advance(now);
       origin = position;
       started = now;
       destination = value;
-      if (reduced.matches) snapIfReduced();
-      else if (!frame) frame = view.requestAnimationFrame(tick);
+      if (!frame) frame = view.requestAnimationFrame(tick);
     },
     dispose() {
       view.cancelAnimationFrame(frame);
@@ -71,7 +80,36 @@ export function createControlMotion(
       listeners.clear();
     },
   } satisfies MotionNumber & {
-    setTarget(value: number): void;
+    setTarget(value: number, transition?: "animate" | "instant"): void;
     dispose(): void;
+  };
+}
+
+export function wallLightMotion(view: Window): MotionNumber {
+  const reduced = view.matchMedia("(prefers-reduced-motion: reduce)");
+  const started = view.performance.now();
+  const get = () =>
+    reduced.matches
+      ? 0
+      : -Math.cos(((view.performance.now() - started) * 2 * Math.PI) / 2400);
+  return {
+    get,
+    on(_, publish) {
+      let frame = 0;
+      function tick() {
+        publish(get());
+        if (!reduced.matches) frame = view.requestAnimationFrame(tick);
+      }
+      function restart() {
+        view.cancelAnimationFrame(frame);
+        tick();
+      }
+      restart();
+      reduced.addEventListener("change", restart);
+      return () => {
+        reduced.removeEventListener("change", restart);
+        view.cancelAnimationFrame(frame);
+      };
+    },
   };
 }

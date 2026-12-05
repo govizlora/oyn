@@ -31,29 +31,28 @@
     pointer-events: none;
     border-radius: max(0px, calc(var(--oyn-track-radius) - var(--oyn-track-gap)));
   }
-  /* Preserve the selection without inventing a second material palette. */
   [data-oyn-track]:not(:has(> [data-oyn-indicator][data-oyn-active]))
     > :is([aria-selected="true"], [aria-checked="true"]) {
-    background: color-mix(in srgb, currentColor 12%, transparent);
+    text-decoration: underline;
   }
   @media (prefers-reduced-motion: no-preference) {
-    [data-oyn-track] > [data-oyn-indicator],
-    [data-oyn-tab-panels] > [role="tabpanel"] {
+    [data-oyn-track] > [data-oyn-indicator][data-oyn-active],
+    [data-oyn-tab-panels][data-oyn-active] > [role="tabpanel"] {
       transition-duration: var(--oyn-slide-duration, 250ms);
       transition-timing-function: var(--oyn-slide-easing, cubic-bezier(0.333333, 0.666667, 0.666667, 1));
     }
-    [data-oyn-track] > [data-oyn-indicator] {
+    [data-oyn-track] > [data-oyn-indicator][data-oyn-active] {
       transition-property: transform;
     }
-    [data-oyn-tab-panels] > [role="tabpanel"] {
+    [data-oyn-tab-panels][data-oyn-active] > [role="tabpanel"] {
       transition-property: opacity;
     }
-    [data-oyn-tab-panels] > [role="tabpanel"][data-ending-style] {
+    [data-oyn-tab-panels][data-oyn-active] > [role="tabpanel"][data-ending-style] {
       opacity: 0;
     }
     /* Begin on the selection frame, not after the SDK clears its entry flag. */
     @starting-style {
-      [data-oyn-tab-panels]
+      [data-oyn-tab-panels][data-oyn-active]
         > [role="tabpanel"]:not([data-activation-direction="none"]) {
         opacity: 0;
       }

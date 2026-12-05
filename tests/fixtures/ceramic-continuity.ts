@@ -23,7 +23,7 @@ const cases: (CeramicOptions & { name: string; background: string })[] = [
   { name: "dark", color: "#0c0c0c", colorScheme: "dark", background: "#181818" },
   {
     name: "contrast",
-    lighting: "glossy",
+    finish: "glossy",
     colorScheme: "light",
     color: "#171717",
     background: "#e8e8e8",

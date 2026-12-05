@@ -34,14 +34,18 @@ export function createPresentation(mesh: Mesh) {
     // React may replace a text label or append new content after the bitmap.
     // Keep the original layer last so content retains its DOM order.
     if (host.lastChild !== layer) host.append(layer);
-    width = host.offsetWidth;
-    height = host.offsetHeight;
+    // Adjacent border boxes can meet between CSS pixels. Keep that boundary
+    // in local CSS space, including when an ancestor is transformed.
+    const style = getComputedStyle(host);
+    const borderBox = style.boxSizing === 'border-box';
+    width = (borderBox && parseFloat(style.width)) || host.offsetWidth;
+    height = (borderBox && parseFloat(style.height)) || host.offsetHeight;
     cachedBounds = undefined;
     pad = mesh.material.measurePadding(width, height);
-    if (![pad.x, pad.y].every((v) => Number.isFinite(v) && v >= 0))
+    if (![pad.x, pad.y, pad.right ?? pad.x, pad.bottom ?? pad.y].every((v) => Number.isFinite(v) && v >= 0))
       throw Error('Invalid material padding.');
-    const cssW = width + 2 * pad.x,
-      cssH = height + 2 * pad.y;
+    const cssW = width + pad.x + (pad.right ?? pad.x),
+      cssH = height + pad.y + (pad.bottom ?? pad.y);
     const w = Math.max(1, Math.ceil(cssW * devicePixelRatio)),
       h = Math.max(1, Math.ceil(cssH * devicePixelRatio));
     if (Math.max(w, h) > limit)
@@ -65,8 +69,8 @@ export function createPresentation(mesh: Mesh) {
       !bounds.height
     )
       return null;
-    const cssW = width + 2 * pad.x,
-      cssH = height + 2 * pad.y;
+    const cssW = width + pad.x + (pad.right ?? pad.x),
+      cssH = height + pad.y + (pad.bottom ?? pad.y);
     const extras = binding?.frame?.({
       element: host,
       width,
@@ -77,7 +81,7 @@ export function createPresentation(mesh: Mesh) {
       }),
     }) ?? [0, 0, 0];
     if (
-      (extras.length !== 3 && extras.length !== 4 && extras.length !== 6) ||
+      (extras.length !== 3 && extras.length !== 4 && extras.length !== 6 && extras.length !== 8) ||
       !extras.every(
         (v) => Number.isFinite(v) && Number.isFinite(Math.fround(v)),
       )
@@ -96,7 +100,7 @@ export function createPresentation(mesh: Mesh) {
       canvas.width / cssW,
       canvas.height / cssH,
       extras[3] ?? 0,
-      extras[4] ?? 0, extras[5] ?? 0, 0, 0,
+      extras[4] ?? 0, extras[5] ?? 0, extras[6] ?? 0, extras[7] ?? 0,
     ]);
   }
   function dispose() {

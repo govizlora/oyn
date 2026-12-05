@@ -4,6 +4,7 @@
 :root { --oyn-orange: #ff6e00; }
 
 @layer base {
+  .docs-article a { color: inherit; text-underline-offset: 4px; }
   :where(h1,h2,h3,h4,h5,h6,strong,b,button,input,select,textarea) { font-weight: inherit; }
   :where(button, input, select, textarea) { font-family: inherit; }
   :where(pre, code, kbd, samp) { font-family: var(--oyn-mono); }
@@ -136,7 +137,7 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .follow-link { display: grid; place-items: center; width: 4rem; height: 4rem; color: inherit; }
 .follow-icon { width: 3rem; height: 3rem; }
 .sample-title { margin: 0; font-size: .875rem; line-height: 1.25; }
-.favorite-button { width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; }
+.favorite-button { font-size: 18px; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; }
 .sample-theme { display: flex; justify-content: center; padding-bottom: .75rem; }
 .sample-tabs { min-width: 0; }
 
@@ -144,7 +145,6 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .docs-article > h1 { margin: 0 0 1.5rem; font-size: 2.25rem; line-height: 1.11; letter-spacing: -.025em; }
 .docs-article > h2 { margin: 2.25rem 0 .5rem; font-size: 1.25rem; line-height: 1.4; }
 .docs-article > p { margin-block: .75rem; }
-.docs-article a { color: inherit; text-underline-offset: 4px; }
 .docs-demo { margin-block: 1.5rem; }
 .docs-links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding-top: 1rem; }
 .component-list { margin: 0; padding: 0; list-style: none; }

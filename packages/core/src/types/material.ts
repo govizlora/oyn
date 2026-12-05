@@ -2,15 +2,17 @@ import type { Point, SurfaceInputs } from "./input.js";
 import type { createParameters } from "../createParameters.js";
 
 export type Parameters = ReturnType<typeof createParameters>;
-export type Insets = Readonly<{ x: number; y: number }>;
+/** Left and top padding. Opposite edges mirror them unless specified. */
+export type Insets = Readonly<{ x: number; y: number; right?: number; bottom?: number }>;
 /** Immutable payload. The renderer owns its GPU copy and shares it by identity. */
 export type StaticData = Readonly<{ bytes: Uint8Array<ArrayBuffer> }>;
-/** MaterialInstance-owned extension lanes in the 64-byte frame ABI: offsets 2, 3, 8 and optionally 11–13.
+/** MaterialInstance-owned extension lanes in the 64-byte frame ABI: offsets 2, 3, 8 and optionally 11–15.
  * Surface does not interpret these as pointer coordinates, light or corner radius. */
 export type FrameExtras =
   | readonly [number, number, number]
   | readonly [number, number, number, number]
-  | readonly [number, number, number, number, number, number];
+  | readonly [number, number, number, number, number, number]
+  | readonly [number, number, number, number, number, number, number, number];
 export type SurfaceFrame = Readonly<{
   element: HTMLElement;
   width: number;

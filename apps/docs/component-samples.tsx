@@ -29,7 +29,7 @@ function FavoriteButton() {
       aria-pressed={favorite}
       onClick={() => setFavorite(value => !value)}
     >
-      <StarIcon size={18} weight={favorite ? "fill" : "regular"} aria-hidden="true" />
+      <StarIcon weight={favorite ? "fill" : "regular"} />
     </Button>
   );
 }

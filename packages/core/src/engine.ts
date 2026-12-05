@@ -262,7 +262,7 @@ function startEngine(
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["style", "class", "open", "hidden"],
+    attributeFilter: ["style", "class", "open", "hidden", "dir"],
   });
   window.addEventListener("scroll", invalidatePosition, true);
   window.addEventListener("resize", invalidateLayout);

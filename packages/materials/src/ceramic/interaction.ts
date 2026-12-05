@@ -37,9 +37,11 @@ export function validateLight(light: CeramicLight = {}) {
   )
     throw Error("Invalid Ceramic light position.");
 }
+export type CeramicJoins = { start: boolean; end: boolean; vertical: boolean };
 export function ceramicBinding(
   light: CeramicLight = {},
   receiver = false,
+  joins: CeramicJoins = { start: false, end: false, vertical: false },
 ): NonNullable<MaterialInstance["bind"]> {
   validateLight(light);
   // Own the policy snapshot; never mutate or depend on a caller's mutable object.
@@ -74,9 +76,22 @@ export function ceramicBinding(
     }
     return {
       measure() {
+        const style = getComputedStyle(context.element);
+        const start =
+          style.getPropertyValue("--oyn-ceramic-join-start").trim() === "1";
+        const end =
+          style.getPropertyValue("--oyn-ceramic-join-end").trim() === "1";
+        joins.vertical =
+          style.getPropertyValue("--oyn-ceramic-join-axis").trim() === "y";
+        const reverse = !joins.vertical && style.direction === "rtl";
+        joins.start = reverse ? end : start;
+        joins.end = reverse ? start : end;
         radius =
-          parseFloat(getComputedStyle(context.element).borderTopLeftRadius) ||
-          0;
+          parseFloat(
+            joins.start
+              ? style.borderBottomRightRadius
+              : style.borderTopLeftRadius,
+          ) || 0;
       },
       frame(frame) {
         const pointer = context.inputs.pointer.getSnapshot();
@@ -89,19 +104,27 @@ export function ceramicBinding(
             ? config.position
             : (pointer.position ?? config.position);
         const local = frame.toLocal(point);
-        if (receiver) {
-          lastLit = receiverLit();
-          // Main-light hold/fixed policy does not pin the virtual lamp under the card.
-          if (lastLit && pointer.position) {
-            const lamp =
-              point === pointer.position
-                ? local
-                : frame.toLocal(pointer.position);
-            return [local.x, local.y, radius, 1, lamp.x, lamp.y];
-          }
-          return [local.x, local.y, radius, 0];
-        }
-        return [local.x, local.y, radius];
+        if (!receiver) return [local.x, local.y, radius];
+        lastLit = receiverLit() && !!pointer.position;
+        // Main-light hold/fixed policy does not pin the virtual lamp under the card.
+        const lamp =
+          lastLit && pointer.position && point !== pointer.position
+            ? frame.toLocal(pointer.position)
+            : local;
+        if (joins.start || joins.end)
+          return [
+            local.x,
+            local.y,
+            radius,
+            Number(lastLit),
+            lamp.x,
+            lamp.y,
+            Number(joins.start) * (joins.vertical ? -1 : 1),
+            Number(joins.end) * (joins.vertical ? -1 : 1),
+          ];
+        return lastLit
+          ? [local.x, local.y, radius, 1, lamp.x, lamp.y]
+          : [local.x, local.y, radius, 0];
       },
     };
   };

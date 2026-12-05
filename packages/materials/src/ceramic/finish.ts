@@ -4,8 +4,7 @@ import { validateElevation } from "./bounds.js";
 import { parseColor } from "../shared/color.js";
 import { insetWallSlope } from "./inset.js";
 import defaults from "./defaults.json" with { type: "json" };
-/** Surface lighting model, independent of the surrounding color scheme. */
-export type CeramicLighting = "soft" | "glossy";
+export type CeramicFinish = "matte" | "glossy";
 
 /**
  * Ceramic owns environment and lighting policy for each host.
@@ -16,6 +15,8 @@ export type CeramicOptions = {
    * @defaultValue 16
    */
   elevation?: number;
+  /** Enable a white light along the lower wall of a recessed surface. */
+  wallLight?: boolean;
   /**
    * Projected-shadow light height; must exceed raised elevation.
    * @defaultValue 480
@@ -59,22 +60,22 @@ export type CeramicOptions = {
   /** Glossy outer (Fresnel) reflection strength; defaults to reflectionStrength. */
   rimReflectionStrength?: number;
   /**
-   * Soft edge width.
+   * Matte edge width.
    * @defaultValue 3
    */
   lightRim?: number;
   /**
-   * Soft highlight intensity.
-   * @defaultValue 2.4
+   * Matte highlight intensity.
+   * @defaultValue 5
    */
   lightReflectionStrength?: number;
   /**
-   * Soft highlight spread in [0,1].
+   * Matte highlight spread in [0,1].
    * @defaultValue 0.8
    */
   lightReflectionSpread?: number;
   /**
-   * Soft backlit-edge shade in [0,1].
+   * Matte backlit-edge shade in [0,1].
    * @defaultValue 0.025
    */
   lightEdgeShade?: number;
@@ -86,18 +87,18 @@ export type CeramicOptions = {
   /** Outer glow reach in CSS pixels per pixel of positive elevation. */
   frostSpread?: number;
   /**
-   * Soft surface illumination in [0,1].
+   * Matte surface illumination in [0,1].
    * @defaultValue 0.2
    */
   lightSurfaceTop?: number;
   /**
-   * Soft surface shade in [0,1].
+   * Matte surface shade in [0,1].
    * @defaultValue 0.012
    */
   lightSurfaceShade?: number;
-  /** Enable the circular reflection and halo on the face. Defaults to false. */
+  /** Enable the circular reflection and halo on glossy faces. Defaults to false. */
   pointerGlow?: boolean;
-  /** Peak opacity of the enabled face reflection, in [0, 1]. */
+  /** Peak brightness of the face reflection. Values above 1 can exceed white in HDR. */
   pointerGlowStrength?: number;
   /** Radius of the pointer reflection in CSS pixels. */
   pointerGlowRadius?: number;
@@ -106,9 +107,12 @@ export type CeramicOptions = {
   /** Pointer/fixed light-source policy, independent of environment and lighting. */
   light?: CeramicLight;
   /**
-   * Optional sRGB pigment (#RGB, #RRGGBB or numeric rgb()). Defaults to transparent.
+   * Optional sRGB pigment (#RGB, #RRGGBB or numeric rgb()). Use light-dark()
+   * to select between two pigments. Defaults to transparent.
    */
   color?: string;
+  /** Fraction of pigment brightness lost at the ground plane. Defaults to zero. */
+  surfaceContactShade?: number;
   /**
    * Surrounding environment, NOT the surface lighting model.
    * Explicit value wins; otherwise use the target's inherited CSS color-scheme,
@@ -118,13 +122,8 @@ export type CeramicOptions = {
    * Dark disables cast and contact shadows, even with nonzero shadow strengths.
    */
   colorScheme?: ColorScheme;
-  /**
-   * Override automatic surface lighting. Soft uses surface gradients and softer
-   * highlights; glossy uses specular/Fresnel edge reflection.
-   * Defaults to soft in light environments and glossy in dark environments.
-   * Negative elevation retains its concave wall shading without a ground glow.
-   */
-  lighting?: CeramicLighting;
+  /** Light pigments default to matte and dark pigments to glossy. Transparent faces follow the environment. */
+  finish?: CeramicFinish;
   /**
    * Maximum raised elevation reserved for canvas padding; not a clamp or target.
    * Omission reserves initial elevation. Cannot shrink below initial height.
@@ -147,6 +146,24 @@ export function snapshotCeramicOptions<T extends CeramicOptions>(
         }
       : undefined,
   };
+}
+
+function ceramicPigment(color: string | undefined, scheme: ColorScheme) {
+  // A pigment can be a token or an rgb() call with its own commas.
+  const pair = typeof color === "string" &&
+    /^light-dark\(\s*([^(),\s]+(?:\([^()]*\))?)\s*,\s*([^(),\s]+(?:\([^()]*\))?)\s*\)$/i.exec(color.trim());
+  if (!pair) return parseColor(color);
+  const light = parseColor(pair[1]);
+  const dark = parseColor(pair[2]);
+  return scheme === "dark" ? dark : light;
+}
+
+function automaticFinish(pigment: ReturnType<typeof parseColor>, scheme: ColorScheme): CeramicFinish {
+  if (pigment[3] === 0) return scheme === "dark" ? "glossy" : "matte";
+  const linear = (c: number) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const luminance = 0.2126 * linear(pigment[0]) + 0.7152 * linear(pigment[1]) + 0.0722 * linear(pigment[2]);
+  // Split at photographic middle gray in linear light.
+  return luminance < 0.18 ? "glossy" : "matte";
 }
 
 export function ceramicFinish(options: CeramicOptions = {}) {
@@ -196,15 +213,14 @@ export function ceramicFinish(options: CeramicOptions = {}) {
     !["light", "dark"].includes(options.colorScheme)
   )
     throw Error("Invalid Ceramic colorScheme.");
-  if (
-    options.lighting !== undefined &&
-    !["soft", "glossy"].includes(options.lighting)
-  )
-    throw Error("Invalid Ceramic lighting.");
   const environment = options.colorScheme ?? preferredColorScheme();
-  const pigment = parseColor(options.color);
-  const lighting = options.lighting ?? (environment === "dark" ? "glossy" : "soft");
-  const glossy = lighting === "glossy";
+  const pigment = ceramicPigment(options.color, environment);
+  const contactShade = options.surfaceContactShade ?? 0;
+  if (!Number.isFinite(contactShade) || contactShade < 0 || contactShade > 1)
+    throw Error("Ceramic surfaceContactShade must be in [0, 1].");
+  const finish = options.finish ?? automaticFinish(pigment, environment);
+  if (finish !== "matte" && finish !== "glossy") throw Error("Invalid Ceramic finish.");
+  const glossy = finish === "glossy";
   const shadows = environment === "light";
   const rimStrength =
     options.rimReflectionStrength ?? settings.reflectionStrength;
@@ -213,14 +229,14 @@ export function ceramicFinish(options: CeramicOptions = {}) {
   if (options.pointerGlow !== undefined && typeof options.pointerGlow !== "boolean")
     throw Error("Ceramic pointerGlow must be a boolean.");
   const { pointerGlowStrength, pointerGlowRadius, shadowDirectionScale } = settings;
-  if (!Number.isFinite(pointerGlowStrength) || pointerGlowStrength < 0 || pointerGlowStrength > 1)
-    throw Error("Ceramic pointerGlowStrength must be in [0, 1].");
   if (!Number.isFinite(Math.fround(pointerGlowRadius)) || Math.fround(pointerGlowRadius) <= 0)
     throw Error("Ceramic pointerGlowRadius must be positive.");
   if (!Number.isFinite(shadowDirectionScale) || shadowDirectionScale < 0 || shadowDirectionScale > 16)
     throw Error("Ceramic shadowDirectionScale must be in [0, 16].");
+  if (options.wallLight !== undefined && typeof options.wallLight !== "boolean")
+    throw Error("Ceramic wallLight must be a boolean.");
   const values = [
-    0,
+    contactShade,
     elevation,
     glossy ? settings.rim : settings.lightRim,
     Number(environment === "dark"),
@@ -240,18 +256,19 @@ export function ceramicFinish(options: CeramicOptions = {}) {
     settings.lightReflectionStrength,
     settings.lightReflectionSpread,
     settings.lightEdgeShade,
-    options.pointerGlow ? pointerGlowStrength : 0,
+    glossy && options.pointerGlow ? pointerGlowStrength : 0,
     settings.lightSurfaceTop,
     settings.lightSurfaceShade,
     pointerGlowRadius,
     rimStrength,
+    Number(options.wallLight ?? false), 0, 0, 0,
   ];
   return {
     values,
     elevation,
     validateSignedElevation,
     shadows,
-    lighting,
+    finish,
     frostReachPerHeight:
       glossy && settings.darkFrost > 0 ? settings.frostSpread : 0,
   };

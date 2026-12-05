@@ -11,13 +11,21 @@ description: Compare Ceramic button variants and sizes.
 
 <ComponentExample name="button-destructive" title="Destructive" />
 
-<ComponentExample name="button-link" title="Link" />
+<ComponentExample name="button-icon" title="Icon button" />
+
+<ComponentExample name="button-icon-rounded" title="Rounded icon button" />
+
+<ComponentExample name="button-with-icon" title="With icon" />
 
 <ComponentExample name="button-sizes" title="Sizes" />
 
 <ComponentExample name="button-icon-sizes" title="Icon sizes" />
 
 <ComponentExample name="button-toggle" title="Toggle" />
+
+<ComponentExample name="button-loading" title="Loading" />
+
+<ComponentExample name="button-disabled" title="Disabled" />
 
 <h2 id="installation">Installation</h2>
 
@@ -28,6 +36,8 @@ Add Button to your React 19 project with the shadcn CLI.
 ## Usage
 
 Choose a visual style with `variant` and a size with `size`. Button uses the `"primary"` variant and `"default"` size when omitted. Give icon-only buttons an accessible label.
+
+To place related actions side by side, use [Button Group](/docs/components/button-group/).
 
 Wrap your app in an `OynProvider` once. With the default shadcn UI alias:
 

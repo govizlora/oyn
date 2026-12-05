@@ -62,7 +62,7 @@ try {
         cases
           .map((c, i) => {
             const vectors = Array.from(
-              { length: 7 },
+              { length: c.values.length / 4 },
               (_, j) => `vec4f(${c.values.slice(j * 4, j * 4 + 4).join(",")})`,
             );
             return `result[${i}]=${c.mask}*darkReflection(CeramicOptics(${vectors.join(",")}),vec2f(0,-1),0.8,1.0,normalize(vec3f(0,-1,1)),vec2f(0,-30),normalize(vec3f(0,-0.9,0.435)),normalize(vec3f(0,-1,1)));`;
@@ -75,15 +75,28 @@ try {
           )
           .join("\n");
       const module = device.createShaderModule({
-        code: `${functions}
+        code: `struct TestFrame { hdr:f32 }
+      var<private> frame:TestFrame;
+      ${functions}
       @group(0) @binding(0) var<storage,read_write> result:array<f32>;
-      @compute @workgroup_size(1) fn main(){${calls}}`,
+      @compute @workgroup_size(1) fn main(){${calls}
+        var optics:CeramicOptics;
+        optics.floating.w=2.0f;
+        optics.shape.z=3.0f;
+        optics.reflection=vec4f(24,1,1,0);
+        optics.gradient.z=40.0f;
+        let center=ceramicEmitter(optics,vec3f(0,0,1),vec2f(0));
+        let peak=ceramicHighlight(center,1.0f);
+        result[${cases.length + profileCases.length}]=peak.r;
+        result[${cases.length + profileCases.length + 1}]=peak.a;
+        result[${cases.length + profileCases.length + 2}]=ceramicHighlight(center,0.0f).r;
+      }`,
       });
       const pipeline = device.createComputePipeline({
         layout: "auto",
         compute: { module, entryPoint: "main" },
       });
-      const size = (cases.length + profileCases.length) * 4;
+      const size = (cases.length + profileCases.length + 3) * 4;
       const output = device.createBuffer({
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
@@ -121,6 +134,7 @@ try {
       profileCases,
     },
   );
+  assert.deepEqual(actual.slice(-3), [2, 1, 1], "Emitter brightness reaches HDR while coverage and SDR stop at white");
   cases.forEach((c, i) => {
     const full = actual[Math.floor(i / 5) * 5 + 4];
     assert.ok(
@@ -168,7 +182,7 @@ try {
           document.body.append(host);
           const rect = host.getBoundingClientRect();
           const material = createCeramicMaterial({
-            elevation, rim, pointerGlow, pointerGlowRadius: 120, colorScheme: "dark", darkFrost: 0,
+            elevation, rim, pointerGlow, pointerGlowStrength: 0.84, pointerGlowRadius: 120, colorScheme: "dark", darkFrost: 0,
             light: { source: "fixed", position: { x: rect.left + x, y: rect.top + y } },
           });
           engine.entries.set(host, { element: host, material });

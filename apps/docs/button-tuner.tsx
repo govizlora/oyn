@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ButtonSettingsContext } from "@/components/ui/oyn/button";
 import {
-  dials,
+  tunerSections,
   initialSettings,
   validSettings,
   type Settings,
@@ -13,18 +13,12 @@ import "./button-tuner.css";
 
 export function ButtonTuningPage({ children }: { children: ReactNode }) {
   const path = usePathname();
-  return path.replace(/\/$/, "") === "/docs/components/button" ? (
+  return /^\/docs\/components\/button(?:-group)?\/?$/.test(path) ? (
     <ButtonTuner>{children}</ButtonTuner>
   ) : (
     children
   );
 }
-
-const groupLabels = {
-  behavior: "Button behavior",
-  primaryFinish: "Primary finish",
-  finish: "Ceramic finish",
-};
 
 function ButtonTuner({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState(initialSettings);
@@ -100,23 +94,24 @@ function ButtonTuner({ children }: { children: ReactNode }) {
             disabled={saving}
             className="tuner-fields"
           >
-            {(Object.keys(groupLabels) as (keyof Settings)[]).map((group) => (
-              <details open={group === "behavior"} key={group}>
-                <summary>{groupLabels[group]}</summary>
+            {tunerSections.map(({ title, controls }, index) => (
+              <details open={index === 0} key={title}>
+                <summary>{title}</summary>
                 <div className="tuner-grid">
-                  {Object.entries(dials[group]).map(
-                    ([key, [label, min, max, step]]) => {
+                  {controls.map(
+                    ({ group, key, dial: [label, min, max, step, description] }) => {
                       const value = (settings[group] as Record<string, number>)[
                         key
                       ];
                       return (
-                        <label className="tuner-field" key={key}>
+                        <label className="tuner-field" key={group + "." + key} title={description}>
                           <span>{label}</span>
                           <output>{value}</output>
                           <input
                             className="tuner-slider"
                             type="range"
                             aria-label={label}
+                            aria-description={description}
                             {...{ min, max, step, value }}
                             onChange={(event) =>
                               change({
@@ -136,8 +131,8 @@ function ButtonTuner({ children }: { children: ReactNode }) {
               </details>
             ))}
             <p>
-              Ceramic defaults apply to every Ceramic surface. Primary uses the
-              glossy finish in both themes.
+              Ceramic defaults apply to every Ceramic surface. Light button colors
+              use a matte finish and dark colors use a glossy finish.
             </p>
             <div className="tuner-actions">
               <button type="button" onClick={save}>

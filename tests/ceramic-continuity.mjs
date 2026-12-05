@@ -108,11 +108,17 @@ try {
             "recess depth increases the overlay alpha without pigment");
           const channel = name === "clear" ? 0 : 255;
           assert.deepEqual(deep.slice(0, 3), [channel, channel, channel]);
-          if (name === "clear")
-            assert.ok(
-              find(8).data.some((v, i) => i % 4 === 3 && v > 0),
-              "clear relief still has edges",
-            );
+          if (name === "clear") {
+            for (const elevation of [8, -6]) {
+              const image = find(elevation);
+              const pixel = offset => 4 * (Math.floor(image.height / 2) * image.width +
+                Math.floor(image.width / 2) + offset * dpr);
+              const lit = pixel(-32), shaded = pixel(32);
+              assert.ok(image.data[lit] > image.data[shaded], "clear face brightens toward the light");
+              assert.ok(image.data[lit + 3] > 0 && image.data[shaded + 3] > 0,
+                "both sides of the gradient cover the transparent face");
+            }
+          }
         } else {
           const rgb = {
             light: [240, 240, 240],

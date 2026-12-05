@@ -1,5 +1,11 @@
 export const darkReflectionWGSL = /* wgsl */ `
-struct CeramicOptics { shape: vec4f, colorMode: vec4f, optics: vec4f, shadow: vec4f, reflection: vec4f, floating: vec4f, gradient: vec4f }
+struct CeramicOptics { shape: vec4f, colorMode: vec4f, optics: vec4f, shadow: vec4f, reflection: vec4f, floating: vec4f, gradient: vec4f, wallLight: vec4f }
+// Brightness can exceed diffuse white. Alpha still describes the SDR reflection coverage.
+fn ceramicHighlight(intensity:f32,hdr:f32)->vec4f {
+  let coverage=clamp(intensity,0,1);
+  let radiance=select(coverage,intensity,hdr>0);
+  return vec4f(vec3f(radiance),coverage);
+}
 // Intersect the reflected view ray with the light plane. The same circular
 // emitter compresses into an arc where the glaze normal turns at the bevel.
 fn ceramicEmitter(m:CeramicOptics,n:vec3f,toLight:vec2f)->f32 {
@@ -12,9 +18,9 @@ fn ceramicEmitter(m:CeramicOptics,n:vec3f,toLight:vec2f)->f32 {
   let core=exp2(-q*q);
   let t=distance/m.gradient.z;
   let halo=(1-smoothstep(0.5f,1.0f,t))/(1+12*t*t);
-  return clamp(m.floating.w*(0.56*core+0.44*halo),0,1);
+  return m.floating.w*(0.56*core+0.44*halo);
 }
-fn darkReflection(material:CeramicOptics,grad:vec2f,edge:f32,exposure:f32,halfVec:vec3f,toLight:vec2f,normalFresnel:vec3f,normalSpec:vec3f)->f32 {
+fn ceramicReflection(material:CeramicOptics,grad:vec2f,edge:f32,exposure:f32,halfVec:vec3f,toLight:vec2f,normalFresnel:vec3f,normalSpec:vec3f,hdr:f32)->vec4f {
   let viewDir=vec3f(0,0,1);
   let edgeCurve=pow(edge,1.15);let specCurve=pow(edge,2.25);
   let nh=max(dot(normalSpec,halfVec),0);let spec=pow(nh,mix(82.0,210.0,edgeCurve)*material.reflection.z);
@@ -25,10 +31,14 @@ fn darkReflection(material:CeramicOptics,grad:vec2f,edge:f32,exposure:f32,halfVe
   let specAttenuation=1/(1+lightLen*0.009+lightLen*lightLen*0.00002);
   let borderBand=0.2+0.8*edgeCurve;
   let response=spec*specAttenuation*(0.35+0.65*facing)*(0.15+0.85*specCurve)*4.2*material.reflection.y+fresnel*(0.15+0.85*facing)*1.6*material.gradient.w;
-  let intensity=clamp(response*borderBand*attenuation*2.6 + 0.004*pow(edge,6.0f)*material.gradient.w,0,1);
+  let intensity=response*borderBand*attenuation*2.6 + 0.004*pow(edge,6.0f)*material.gradient.w;
   let faceNormal=normalize(mix(viewDir,normalSpec,clamp(exposure,0,1)));
-  let face=clamp(ceramicEmitter(material,faceNormal,toLight)*material.reflection.y,0,1);
+  let face=ceramicHighlight(ceramicEmitter(material,faceNormal,toLight)*material.reflection.y,hdr);
   let bevel=exposure*smoothstep(0.0f,0.35f,edge);
-  return mix(face,1.0f,intensity*bevel);
+  let rim=ceramicHighlight(intensity,hdr)*bevel;
+  return rim+face*(1-rim.a);
+}
+fn darkReflection(material:CeramicOptics,grad:vec2f,edge:f32,exposure:f32,halfVec:vec3f,toLight:vec2f,normalFresnel:vec3f,normalSpec:vec3f)->f32 {
+  return ceramicReflection(material,grad,edge,exposure,halfVec,toLight,normalFresnel,normalSpec,0.0f).a;
 }
 `;

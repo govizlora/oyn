@@ -80,6 +80,7 @@ const inert: Material<{}> = {
 };
 const pending = new Promise<never>(() => {});
 function App() {
+  const [hdr, setHdr] = useState<boolean>();
   const [suspended, setSuspended] = useState(false);
   const [attached, setAttached] = useState(true);
   const [props, setProps] = useState<CeramicProps>({ elevation: 16 });
@@ -102,6 +103,7 @@ function App() {
           setProps({ elevation: 16 });
           setSuspended(false);
         },
+        setHdr,
         setAttached,
         setProps,
         setMode,
@@ -114,7 +116,7 @@ function App() {
     });
   });
   return (
-    <OynProvider>
+    <OynProvider hdr={hdr}>
       <span data-tick={tick} />
       <Suspense fallback={null}>
         {mounted && (
