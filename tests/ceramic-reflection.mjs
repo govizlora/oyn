@@ -16,7 +16,7 @@ const cases = [0, 1, 100].flatMap((reflectionStrength) =>
     mask,
     values: Array.from(
       createCeramicMaterial({
-        shadowStrength: 0, contactShadowStrength: 0, faceGradient: 0,
+        shadowStrength: 0, contactShadowStrength: 0, faceGradient: 0, pointerGlow: true,
         reflectionStrength,
       }).parameters.snapshot(),
     ),
@@ -71,7 +71,7 @@ try {
               { length: c.values.length / 4 },
               (_, j) => `vec4f(${c.values.slice(j * 4, j * 4 + 4).join(",")})`,
             );
-            return `result[${i}]=${c.mask}*darkReflection(CeramicOptics(${vectors.join(",")}),vec2f(0,-1),0.8,1.0,normalize(vec3f(0,-1,1)),vec2f(0,-30),normalize(vec3f(0,-0.9,0.435)),normalize(vec3f(0,-1,1)));`;
+            return `result[${i}]=${c.mask}*ceramicGlaze(CeramicOptics(${vectors.join(",")}),vec3f(0,0,1),vec2f(0),1,0,vec4f(0)).a;`;
           })
           .join("\n") +
         profileCases
@@ -98,18 +98,24 @@ try {
         optics.shape.z=3.0f;
         optics.reflection=vec4f(24,1,1,0);
         optics.gradient.z=40.0f;
-        let center=ceramicEmitter(optics,vec3f(0,0,1),vec2f(0));
-        let peak=ceramicHighlight(center,1.0f);
+        let normal=vec3f(0,0,1);
+        let peak=ceramicGlaze(optics,normal,vec2f(0),1,1,vec4f(0));
         result[${lightingStart}]=peak.r;
         result[${lightingStart + 1}]=peak.a;
-        result[${lightingStart + 2}]=ceramicHighlight(center,0.0f).r;
+        result[${lightingStart + 2}]=ceramicGlaze(optics,normal,vec2f(0),1,0,vec4f(0)).r;
+        result[${lightingStart + 3}]=glazeFresnel(1,transmittedCosine(1));
+        result[${lightingStart + 4}]=glazeFresnel(0,transmittedCosine(0));
+        optics.colorMode=vec4f(1,0,0,1);
+        let scattered=ceramicGlaze(optics,normal,vec2f(0),1,1,vec4f(0));
+        result[${lightingStart + 5}]=scattered.r-scattered.g;
+
       }`,
       });
       const pipeline = device.createComputePipeline({
         layout: "auto",
         compute: { module, entryPoint: "main" },
       });
-      const size = (lightingStart + 3) * 4;
+      const size = (lightingStart + 6) * 4;
       const output = device.createBuffer({
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
@@ -148,7 +154,10 @@ try {
       contourCases,
     },
   );
-  assert.deepEqual(actual.slice(-3), [2, 1, 1], "Emitter brightness reaches HDR while coverage and SDR stop at white");
+  assert.ok(actual.at(-6) > 1.9 && actual.at(-6) < 2);
+  assert.deepEqual(actual.slice(-5, -3), [1, 1], "Emitter brightness reaches HDR while coverage and SDR stop at white");
+  assert.ok(Math.abs(actual.at(-3) - 0.04) < 1e-6 && actual.at(-2) === 1, "Dielectric reflectance at normal and grazing incidence");
+  assert.ok(actual.at(-1) > 0, "Pigment tints the light returning from inside the body");
   cases.forEach((c, i) => {
     const full = actual[Math.floor(i / 5) * 5 + 4];
     assert.ok(
@@ -173,14 +182,14 @@ try {
     const engine = createEngine();
     const hosts = [];
     for (const elevation of [8, 0, -3]) {
-      for (const rim of [6, 12]) {
-        for (const [x, y, pointerGlow] of [[48.5, 24.5, true], [99.5, 24.5, true], [84.5, 58.5], [48.5, 24.5]]) {
+      for (const pointerGlowRadius of [12, 24]) {
+        for (const [x, y, pointerGlow] of [[48.5, 24.5, true], [99.5, 24.5, true], [84.5, 58.5, true], [48.5, 24.5]]) {
           const host = document.createElement("div");
           host.style.cssText = "width:96px;height:48px;border-radius:10px";
           document.body.append(host);
           const rect = host.getBoundingClientRect();
           const material = createCeramicMaterial({
-            elevation, rim, pointerGlow, pointerGlowStrength: 0.84, pointerGlowRadius: 120, shadowStrength: 0, contactShadowStrength: 0, faceGradient: 0, darkFrost: 0,
+            elevation, rim: 6, pointerGlow, pointerGlowStrength: 0.84, pointerGlowRadius, shadowStrength: 0, contactShadowStrength: 0, faceGradient: 0, darkFrost: 0,
             light: { source: "fixed", position: { x: rect.left + x, y: rect.top + y } },
           });
           engine.entries.set(host, { element: host, material });
@@ -221,9 +230,9 @@ try {
   }
   const brightWidth = row => row.filter(a => a > 110).length;
   assert.ok(brightWidth(rows[2]) > brightWidth(rows[0]), "Core widens on the face");
-  assert.ok(brightWidth(rows[3]) > brightWidth(rows[1]), "Arc widens at the bevel");
+  assert.ok(rows[3][92] >= rows[1][92], "Wider source covers at least as much of the bevel");
   for (const i of [0, 4, 8]) {
-    assert.ok(rows[i][48] > 180 && rows[i][70] > 20, "Bright core and broad halo at every elevation");
+    assert.ok(rows[i][48] > 180 && rows[i][60] > 20, "Bright core and broad halo at every elevation");
   }
   assert.ok(Math.max(...rows[1].slice(85)) > Math.max(...rows[0].slice(85)) + 40, "Glint leaves the rim when the light moves inward");
   // Inspect floor pixels under a mirrored off-axis lamp at two depths.

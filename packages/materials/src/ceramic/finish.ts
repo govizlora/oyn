@@ -53,7 +53,7 @@ export type CeramicOptions = {
    * @defaultValue 1
    */
   sharpness?: number;
-  /** Outer (Fresnel) reflection strength; defaults to reflectionStrength. */
+  /** Studio surround radiance; defaults to reflectionStrength. */
   rimReflectionStrength?: number;
   /**
    * Reflected light on the receiver outside a raised surface.
@@ -68,7 +68,7 @@ export type CeramicOptions = {
   pointerGlow?: boolean;
   /** Peak brightness of the face reflection. Values above 1 can exceed white in HDR. */
   pointerGlowStrength?: number;
-  /** Radius of the pointer reflection in CSS pixels. */
+  /** Radius of the soft lamp in CSS pixels. */
   pointerGlowRadius?: number;
   /** Soft limit on horizontal light offset before shadow projection, in CSS pixels. */
   shadowDistanceLimit?: number;

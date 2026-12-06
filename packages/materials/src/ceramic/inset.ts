@@ -53,10 +53,10 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
   // Four azimuth samples of the cosine-weighted sky above the rim.
   let gaps=max(vec4f(outline.halfSize-p,outline.halfSize+p),vec4f(0));
   let sky=dot(gaps*gaps/max(gaps*gaps+drop*drop,vec4f(0.000001f)),vec4f(0.25f));
-  let strength=material.reflection.y;
   // Coverage clips the opening. Sample its inner normal up to the sharp edge.
   let relief=ceramicRelief(depth);
-  var lighting=vec4f(0);
+  let face=ceramicFace(optics,in.local-halfSize,halfSize,in.card.xy+halfSize-frame.viewportLight.zw,relief);
+  var surface=vec4f(0);
   for(var i=0;i<4;i++){
     let distance=section.distance+((f32(i)+0.5f)/4.0f-0.5f)*section.footprint;
     let tangent=insetProfile(max(distance,0.0f),section.width,depth).yz;
@@ -65,13 +65,11 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
     let diffuse=ambient*sky*(0.5f+0.5f*normal.z)+(1-ambient)*visible*max(dot(normal,light),0);
     let reference=ambient+(1-ambient)*light.z;
     let gain=(diffuse/reference-1)*relief;
-    let specular=ceramicEmitter(optics,normal,toLight)*strength*visible;
-    let highlight=ceramicHighlight(specular+max(gain,0.0f),frame.hdr);
+    let highlight=ceramicHighlight(max(gain,0.0f),frame.hdr);
     let shade=clamp(-gain,0.0f,1.0f);
-    lighting+=vec4f(highlight.rgb,highlight.a+shade*(1-highlight.a))*0.25f;
+    let base=over(vec4f(highlight.rgb,highlight.a+shade*(1-highlight.a)),face);
+    surface+=ceramicGlaze(optics,normal,toLight,visible,frame.hdr,base)*0.25f;
   }
-  let face=ceramicFace(optics,in.local-halfSize,halfSize,in.card.xy+halfSize-frame.viewportLight.zw,relief);
-  var surface=over(lighting,face);
   if(material.wallLight.x>0){
     let local=in.local/(in.card.zw*0.5f)-1.0f;
     let distance=section.distance;

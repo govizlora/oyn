@@ -32,8 +32,6 @@ fn shadeCeramicGroove(face:vec4f,g:CeramicGeometry,in:VertexOut,section:InsetSec
   let pixel=1.0f/dot(frame.geometry.yz,axis);
   if(distance>radius+pixel*0.5f || g.coverage==0){return face;}
   let inward=select(1.0f,-1.0f,start);
-  let exposure=g.rimCoverage/max(g.coverage,0.0001f);
-  let up=vec3f(0,0,1);
   var result=vec4f(0);
   for(var i=0;i<4;i++){
     let sampleDistance=abs(distance+((f32(i)+0.5f)*0.25f-0.5f)*pixel);
@@ -51,12 +49,7 @@ fn shadeCeramicGroove(face:vec4f,g:CeramicGeometry,in:VertexOut,section:InsetSec
       lit=insetCeramic(in,section,glaze,slope);
     }else{
       var cut=g;
-      cut.normal=grooveNormal(mix(up,g.normal,exposure),slope);
-      cut.fresnelNormal=grooveNormal(mix(up,g.fresnelNormal,exposure),slope);
-      cut.reflectionNormal=grooveNormal(mix(up,g.reflectionNormal,exposure),slope);
-      cut.outlineNormal=cut.normal.xy/max(length(cut.normal.xy),0.0001f);
-      cut.edge=mix(g.edge*exposure,1,u);
-      cut.rimCoverage=g.coverage;
+      cut.normal=grooveNormal(g.normal,slope);
       lit=lightCeramic(glaze,cut,frame.viewportLight.zw,1.0f);
     }
     // Only the opposing groove wall blocks light across the cut.

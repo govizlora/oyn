@@ -125,17 +125,13 @@ try {
             contrast: [23, 23, 23],
             color: [181, 99, 56],
           }[name];
-          assert.deepEqual(
-            center(flat),
-            [...rgb, 255],
-            "flat face retains its pigment",
-          );
-          for (const { image } of samples)
-            assert.equal(
-              center(image)[3],
-              255,
-              "pigment never fades at any depth",
-            );
+          const lightness = rgb.reduce((sum, c, i) => sum + c / 255 * [0.2126, 0.7152, 0.0722][i], 0);
+          const opticalDepth = 5.8 - 2.3 * lightness;
+          const alpha = Math.round(255 * (1 - 0.96 ** 2 * Math.exp(-opticalDepth)));
+          assert.equal(center(flat)[3], alpha, "Flat body transmits through two glaze interfaces");
+          assert.ok(rgb.every((c, i) => Math.abs(center(flat)[i] - c) <= 1), "Flat body retains its pigment");
+          for (const { image } of samples) assert.equal(center(image)[3], alpha,
+            "Moving the slab preserves its optical thickness");
         }
       }
     }

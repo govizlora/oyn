@@ -16,12 +16,12 @@ Show interaction through relief and light. Avoid painted borders, outlines and t
 
 ### Finish and light
 
-Set `color` for an opaque face. Primary uses `light-dark(#000, #e3e3e3)` and `surfaceContactShade: 0.4` to darken its pigment near the ground. Keep the active host background transparent. Provide a CSS fallback when WebGPU is unavailable.
+Set `color` for a pigmented ceramic face. Primary uses `light-dark(#000, #e3e3e3)` and `surfaceContactShade: 0.4` to darken its pigment near the ground. Keep the active host background transparent. Provide a CSS fallback when WebGPU is unavailable.
 
 The pigment, edge reflections and shadows use the same lighting on every background. A `light-dark()` pair changes only the pigment.
 
 - **Face gradient.** Set `faceGradient` to zero to turn off directional shading. Negative values swap the bright and shaded sides.
-- **Reflections.** Enable `pointerGlow` for a face reflection from the same light as the polished rim. At zero sharpness the core has uniform brightness. For positive sharpness its core diameter at half brightness is the rim width divided by the square root of `sharpness`. Set `pointerGlowRadius` for halo reach and `pointerGlowStrength` for brightness. Values above 1 can exceed diffuse white on HDR displays.
+- **Reflections.** Enable `pointerGlow` to reflect a soft circular lamp in the glaze. Set its size in CSS pixels with `pointerGlowRadius`, its radiance with `pointerGlowStrength`, and the polish with `sharpness`. The face, bevel, recessed wall and joined groove use their geometric normals and the same dielectric interface (index 1.5). Single scattering approximates light returning from the body. At normal incidence a white slab transmits about 2.8% of the background and a black slab about 0.3%, using Beer–Lambert attenuation. `rim` sets the bevel width. `rimReflectionStrength` scales the neutral studio surround.
 - **Shadow.** `shadowDistanceLimit` sets the lateral light offset that the shadow projection approaches as the pointer moves away (default 480 CSS pixels). Lowering the shadow light to the raised face fades out the cast shadow. Contact shadows stay close to the face. A zero distance limit keeps the cast shadow centered.
 - **Loading.** On a recessed face, enable `wallLight` and drive `setWallLightPosition` from −1 (left) to 1 (right). Hold it at 0 for reduced motion.
 

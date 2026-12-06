@@ -11,7 +11,7 @@
   "darkFrost": 0.025,
   "frostSpread": 0.625,
   "pointerGlowStrength": 1.45,
-  "pointerGlowRadius": 40,
+  "pointerGlowRadius": 3,
   "shadowDistanceLimit": 640,
   "insetWallWidth": 8,
   "faceGradient": 1

@@ -20,7 +20,7 @@ fn ceramicGeometry(in:VertexOut)->CeramicGeometry {
  let outline=ceramicOutline(halfSize);
  let width=max(material.shape.z,0.0001);
  let exposure=smoothstep(0.0f,width,max(0,material.shape.y));
- return roundedCeramicGeometry(p,halfSize,outline,material.shape.z,exposure,in.card.xy+halfSize);
+ return roundedCeramicGeometry(p,halfSize,outline,material.shape.z,exposure,ceramicRelief(material.shape.y),in.card.xy+halfSize);
 }
 ${insetSurfaceWGSL}
 ${groundFrostWGSL}

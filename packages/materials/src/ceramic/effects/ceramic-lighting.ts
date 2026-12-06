@@ -1,15 +1,9 @@
-import { darkReflectionWGSL } from './dark-reflection.js';
-/** The original Ceramic optical equations, with explicit geometry inputs.
- * Geometry supplies the calibrated shading normal and rim coverage; lighting
- * does not infer a shape or substitute a physical fillet for the authored rim.
- */
+import { glazeWGSL } from './glaze.js';
 export const ceramicLightingWGSL = /* wgsl */ `
 struct CeramicGeometry {
- normal:vec3f, outlineNormal:vec2f, edge:f32, coverage:f32,
- rimCoverage:f32, local:vec2f, extent:vec2f,
- center:vec2f, position:vec2f, visibility:f32, fresnelNormal:vec3f, reflectionNormal:vec3f
+ normal:vec3f, coverage:f32, local:vec2f, extent:vec2f, center:vec2f, position:vec2f
 }
-${darkReflectionWGSL}
+${glazeWGSL}
 fn ceramicLightDirection(delta:vec2f,z:f32)->vec3f {
   let v=vec3f(delta,z);
   return v/max(length(v),0.000001f);
@@ -27,18 +21,10 @@ fn ceramicFace(material:CeramicOptics,local:vec2f,halfSize:vec2f,fromLight:vec2f
   let shade=clamp(side*material.gradient.x*0.012f,0.0f,1.0f);
   return over(vec4f(vec3f(illumination),illumination+shade)*relief,pigment);
 }
-fn ceramicOcclusion(color:vec4f,g:CeramicGeometry,material:CeramicOptics)->vec4f {
- return vec4f(color.rgb*(1.0-(1.0-g.visibility)*material.shadow.z),color.a);
-}
 fn lightCeramic(material:CeramicOptics,g:CeramicGeometry,light:vec2f,relief:f32)->vec4f {
   let mask=g.coverage;
-  let result=ceramicFace(material,g.local,g.extent,g.center-light,relief)*mask;
   let toLight=light-g.position;
-  let lightDir=ceramicLightDirection(toLight,material.reflection.x);
-  let grad=g.outlineNormal;let edge=g.edge;let rimMask=g.rimCoverage*relief;
-  let exposure=clamp(rimMask/max(mask,0.0001f),0,1);
-  let halfVec=normalize(lightDir+vec3f(0,0,1));
-  let reflection=ceramicReflection(material,grad,edge,exposure,halfVec,toLight,g.fresnelNormal,g.reflectionNormal,frame.hdr);
-  return ceramicOcclusion(over(mask*reflection,result),g,material);
+  let base=ceramicFace(material,g.local,g.extent,g.center-light,relief);
+  return ceramicGlaze(material,g.normal,toLight,1.0f,frame.hdr,base)*mask;
 }
 `;
