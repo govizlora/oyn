@@ -3,7 +3,6 @@ import { createCeramicMaterial } from "../packages/materials/dist/ceramic/index.
 import { shadowBounds } from "../packages/materials/dist/ceramic/bounds.js";
 
 // One signed height lane, one program and one immutable finish on both sides.
-for (const colorScheme of ["light", "dark"]) {
   for (const color of [
     undefined,
     "transparent",
@@ -12,7 +11,7 @@ for (const colorScheme of ["light", "dark"]) {
     "#aabbcc",
     "#223344",
   ]) {
-    const options = { colorScheme, color, maxElevation: 16 };
+    const options = { color, maxElevation: 16 };
     const material = createCeramicMaterial({ ...options, elevation: 8 });
     const parameters = material.parameters,
       shader = material.shader,
@@ -41,7 +40,7 @@ for (const colorScheme of ["light", "dark"]) {
     material.setElevation(-2);
     assert.equal(notices, 9, "same height does not schedule another draw");
     off();
-    for (const elevation of [NaN, Infinity, -Infinity, -1e40, -3e38, 480]) {
+    for (const elevation of [NaN, Infinity, -Infinity, -1e40]) {
       assert.throws(() => createCeramicMaterial({ ...options, elevation }));
       assert.throws(() => material.setElevation(elevation));
       assert.equal(
@@ -51,9 +50,16 @@ for (const colorScheme of ["light", "dark"]) {
       );
     }
   }
-}
 const material = createCeramicMaterial({ elevation: 4, maxElevation: 16 });
 const padding = material.measurePadding(100, 40);
+const largerLimit = createCeramicMaterial({ elevation: 4, maxElevation: 16, shadowDistanceLimit: 960 });
+assert.equal(largerLimit.parameters.get(8), 960);
+const largerPadding = largerLimit.measurePadding(100, 40);
+assert.ok(largerPadding.x > padding.x && largerPadding.y > padding.y);
+for (const shadowLightHeight of [0, 15, 16, 17, 1000]) {
+  const surface = createCeramicMaterial({ elevation: 16, shadowLightHeight, shadowDistanceLimit: 0, sharpness: 0, lightZ: 0 });
+  assert.ok(Object.values(surface.measurePadding(100, 40)).every(Number.isFinite));
+}
 for (const height of [-24, -2, 0, 8, -6]) {
   material.setElevation(height);
   assert.deepEqual(material.measurePadding(100, 40), padding);

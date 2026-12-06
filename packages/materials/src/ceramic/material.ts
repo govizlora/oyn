@@ -47,19 +47,20 @@ export function createCeramicMaterial(
   const listeners = new Set<(write: Write) => void>();
   const create = (colorScheme: ColorScheme, joins?: CeramicJoins) => {
     const resolved = createResolvedMaterial(
-      { ...config, colorScheme, elevation },
+      { ...config, elevation },
       reservation,
       joins,
+      colorScheme,
     );
     resolved.parameters.set(29, wallLightPosition);
     return resolved;
   };
-  const initial = create(config.colorScheme ?? preferredColorScheme());
+  const initial = create(preferredColorScheme());
   let writeElevation = initial.setElevation;
   const bind = () => (context: SurfaceBindingContext) => {
     const joins = { start: false, end: false, vertical: false };
     return environmentBinding(
-      config.colorScheme,
+      /^light-dark\(/i.test(config.color?.trim() ?? ""),
       (scheme) => create(scheme, joins),
       (update) => {
         listeners.add(update);
@@ -96,10 +97,7 @@ export function createCeramicMaterial(
       }
       // Validate the complete configuration before publishing any changed state.
       const resolved = createResolvedMaterial(
-        {
-          ...nextConfig,
-          colorScheme: nextConfig.colorScheme ?? preferredColorScheme(),
-        },
+        nextConfig,
         reservation,
       );
       config = nextConfig;
@@ -119,17 +117,17 @@ export function createCeramicMaterial(
 
 /** Internal factory shared by imperative and declarative entry points. */
 function createResolvedMaterial(
-  options: CeramicOptions & { colorScheme: ColorScheme },
+  options: CeramicOptions,
   reservedElevation?: number,
   joins: CeramicJoins = { start: false, end: false, vertical: false },
+  scheme = preferredColorScheme(),
 ): MaterialInstance & { setElevation(value: number): void } {
   const {
     values,
     elevation: initialElevation,
     validateSignedElevation,
-    shadows,
     frostReachPerHeight,
-  } = ceramicFinish(options);
+  } = ceramicFinish(options, scheme);
   const paddingElevation = Math.max(
     0,
     reservedElevation ?? initialElevation,
@@ -151,8 +149,8 @@ function createResolvedMaterial(
         height,
         paddingElevation,
         shadow,
-        shadows,
         frostReachPerHeight,
+        parameters.get(8),
       );
       // Let the compositor meet the two canvas boxes at the same CSS edge.
       if (!joins.start && !joins.end) return pad;

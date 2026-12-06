@@ -16,15 +16,17 @@ function Check() {
   useMaterial({ material: alternate, props: { phase: 2 } });
   useMaterial({
     material: ceramic,
-    props: { color: "#c0c0c0", colorScheme: "dark", finish: "matte" },
+    props: { color: "#c0c0c0", faceGradient: -1 },
   });
   useMaterial({
     material: ceramic,
     // @ts-expect-error Theme palettes belong upstream.
     props: { color: { light: "#fff", dark: "#000" } },
   });
-  // @ts-expect-error Optical branches are not color schemes.
-  useMaterial({ material: ceramic, props: { finish: "dark" } });
+  // @ts-expect-error Ceramic uses one surface model.
+  useMaterial({ material: ceramic, props: { finish: "matte" } });
+  // @ts-expect-error A theme can select a pigment through light-dark().
+  useMaterial({ material: ceramic, props: { colorScheme: "dark" } });
   // @ts-expect-error Removed parallel base-color control.
   useMaterial({ material: ceramic, props: { lightSurface: 192 } });
   Generic(ceramic, { elevation: 3 } satisfies CeramicProps);

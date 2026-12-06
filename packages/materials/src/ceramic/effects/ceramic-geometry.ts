@@ -14,7 +14,7 @@ fn roundedCeramicGeometry(local:vec2f,extent:vec2f,outline:CeramicOutline,rim:f3
  let p=local-outline.offset;let b=outline.halfSize;let radius=outline.radius;
  let d=roundedRect(p,b,radius);let mask=surfaceMask(d);
  let width=rim*exposure;
- let inner=roundedRect(p,b-vec2f(width),max(0,radius-width));
+ let inner=insetRoundedRect(p,b,radius,width);
  // Subtract coverages: mask*(1-innerMask) leaves a halo even at zero rim width.
  let rimMask=max(0,mask-surfaceMask(inner));
  // Keep the calibrated glaze profile anchored in CSS space while the exposed
@@ -24,6 +24,6 @@ fn roundedCeramicGeometry(local:vec2f,extent:vec2f,outline:CeramicOutline,rim:f3
  let angle=smoothstep(0,1,edge*edge)*1.48;
  let normal=vec3f(grad*sin(angle),cos(angle));
  let glossy=ceramicGlossyNormals(grad,edge);
- return CeramicGeometry(normal,grad,edge,mask,rimMask,rimMask*angle/1.48,local,extent,center,center+local,1.0,glossy[0],glossy[1]);
+ return CeramicGeometry(normal,grad,edge,mask,rimMask,local,extent,center,center+local,1.0,glossy[0],glossy[1]);
 }
 `;

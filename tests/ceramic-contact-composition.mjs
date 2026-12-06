@@ -25,7 +25,7 @@ try {
  fn geometryShadowDistance(p:vec2f)->f32{return 0.0;}
  ${kernel}
  @group(0) @binding(0) var<storage,read_write> result:array<f32>;
- @compute @workgroup_size(1) fn main(){${cases.map((c, i) => `coverage=${c.coverage.toFixed(5)};result[${i}]=ceramicShadow(vec2f(0),vec2f(100),${c.height.toFixed(5)},vec4f(480,240,${c.strength.toFixed(5)},${c.contact.toFixed(5)})).a;`).join("\n")}}`;
+ @compute @workgroup_size(1) fn main(){${cases.map((c, i) => `coverage=${c.coverage.toFixed(5)};result[${i}]=ceramicShadow(vec2f(0),vec2f(100),${c.height.toFixed(5)},vec4f(480,240,${c.strength.toFixed(5)},${c.contact.toFixed(5)}),480.0f).a;`).join("\n")}}`;
       const module = device.createShaderModule({ code });
       const pipeline = device.createComputePipeline({
         layout: "auto",

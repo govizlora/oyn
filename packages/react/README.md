@@ -10,7 +10,7 @@ import { OynProvider, ceramic, useMaterial } from "@oyn/react";
 function Key({ selected }: { selected: boolean }) {
   const ref = useMaterial({
     material: ceramic,
-    props: { elevation: selected ? -3.2 : 8, maxElevation: 8 },
+    props: { elevation: 8 },
   });
   return (
     <button ref={ref} className="key" type="button" aria-pressed={selected}>
@@ -115,8 +115,7 @@ surfaces rather than allocating one per element.
 | `maxElevation` | Nonnegative exterior-space budget, not a clamp or animation target; omission reserves initial height |
 | `color`        | Optional HEX or numeric `rgb()` pigment, or a `light-dark()` pair. Defaults to transparent |
 | `surfaceContactShade` | Fraction of pigment brightness lost as the face lowers to the ground, from 0 to 1. Defaults to 0 |
-| `colorScheme`  | Optional `light` / `dark` environment override; otherwise inherited CSS then browser preference      |
-| `finish`       | Light pigments use `matte` and dark pigments use `glossy`. Transparent faces follow the environment. Set either finish explicitly to override. |
+| `faceGradient` | Strength of the directional face shading. Zero disables it. Negative values reverse its direction. |
 | `light`        | Pointer/fixed source, viewport position, and independent leave/blur/hidden policies                  |
 
 Reserve animation overshoot with `maxElevation`; elevation changes alone do not

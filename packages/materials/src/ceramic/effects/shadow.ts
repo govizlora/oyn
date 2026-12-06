@@ -41,12 +41,14 @@ fn roundedCoverage(p:vec2f,b:vec2f,r:f32,blur:f32)->f32 {
 /** Four uniform height samples; contact attenuates remaining local light. */
 export const ceramicShadowWGSL = /* wgsl */ `
 ${reliefWGSL}
-fn ceramicShadow(p:vec2f,delta:vec2f,height:f32,settings:vec4f)->vec4f {
+fn ceramicShadow(p:vec2f,delta:vec2f,height:f32,settings:vec4f,distanceLimit:f32)->vec4f {
   if(height<=0 || (settings.z==0 && settings.w==0)){return vec4f(0);}
-  let shadowDelta=delta*settings.x/length(vec3f(delta,settings.x));
+  let shadowDelta=delta*(distanceLimit/max(length(vec3f(delta,distanceLimit)),0.000001f));
+  // Fade the cast shadow into contact as the source descends to the face.
+  let castVisibility=smoothstep(height,2*height,settings.x);
   var blocked=0.0;
   for(var i=0;i<4;i++){
-    let h=height*(1.0f/12.0f+(f32(i)+0.5f)/4.0f);let ratio=h/(settings.x-h);let scale=1+ratio;
+    let h=height*(1.0f/12.0f+(f32(i)+0.5f)/4.0f);let ratio=h/max(h,settings.x-h);let scale=1+ratio;
     let projected=p-shadowDelta*ratio;
     blocked+=geometryShadowCoverage(projected,scale,settings.y*ratio*0.5,h)/4.0f;
   }
@@ -55,7 +57,7 @@ fn ceramicShadow(p:vec2f,delta:vec2f,height:f32,settings:vec4f)->vec4f {
   let ao=exp(-max(d,0)/max(0.0001,height*${SHADOW.aoFalloff}))*settings.w;
   // Contact darkening attenuates the light remaining at this pixel, not the
   // global shadow-strength setting. Unshadowed edges retain their contact cue.
-  let projectedOpacity=blocked*settings.z;
+  let projectedOpacity=blocked*settings.z*castVisibility;
   return vec4f(0,0,0,(projectedOpacity+ao*(1-projectedOpacity))*ceramicRelief(height));
 }
 `;

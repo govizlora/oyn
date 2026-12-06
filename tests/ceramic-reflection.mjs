@@ -5,7 +5,6 @@ import { chromium } from "playwright";
 import { createCeramicMaterial } from "../packages/materials/dist/ceramic/index.js";
 import {
   insetSurfaceWGSL,
-  insetWallSlope,
 } from "../packages/materials/dist/ceramic/inset.js";
 import { geometryWGSL } from "../packages/materials/dist/ceramic/effects/geometry.js";
 import { ceramicLightingWGSL } from "../packages/materials/dist/ceramic/effects/ceramic-lighting.js";
@@ -17,34 +16,41 @@ const cases = [0, 1, 100].flatMap((reflectionStrength) =>
     mask,
     values: Array.from(
       createCeramicMaterial({
-        colorScheme: "dark",
+        shadowStrength: 0, contactShadowStrength: 0, faceGradient: 0,
         reflectionStrength,
       }).parameters.snapshot(),
     ),
   })),
 );
-// Exercise the actual GPU profile: top/floor tangency, a continuous lip join,
-// and integrated depth, including the shallow-depth radius limit.
-const angle = (50 * Math.PI) / 180;
-const profiles = [0.01, 0.1, 0.5, 1, 2, 6, 16].map((depth) => {
-  const radius = Math.min(1.25, (depth * 0.5) / (1 - Math.cos(angle)));
-  const lip = radius * Math.sin(angle);
-  const wall = (depth - radius * (1 - Math.cos(angle))) / insetWallSlope;
-  const width = lip + wall;
-  const distances = [
-    -1,
-    0,
-    lip - 1e-6,
-    lip,
-    lip + 1e-6,
-    width,
-    width + 1,
-    ...Array.from({ length: 256 }, (_, i) => ((i + 0.5) * width) / 256),
-  ];
-  return { depth, radius, lip, wall, width, distances };
-});
-const profileCases = profiles.flatMap((p) =>
-  p.distances.map((distance) => ({ distance, depth: p.depth })),
+// Check the peak, the early falloff and the level floor at multiple depths.
+const profileCases = [0.01, 1, 4, 8, 15, 64].flatMap(depth =>
+  [0, 0.05, 4, 8, 11.9].flatMap(value => {
+    const width = Math.fround(value);
+    const samples = [[-1, 0, 0], [width + 1, depth, 0], [width, width ? depth : 0, 0]];
+    if (width > 0) {
+      const k = 25.5;
+      for (const t of [0, 0.02, 0.2, 0.5, 0.9]) {
+        const v = 1 - t, den = 1 + k * t;
+        samples.push([width * t, depth * (1 - v ** 3 / den),
+          depth / width * (3 * v ** 2 / den + k * v ** 3 / den ** 2)]);
+      }
+    }
+    return samples.flatMap(([distance, drop, slope]) =>
+      [[true, drop], [false, slope]].map(([height, expected]) =>
+        ({depth, width, distance, height, expected})));
+  })
+);
+// Compare wall depth and shadow-slice boundaries along straight sides and
+// around a corner, including the square corner left after the radius runs out.
+const contourCases = [0, 3.85, 11.9, 16, 19].flatMap(inset =>
+  [0, Math.PI / 4, Math.PI / 2].map(angle => {
+    const radius = Math.max(0, 16 - inset);
+    return {
+      inset,
+      x: 70 - inset - radius + radius * Math.cos(angle),
+      y: 36 - inset - radius + radius * Math.sin(angle),
+    };
+  })
 );
 const server = await createServer({ server: { host: "127.0.0.1", port: 0 } });
 await server.listen();
@@ -53,7 +59,7 @@ try {
   const page = await browser.newPage();
   await page.goto(server.resolvedUrls.local[0] + "tests/fixtures/surface.html");
   const actual = await page.evaluate(
-    async ({ functions, cases, profileCases }) => {
+    async ({ functions, cases, profileCases, contourCases }) => {
       const device = await (
         await navigator.gpu.requestAdapter()
       ).requestDevice();
@@ -71,9 +77,16 @@ try {
         profileCases
           .map(
             (c, i) =>
-              `result[${cases.length + i}]=insetProfileAngle(${c.distance},${c.depth});`,
+              `{ let profile=insetProfile(${c.distance},${c.width},${c.depth}); result[${cases.length + i}]=${c.height ? "profile.x" : "profile.y/profile.z"}; }`,
           )
-          .join("\n");
+          .join("\n") +
+        contourCases.map(({ inset, x, y }, i) => `{
+          let p=vec2f(${x},${y});
+          let wall=roundedRect(p,vec2f(70,36),16)+${inset};
+          let slice=insetRoundedRect(p,vec2f(70,36),16,${inset});
+          result[${cases.length + profileCases.length + i}]=max(abs(wall),abs(slice));
+        }`).join("\n");
+      const lightingStart = cases.length + profileCases.length + contourCases.length;
       const module = device.createShaderModule({
         code: `struct TestFrame { hdr:f32 }
       var<private> frame:TestFrame;
@@ -87,16 +100,16 @@ try {
         optics.gradient.z=40.0f;
         let center=ceramicEmitter(optics,vec3f(0,0,1),vec2f(0));
         let peak=ceramicHighlight(center,1.0f);
-        result[${cases.length + profileCases.length}]=peak.r;
-        result[${cases.length + profileCases.length + 1}]=peak.a;
-        result[${cases.length + profileCases.length + 2}]=ceramicHighlight(center,0.0f).r;
+        result[${lightingStart}]=peak.r;
+        result[${lightingStart + 1}]=peak.a;
+        result[${lightingStart + 2}]=ceramicHighlight(center,0.0f).r;
       }`,
       });
       const pipeline = device.createComputePipeline({
         layout: "auto",
         compute: { module, entryPoint: "main" },
       });
-      const size = (cases.length + profileCases.length + 3) * 4;
+      const size = (lightingStart + 3) * 4;
       const output = device.createBuffer({
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
@@ -132,6 +145,7 @@ try {
         insetSurfaceWGSL.split("fn insetCeramic")[0],
       cases,
       profileCases,
+      contourCases,
     },
   );
   assert.deepEqual(actual.slice(-3), [2, 1, 1], "Emitter brightness reaches HDR while coverage and SDR stop at white");
@@ -143,30 +157,14 @@ try {
     );
     assert.ok(actual[i] <= c.mask + 1e-6);
   });
-  let offset = cases.length;
-  for (const p of profiles) {
-    const values = actual.slice(offset, offset + p.distances.length);
-    offset += p.distances.length;
-    assert.equal(values[0], 0, "flat receiver outside the lip");
-    assert.equal(values[1], 0, "top-plane tangency");
-    assert.ok(
-      Math.abs(values[2] - values[4]) < 0.001,
-      "continuous lip/wall normal",
-    );
-    assert.ok(
-      Math.abs(values[3] - angle) < 1e-6,
-      "circular lip meets wall at 50 degrees",
-    );
-    assert.equal(values[5], 0, "floor tangency");
-    assert.equal(values[6], 0, "flat floor");
-    const integrated =
-      (values.slice(7).reduce((sum, a) => sum + Math.tan(a), 0) * p.width) /
-      256;
-    assert.ok(
-      Math.abs(integrated - p.depth) < p.depth * 0.002,
-      "profile preserves requested depth",
-    );
-  }
+  profileCases.forEach(({expected, depth, distance}, i) => {
+    assert.ok(Math.abs(actual[cases.length + i] - expected) < 0.001 + Math.abs(expected) * 0.00005,
+      `Inset profile at depth ${depth}, distance ${distance}: ${actual[cases.length + i]} vs ${expected}`);
+  });
+  contourCases.forEach(({ inset, x, y }, i) => {
+    assert.ok(actual[cases.length + profileCases.length + i] < 0.00001,
+      `Wall and shadow must meet the ${inset}px inset at (${x}, ${y})`);
+  });
   // Sample the real surface pass with the light on the face and just beyond
   // the right edge. A wider emitter must broaden both images of that light.
   const captures = await page.evaluate(async () => {
@@ -182,7 +180,7 @@ try {
           document.body.append(host);
           const rect = host.getBoundingClientRect();
           const material = createCeramicMaterial({
-            elevation, rim, pointerGlow, pointerGlowStrength: 0.84, pointerGlowRadius: 120, colorScheme: "dark", darkFrost: 0,
+            elevation, rim, pointerGlow, pointerGlowStrength: 0.84, pointerGlowRadius: 120, shadowStrength: 0, contactShadowStrength: 0, faceGradient: 0, darkFrost: 0,
             light: { source: "fixed", position: { x: rect.left + x, y: rect.top + y } },
           });
           engine.entries.set(host, { element: host, material });
@@ -228,8 +226,45 @@ try {
     assert.ok(rows[i][48] > 180 && rows[i][70] > 20, "Bright core and broad halo at every elevation");
   }
   assert.ok(Math.max(...rows[1].slice(85)) > Math.max(...rows[0].slice(85)) + 40, "Glint leaves the rim when the light moves inward");
+  // Inspect floor pixels under a mirrored off-axis lamp at two depths.
+  const floors = await page.evaluate(async () => {
+    const {createEngine} = await import("/packages/core/src/engine.ts");
+    const {createCeramicMaterial} = await import("/packages/materials/dist/ceramic/index.js");
+    const engine = createEngine();
+    const hosts = [];
+    for (const elevation of [-4, -24]) {
+      for (const x of [-20, 116]) {
+        const host = document.createElement("div");
+        host.style.cssText = "width:96px;height:48px;border-radius:10px";
+        document.body.append(host);
+        const r = host.getBoundingClientRect();
+        const material = createCeramicMaterial({elevation, color: "#ddd", faceGradient: 0,
+          lightZ: 24, shadowLightHeight: 480, shadowLightSize: 240,
+          light: {source: "fixed", position: {x: r.left+x, y: r.top+24}}});
+        engine.entries.set(host, {element: host, material});
+        hosts.push(host);
+      }
+    }
+    engine.start();
+    try {
+      for (let i=0; i<180 && !hosts.every(h=>h.hasAttribute("data-oyn-active")); i++)
+        await new Promise(requestAnimationFrame);
+      return hosts.map(h => {
+        const c=h.querySelector("canvas");
+        return {png:c.toDataURL(), pad:-parseFloat(c.style.left)};
+      });
+    } finally {engine.stop(); hosts.forEach(h=>h.remove());}
+  });
+  const floorLevels = floors.map(({png,pad}) => {
+    const image=PNG.sync.read(Buffer.from(png.split(",")[1], "base64"));
+    return [14,81].map(x=>image.data[4*((pad+24)*image.width+pad+x)]);
+  });
+  const [shallow, , deepLeft, deepRight] = floorLevels;
+  assert.ok(deepLeft[0]+10 < shallow[0], "deeper walls cast farther onto the floor");
+  assert.ok(deepLeft[0]+10 < deepLeft[1] && deepRight[1]+10 < deepRight[0],
+    "the wall facing the lamp casts the floor shadow on either side");
   console.log(
-    "PASS: GPU recessed lip tangency, continuous joins and integrated depth at 7 depths.",
+    "PASS: GPU recessed sharp opening, fixed-width wall and flat floor at six depths.",
   );
   console.log(
     "PASS: 15 GPU reflection-coverage cases; subpixel coverage cannot saturate into a full highlight.",

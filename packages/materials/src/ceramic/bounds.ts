@@ -1,11 +1,8 @@
 import { SHADOW } from "./optics.js";
 import defaults from "./defaults.json" with { type: "json" };
-export function validateElevation(
-  value: number,
-  lightHeight = defaults.shadowLightHeight,
-) {
-  if (!Number.isFinite(value) || value < 0 || Math.fround(value) >= lightHeight)
-    throw Error(`Ceramic elevation must be finite and in [0, ${lightHeight}).`);
+export function validateElevation(value: number) {
+  if (!Number.isFinite(Math.fround(value)) || value < 0)
+    throw Error("Ceramic maximum elevation must be finite and nonnegative.");
 }
 /** Bound each shadow contribution to 0.0005 alpha, plus two CSS px for AA. */
 export function shadowBounds(
@@ -18,11 +15,13 @@ export function shadowBounds(
     defaults.shadowStrength,
     defaults.contactShadowStrength,
   ],
+  distanceLimit = defaults.shadowDistanceLimit,
 ) {
   const [lightHeight, lightSize, strength, contact] = Array.from(shadow);
-  validateElevation(elevation, lightHeight);
+  validateElevation(elevation);
   if (!elevation) return { x: 2, y: 2 };
-  const ratio = elevation / (lightHeight - elevation);
+  // A reservation covers every animated height up to elevation.
+  const ratio = lightHeight > 0 ? elevation / Math.max(elevation, lightHeight - elevation) : 0;
   const epsilon = 0.0005;
   const tail =
     Math.max(lightSize * ratio * 0.5, SHADOW.minSigma) *
@@ -36,7 +35,7 @@ export function shadowBounds(
   const extent = (size: number) =>
     Math.ceil(
       Math.max(
-        strength > epsilon ? (lightHeight + size / 2) * ratio + tail : 0,
+        strength > epsilon ? (distanceLimit + size / 2) * ratio + tail : 0,
         ao,
       ) + 2,
     );
@@ -49,10 +48,10 @@ export function receiverBounds(
   h: number,
   height: number,
   shadow: ArrayLike<number>,
-  shadows: boolean,
   frostReachPerHeight: number,
+  distanceLimit: number,
 ) {
-  const pad = shadows ? shadowBounds(w, h, height, shadow) : { x: 0, y: 0 };
+  const pad = shadowBounds(w, h, height, shadow, distanceLimit);
   const reach = Math.ceil(height * frostReachPerHeight);
   return { x: Math.max(pad.x, reach), y: Math.max(pad.y, reach) };
 }

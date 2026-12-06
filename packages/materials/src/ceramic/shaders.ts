@@ -36,10 +36,10 @@ ${groundFrostWGSL}
  var face=lightCeramic(material,g,frame.viewportLight.zw,ceramicRelief(material.shape.y));
  if(any(joins!=vec2f(0))){face=shadeCeramicGroove(face,g,in,InsetSection());}
  let b=in.card.zw*0.5;
- let shadow=ceramicShadow(in.local-b,(in.card.xy+b-frame.viewportLight.zw)*material.optics.w,material.shape.y,material.shadow);
+ let shadow=ceramicShadow(in.local-b,in.card.xy+b-frame.viewportLight.zw,material.shape.y,material.shadow,material.optics.x);
  // Only the receiver outside the silhouette can see this surface's shadow,
  // even when the surface has no pigment of its own.
- let frost=groundFrost(in.local-b,geometryShadowDistance(in.local-b),material.shape.y,material.optics.x*material.reflection.w,material.optics.z);
+ let frost=groundFrost(in.local-b,geometryShadowDistance(in.local-b),material.shape.y,material.reflection.w,material.optics.z);
  return face+over(vec4f(frost),shadow)*(1-max(g.coverage,face.a));
 }
 `;

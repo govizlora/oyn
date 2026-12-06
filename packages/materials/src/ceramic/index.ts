@@ -3,6 +3,3 @@ export { createCeramicMaterial, type CeramicMaterial } from "./material.js";
 export { ceramic, type CeramicProps } from "./material.js";
 export type { CeramicOptions } from "./finish.js";
 export type { CeramicLight } from "./interaction.js";
-
-export type { ColorScheme } from "./environment.js";
-export type { CeramicFinish } from "./finish.js";

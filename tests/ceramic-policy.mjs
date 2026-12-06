@@ -4,51 +4,23 @@ import { chromium } from "playwright";
 import { createCeramicMaterial } from "../packages/materials/dist/ceramic/index.js";
 import { ceramicFinish } from "../packages/materials/dist/ceramic/finish.js";
 
-for (const colorScheme of ["light", "dark"]) {
-  const material = createCeramicMaterial({ colorScheme });
-  for (const color of [undefined, "#fff", "#000", "transparent", "#f00", undefined]) {
-    material.update({ colorScheme, color });
-    const pigment = material.parameters.snapshot().slice(4, 8);
-    const expected = { "#fff": [1, 1, 1, 1], "#000": [0, 0, 0, 1], "#f00": [1, 0, 0, 1] };
-    assert.deepEqual(Array.from(pigment), expected[color] ?? [0, 0, 0, 0]);
-    assert.equal(material.parameters.get(8), Number(color === "#000" || (!expected[color] && colorScheme === "dark")));
-    for (const finish of ["matte", "glossy"]) {
-      const resolved = ceramicFinish({ colorScheme, color, finish, pointerGlow: true, pointerGlowStrength: 2 });
-      assert.equal(resolved.finish, finish);
-      assert.equal(resolved.values[23], finish === "glossy" ? 2 : 0);
-    }
-  }
+for (const color of ["#fff", "#000", "#f00", undefined]) {
+  const light = ceramicFinish({ color, shadowStrength: 1, pointerGlow: true }, "light");
+  const dark = ceramicFinish({ color, shadowStrength: 1, pointerGlow: true }, "dark");
+  assert.deepEqual(light.values, dark.values);
+  assert.equal(dark.values[14], 1);
+  assert.ok(dark.values[23] > 0);
 }
-assert.throws(() => ceramicFinish({ finish: "invalid" }), /finish/);
 assert.throws(() => ceramicFinish({ color: "inverse" }), /Unsupported/);
-const pair = "light-dark(rgb(0, 0, 0), #fff)";
-for (const [colorScheme, channel] of [["light", 0], ["dark", 1]]) {
-  assert.equal(ceramicFinish({ color: pair, colorScheme }).finish, channel ? "matte" : "glossy");
-  assert.deepEqual(ceramicFinish({ color: pair, colorScheme }).values.slice(4, 8),
-    [channel, channel, channel, 1]);
-}
-assert.throws(() => ceramicFinish({ color: "light-dark(#000, invalid)", colorScheme: "light" }), /Unsupported/);
-assert.equal(
-  ceramicFinish({
-    colorScheme: "dark",
-    shadowStrength: 1,
-    contactShadowStrength: 1,
-  }).values[14],
-  0,
-);
+assert.throws(() => ceramicFinish({ color: "light-dark(#000, invalid)" }), /Unsupported/);
 assert.throws(
   () => createCeramicMaterial({ color: { light: "#fff", dark: "#000" } }),
   /single string/,
 );
-assert.throws(
-  () => createCeramicMaterial({ colorScheme: "invalid" }),
-  /colorScheme/,
-);
 for (const [key, value] of [
   ["pointerGlow", "false"],
   ["pointerGlowStrength", -0.01],
-  ["pointerGlowRadius", 0],
-  ["shadowDirectionScale", -1],
+  ["pointerGlowRadius", -1],
   ["surfaceContactShade", 1.1],
 ]) {
   assert.throws(() => createCeramicMaterial({ [key]: value }), new RegExp(key));
@@ -116,12 +88,13 @@ try {
     const shared = createCeramicMaterial({
       light: { source: "fixed" },
       maxElevation: 32,
+      color: "light-dark(#fff, #000)",
     });
     const a = bind(shared, hosts[0]),
       b = bind(shared, hosts[1]);
     const state = (binding) => ({
       color: Array.from(binding.material.parameters.snapshot().slice(4, 8)),
-      glossy: binding.material.parameters.get(8),
+      shadow: binding.material.parameters.get(14),
       passes: [...binding.material.passes],
       elevation: binding.material.parameters.get(1),
     });
@@ -137,7 +110,7 @@ try {
     const isolated = state(b);
     const sameParameters = stable === a.material.parameters;
     const explicit = bind(
-      createCeramicMaterial({ colorScheme: "light", color: "#171717" }),
+      createCeramicMaterial({ color: "#171717" }),
       hosts[1],
     );
     const override = state(explicit);
@@ -169,11 +142,11 @@ try {
     result.initial.map((s) => s.passes),
     [["surface"], ["surface"]],
   );
-  for (const state of [...result.initial, result.manual, result.isolated, result.both])
-    assert.deepEqual(state.color, [0, 0, 0, 0]);
-  assert.deepEqual(result.initial.map((s) => s.glossy), [0, 1]);
-  assert.equal(result.manual.glossy, 1);
-  assert.equal(result.both.glossy, 0);
+  assert.deepEqual(result.initial.map(s => s.color[0]), [1, 0]);
+  assert.deepEqual(result.manual.color, [0, 0, 0, 1]);
+  assert.deepEqual(result.both.color, [1, 1, 1, 1]);
+  assert.ok(result.initial[0].shadow > 0);
+  assert.equal(result.initial[0].shadow, result.initial[1].shadow);
   assert.deepEqual(result.elevations, [24, 24]);
   assert.ok(result.notified && result.sameParameters && result.cleanup);
   assert.deepEqual(result.manual.passes, ["surface"]);

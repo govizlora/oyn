@@ -48,7 +48,7 @@ try{
  await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new PointerEvent('pointermove',{clientX:650,clientY:100}));document.dispatchEvent(new PointerEvent('pointerout',{relatedTarget:null}));});await settle();assert.deepEqual((await state()).last,returned,'Leave return is independent of focus');
  await page.evaluate(()=>api.setProps({elevation:8,maxElevation:40,light:{source:'fixed',position:{x:90,y:80}}}));await settle();assert.equal((await state()).stats.pointerListeners,1,'Fixed main light retains the independent receiver pointer subscription');
  const fixed=await state();await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointermove',{clientX:500,clientY:400})));await settle();assert.equal((await state()).stats.submits,fixed.stats.submits);
- await page.evaluate(()=>api.setMode('dark'));await settle();assert.equal((await state()).creates,initial.creates,'Theme updates existing material');
+ await page.evaluate(()=>document.documentElement.style.colorScheme='dark');await settle();assert.equal((await state()).creates,initial.creates,'Theme updates existing material');
  await page.evaluate(()=>api.setAlternate(true));await settle();assert.ok((await state()).creates>initial.creates);
  const beforeTag=(await state()).creates;await page.evaluate(()=>api.setTag(true));await settle();assert.ok((await state()).creates>beforeTag,'New DOM target owns a new instance');
  await page.evaluate(()=>{window.boundNode=document.getElementById('sample');api.setAttached(false);});await settle();
@@ -100,7 +100,7 @@ try{
  const emptyProgram = await page.evaluate(async () => {
   const {createEngine} = await import('/packages/core/src/engine.ts');
   const {createCeramicMaterial} = await import('/packages/materials/src/ceramic/index.ts');
-  const source = createCeramicMaterial({elevation:0,maxElevation:8,colorScheme:'light',light:{source:'fixed'}});
+  const source = createCeramicMaterial({elevation:0,maxElevation:8,light:{source:'fixed'}});
   const element = document.createElement('div');
   element.style.cssText = 'width:100px;height:60px';
   document.body.append(element);

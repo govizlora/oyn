@@ -26,23 +26,22 @@ export function elementColorScheme(
 
 /**
  * Attach one target-local material without leaking theme policy into Surface.
- * Both automatic and explicit configurations use this same binding path.
+ * Only light-dark() pigments need to follow changes to the host theme.
  */
 export function environmentBinding<T extends MaterialInstance>(
-  explicit: ColorScheme | undefined,
+  usesThemePigment: boolean,
   create: (scheme: ColorScheme) => T,
   connect?: (update: (write?: (material: T) => void) => void) => () => void,
 ): NonNullable<MaterialInstance["bind"]> {
   return (context: SurfaceBindingContext) => {
     const media =
-      explicit === undefined
+      usesThemePigment
         ? context.element.ownerDocument.defaultView!.matchMedia(
             "(prefers-color-scheme: dark)",
           )
         : undefined;
     const read = () =>
-      explicit ??
-      elementColorScheme(context.element, media?.matches ? "dark" : "light");
+      media ? elementColorScheme(context.element, media.matches ? "dark" : "light") : "light";
     let scheme = read();
     let source = create(scheme);
     const parameters = source.parameters;

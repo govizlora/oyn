@@ -7,36 +7,33 @@ const elevations = [
   -0.5, -1, -2, -3.2, -4, -6,
 ];
 const cases: (CeramicOptions & { name: string; background: string })[] = [
-  { name: "light", color: "#f0f0f0", colorScheme: "light", background: "#e8e8e8" },
+  { name: "light", color: "#f0f0f0", background: "#e8e8e8" },
   {
     name: "clear",
-    colorScheme: "light",
     background: "#b98477",
   },
   {
     name: "frost",
+    faceGradient: 0,
+    shadowStrength: 0,
+    contactShadowStrength: 0,
     darkFrost: 0.1, // Resolve the spatial profile above 8-bit readback noise.
-    colorScheme: "dark",
     reflectionStrength: 0,
     background: "#101010",
   },
-  { name: "dark", color: "#0c0c0c", colorScheme: "dark", background: "#181818" },
+  { name: "dark", color: "#0c0c0c", background: "#181818" },
   {
     name: "contrast",
-    finish: "glossy",
-    colorScheme: "light",
     color: "#171717",
     background: "#e8e8e8",
   },
   {
     name: "color",
-    colorScheme: "light",
     color: "#b56338",
     background: "#8794a4",
   },
   {
     name: "ao",
-    colorScheme: "light",
     shadowStrength: 0,
     contactShadowStrength: 1,
     background: "#fff",
@@ -50,7 +47,7 @@ const samples = cases
     row.style.setProperty("--background", background);
     row.style.setProperty(
       "--ink",
-      options.colorScheme === "dark" ? "#eee" : "#222",
+      name === "dark" || name === "frost" ? "#eee" : "#222",
     );
     document.body.append(row);
     return elevations.map((elevation) => {
@@ -67,7 +64,6 @@ const samples = cases
       const source = createCeramicMaterial({
         ...options,
         // These reference captures isolate relief, pigment and receiver lighting.
-        shadowDirectionScale: 1,
         elevation,
         maxElevation: 8,
         light: {
@@ -85,7 +81,7 @@ const samples = cases
               shader: source.shader + `
 @fragment fn aoProbe(in:VertexOut)->@location(0) vec4f {
   let b=in.card.zw*0.5;
-  return ceramicShadow(in.local-b,in.card.xy+b-frame.viewportLight.zw,material.shape.y,material.shadow);
+  return ceramicShadow(in.local-b,in.card.xy+b-frame.viewportLight.zw,material.shape.y,material.shadow,material.optics.x);
 }`,
               passes: ["aoProbe"],
             }

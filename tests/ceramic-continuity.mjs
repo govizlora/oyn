@@ -106,8 +106,7 @@ try {
           const deep = center(find(-6));
           assert.ok(shallow[3] > 0 && deep[3] > shallow[3],
             "recess depth increases the overlay alpha without pigment");
-          const channel = name === "clear" ? 0 : 255;
-          assert.deepEqual(deep.slice(0, 3), [channel, channel, channel]);
+          assert.deepEqual(deep.slice(0, 3), [0, 0, 0]);
           if (name === "clear") {
             for (const elevation of [8, -6]) {
               const image = find(elevation);

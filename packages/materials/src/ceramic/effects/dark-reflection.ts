@@ -13,17 +13,17 @@ fn ceramicEmitter(m:CeramicOptics,n:vec3f,toLight:vec2f)->f32 {
   if(ray.z<=0 || m.floating.w==0){return 0;}
   let offset=toLight-ray.xy*(m.reflection.x/max(ray.z,0.0001f));
   let distance=length(offset);
-  let halfWidth=max(0.01f,0.5f*m.shape.z/sqrt(m.reflection.z));
-  let q=distance/halfWidth;
+  let rootSharpness=sqrt(m.reflection.z);
+  let q=distance*rootSharpness/max(max(0.01f*rootSharpness,0.5f*m.shape.z),0.000001f);
   let core=exp2(-q*q);
-  let t=distance/m.gradient.z;
-  let halo=(1-smoothstep(0.5f,1.0f,t))/(1+12*t*t);
+  let t=distance/max(m.gradient.z,0.0001f);
+  let halo=select(0.0f,1.0f,m.gradient.z>0)*(1-smoothstep(0.5f,1.0f,t))/(1+12*t*t);
   return m.floating.w*(0.56*core+0.44*halo);
 }
 fn ceramicReflection(material:CeramicOptics,grad:vec2f,edge:f32,exposure:f32,halfVec:vec3f,toLight:vec2f,normalFresnel:vec3f,normalSpec:vec3f,hdr:f32)->vec4f {
   let viewDir=vec3f(0,0,1);
   let edgeCurve=pow(edge,1.15);let specCurve=pow(edge,2.25);
-  let nh=max(dot(normalSpec,halfVec),0);let spec=pow(nh,mix(82.0,210.0,edgeCurve)*material.reflection.z);
+  let nh=max(dot(normalSpec,halfVec),0);let spec=select(1.0f,pow(nh,mix(82.0,210.0,edgeCurve)*material.reflection.z),material.reflection.z>0);
   let fresnel=pow(1-max(dot(normalFresnel,viewDir),0),2.1);
   let lightLen=max(length(toLight),0.0001);let toLightDir=toLight/lightLen;
   let facing=pow(max(dot(grad,toLightDir),0),0.75);

@@ -2,13 +2,15 @@
 
 ### Shape and interaction
 
-Measure elevation from the surrounding surface in CSS pixels. Positive values raise the face, zero sits flush and negative values form a recess. Use bevels and rounded lips to show edges. Scale corner radius with the control and subtract the inset for nested corners.
+Measure elevation from the surrounding surface in CSS pixels. Positive values raise the face, zero sits flush and negative values form a recess. Scale corner radius with the control and subtract the inset for nested corners.
+
+On a recessed surface, `insetWallWidth` sets the horizontal distance in CSS pixels from the opening to the flat floor. Deeper presses steepen the wall within that width. The wall is steepest at the opening and follows a rational curve into the flat floor. Lighting and shadow use this same profile.
 
 | Control | At rest | Hover or keyboard focus | Held down |
 | --- | --- | --- | --- |
-| Primary and Secondary Button | Raised | Lifts | Drops to +2px by default |
+| Primary and Secondary Button | Raised | Lifts | Moves down 22 px from its current position |
 | Ghost Button and unselected Side Nav item | Flush | Shallow recess | Deeper recess |
-| Selected Side Nav item | Raised Secondary or Primary face | Lifts | Recesses |
+| Selected Side Nav item | Raised Secondary or Primary face | Lifts | Moves down by the Ghost press distance |
 
 Show interaction through relief and light. Avoid painted borders, outlines and text underlines. A quick press should reach its pressed height before release.
 
@@ -16,11 +18,11 @@ Show interaction through relief and light. Avoid painted borders, outlines and t
 
 Set `color` for an opaque face. Primary uses `light-dark(#000, #e3e3e3)` and `surfaceContactShade: 0.4` to darken its pigment near the ground. Keep the active host background transparent. Provide a CSS fallback when WebGPU is unavailable.
 
-Choose matte for light pigments to show the shape with a broad gradient. Choose glossy for dark pigments to catch the light on the polished bevel and face. Ceramic picks the finish from the resolved pigment by default, including each color in a `light-dark()` pair. Transparent faces follow the surrounding color scheme. Set `finish: "matte"` or `finish: "glossy"` to override the choice. Secondary uses `light-dark(#f5f5f5, #0a0a0a)` to match the docs background.
+The pigment, edge reflections and shadows use the same lighting on every background. A `light-dark()` pair changes only the pigment.
 
-- **Matte finish.** Adjust `lightSurfaceTop` and `lightSurfaceShade` for the directional gradient and `lightEdgeShade` for the backlit bevel.
-- **Glossy finish.** Enable `pointerGlow` for a face reflection from the same light as the polished rim. Its core diameter at half brightness is the rim width divided by the square root of `sharpness`. Set `pointerGlowRadius` for halo reach and `pointerGlowStrength` for brightness. Values above 1 can exceed diffuse white on HDR displays.
-- **Shadow.** In light environments, `shadowDirectionScale` controls how far the cast shadow moves. Contact shadows stay close to the face.
+- **Face gradient.** Set `faceGradient` to zero to turn off directional shading. Negative values swap the bright and shaded sides.
+- **Reflections.** Enable `pointerGlow` for a face reflection from the same light as the polished rim. At zero sharpness the core has uniform brightness. For positive sharpness its core diameter at half brightness is the rim width divided by the square root of `sharpness`. Set `pointerGlowRadius` for halo reach and `pointerGlowStrength` for brightness. Values above 1 can exceed diffuse white on HDR displays.
+- **Shadow.** `shadowDistanceLimit` sets the lateral light offset that the shadow projection approaches as the pointer moves away (default 480 CSS pixels). Lowering the shadow light to the raised face fades out the cast shadow. Contact shadows stay close to the face. A zero distance limit keeps the cast shadow centered.
 - **Loading.** On a recessed face, enable `wallLight` and drive `setWallLightPosition` from −1 (left) to 1 (right). Hold it at 0 for reduced motion.
 
 ### Joined edges

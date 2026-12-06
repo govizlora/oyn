@@ -56,12 +56,11 @@ fn shadeCeramicGroove(face:vec4f,g:CeramicGeometry,in:VertexOut,section:InsetSec
       cut.reflectionNormal=grooveNormal(mix(up,g.reflectionNormal,exposure),slope);
       cut.outlineNormal=cut.normal.xy/max(length(cut.normal.xy),0.0001f);
       cut.edge=mix(g.edge*exposure,1,u);
-      cut.band=mix(g.band,g.coverage,u);
       cut.rimCoverage=g.coverage;
       lit=lightCeramic(glaze,cut,frame.viewportLight.zw,1.0f);
     }
     // Only the opposing groove wall blocks light across the cut.
-    let lamp=normalize(vec3f(frame.viewportLight.zw-g.position,glaze.reflection.x));
+    let lamp=ceramicLightDirection(frame.viewportLight.zw-g.position,glaze.reflection.x);
     let ambient=(depth/radius)*(0.16f+0.14f*max(0.0f,-dot(across,lamp.xy)));
     let wall=vec4f(lit.rgb*(1-ambient),lit.a+(g.coverage-lit.a)*ambient);
     result+=wall*0.25f;

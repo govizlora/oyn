@@ -8,7 +8,6 @@ import {
 import { createRoot } from "react-dom/client";
 import { type Material, type SurfaceBinding } from "@oyn/core";
 import { OynProvider, useMaterial } from "@oyn/react";
-import type { ColorScheme } from "@oyn/materials";
 import { ceramic, type CeramicProps } from "@oyn/materials";
 
 const records = {
@@ -73,7 +72,6 @@ const inert: Material<{}> = {
   create() {
     const source = ceramic.create({
       light: { source: "fixed" },
-      colorScheme: "light",
     });
     return { ...source, bind: undefined, update() {} };
   },
@@ -84,7 +82,6 @@ function App() {
   const [suspended, setSuspended] = useState(false);
   const [attached, setAttached] = useState(true);
   const [props, setProps] = useState<CeramicProps>({ elevation: 16 });
-  const [colorScheme, setMode] = useState<ColorScheme>("light");
   const [mounted, setMounted] = useState(true),
     [alternate, setAlternate] = useState(false),
     [tag, setTag] = useState(false);
@@ -106,7 +103,6 @@ function App() {
         setHdr,
         setAttached,
         setProps,
-        setMode,
         setMounted,
         setAlternate,
         setTag,
@@ -123,7 +119,7 @@ function App() {
           <Sample
             suspended={suspended}
             material={quiet ? inert : alternate ? other : probe}
-            props={{ ...props, colorScheme }}
+            props={props}
             attached={attached}
             tag={tag}
           />
