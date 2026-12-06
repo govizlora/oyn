@@ -552,10 +552,10 @@ try {
   const tuning = lab.getByRole("complementary", { name: "Surface tuning" });
   assert.deepEqual(await tuning.locator("summary").allTextContents(), ["Button behavior", "Ceramic material"]);
   await tuning.getByText("Button behavior", { exact: true }).click();
-  const pressInput = lab.getByRole("spinbutton", { name: "Press (px)", exact: true });
+  const pressInput = lab.getByRole("spinbutton", { name: "Press travel (px)", exact: true });
   await pressInput.fill("6.375");
   await pressInput.press("Enter");
-  assert.equal(await lab.getByRole("slider", { name: "Press (px)", exact: true }).inputValue(), "6.375");
+  assert.equal(await lab.getByRole("slider", { name: "Press travel (px)", exact: true }).inputValue(), "6.375");
   const labButton = lab.getByRole("button", { name: "Press", exact: true }).first();
   await labButton.locator("canvas").waitFor();
   await labButton.hover();
@@ -582,8 +582,8 @@ try {
       GPUQueue.prototype.writeBuffer = write;
     }
   });
-  const hoverHeight = Number(await lab.getByRole("spinbutton", { name: "Height (px)", exact: true }).inputValue())
-    + Number(await lab.getByRole("spinbutton", { name: "Hover and focus lift", exact: true }).inputValue());
+  const hoverHeight = Number(await lab.getByRole("spinbutton", { name: "Resting elevation (px)", exact: true }).inputValue())
+    + Number(await lab.getByRole("spinbutton", { name: "Hover and focus offset (px)", exact: true }).inputValue());
   assert.deepEqual(tapHeights, [hoverHeight - 6.375, hoverHeight], "A same-frame tap subtracts the exact press distance once and restores hover");
 
   await lab.close();

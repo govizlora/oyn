@@ -15,7 +15,7 @@ export type CeramicOptions = {
   insetWallWidth?: number;
   /**
    * Projected-shadow light height above the ground. At or below the face only contact shadow remains.
-   * @defaultValue 480
+   * @defaultValue 128
    */
   shadowLightHeight?: number;
   /**
