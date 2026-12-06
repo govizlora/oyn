@@ -51,7 +51,8 @@ fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:vec2f,hdr:f32,subs
   let sideRadius=sideDiffuserRadius(m);
   let lowAngular=sideRadius*sideRadius/(dot(lowLamp,lowLamp)+sideRadius*sideRadius);
   let lowVariance=lowAngular+roughVariance;
-  let sideImage=exp(-0.5f*dot(ray-lowDir,ray-lowDir)/lowVariance)
+  // A vertical diffuser projects to zero area when viewed straight down.
+  let sideImage=length(ray.xy)*exp(-0.5f*dot(ray-lowDir,ray-lowDir)/lowVariance)
                *exp(-3.0f*(ray.z-lowDir.z)*(ray.z-lowDir.z));
   let lowExtent=max(sqrt(lowAngular),0.0001f);
   let exposed=smoothstep(-lowExtent,lowExtent,dot(n,lowDir));
