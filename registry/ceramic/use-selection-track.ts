@@ -6,6 +6,7 @@ import {
 } from "@oyn/core";
 import { ceramic, createCeramicMaterial, useMaterial } from "@oyn/react";
 import { bindAnimatedElevation } from "./animated-elevation";
+import { buttonColors } from "./button-colors";
 import "./selection-track.css";
 
 export type TrackAppearance = {
@@ -64,7 +65,7 @@ export function useSelectionTrack<State>({
   const track = useMaterial({ material: ceramic, props: { elevation: -3.2 } });
   const thumb = useMaterial({
     material: ceramic,
-    props: {},
+    props: { color: buttonColors.secondary },
   });
   const well = useMaterial({ material: hoverWell, props: {} });
 

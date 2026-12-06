@@ -46,6 +46,11 @@
           "target": "@ui/oyn/surface-radius.css"
         },
         {
+          "path": "registry/ceramic/button-colors.ts",
+          "type": "registry:ui",
+          "target": "@ui/oyn/button-colors.ts"
+        },
+        {
           "path": "registry/ceramic/button-defaults.json",
           "type": "registry:file",
           "target": "@ui/oyn/button-defaults.json"
@@ -93,6 +98,11 @@
           "path": "registry/ceramic/surface-radius.css",
           "type": "registry:ui",
           "target": "@ui/oyn/surface-radius.css"
+        },
+        {
+          "path": "registry/ceramic/button-colors.ts",
+          "type": "registry:ui",
+          "target": "@ui/oyn/button-colors.ts"
         },
         {
           "path": "registry/ceramic/button-defaults.json",

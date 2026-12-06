@@ -16,12 +16,13 @@ import { Button as Action } from "@ui-sdk/react/button";
 import { useCeramicControl } from "./ceramic-control";
 
 import type { CeramicOptions } from "@oyn/materials";
+import { buttonColors } from "./button-colors";
 import defaults from "./button-defaults.json";
 
 export * from "@ui-sdk/react/button";
 
 type ButtonSettings = typeof defaults & {
-  finish?: Omit<CeramicOptions, "elevation" | "maxElevation">;
+  surface?: Omit<CeramicOptions, "elevation" | "maxElevation">;
 };
 export const ButtonSettingsContext = createContext<ButtonSettings>(defaults);
 
@@ -33,58 +34,45 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 
 export function useButtonSurface(
   variant: ButtonVariant,
-  selected = false,
   ref?: Ref<HTMLElement>,
   {
     loading = false,
-    recessOnPress = false,
+    useGhostPressDistance = false,
     interactionTarget,
   }: {
     loading?: boolean;
-    recessOnPress?: boolean;
+    useGhostPressDistance?: boolean;
     interactionTarget?: (host: HTMLElement) => HTMLElement;
   } = {},
 ) {
-  const { behavior, primaryFinish, finish } = useContext(ButtonSettingsContext);
+  const { behavior, surface } = useContext(ButtonSettingsContext);
   const primary = variant === "primary";
-  const surfaceFinish = useMemo(
+  const surfaceOptions = useMemo(
     () => ({
-      ...(primary && {
-        color: "light-dark(#000, #e3e3e3)",
-        surfaceContactShade: 0.4,
-      }),
-      ...(variant === "secondary" && { color: "light-dark(#f5f5f5, #0a0a0a)" }),
-      ...finish,
-      ...(primary && primaryFinish),
+      color: buttonColors[variant],
+      ...(primary && { surfaceContactShade: 0.4 }),
+      ...surface,
       pointerGlow: true,
       wallLight: loading,
     }),
-    [variant, primary, finish, primaryFinish, loading],
+    [variant, primary, surface, loading],
   );
   const flat = variant === "ghost";
-  const rest = loading
-    ? -5
-    : flat
-      ? selected
-        ? behavior.ghostSelectedHeight
-        : null
-      : selected
-        ? behavior.height * behavior.selectedRatio
-        : behavior.height;
+  const rest = loading ? -5 : flat ? null : behavior.height;
   return useCeramicControl(rest, ref, {
     hoverOffset: flat ? undefined : behavior.hoverLift,
-    pressElevation:
-      flat || recessOnPress
-        ? behavior.ghostPressedHeight
-        : behavior.pressedHeight,
+    pressDistance:
+      flat || useGhostPressDistance
+        ? behavior.ghostPress
+        : behavior.press,
     // A mounted ghost can switch to a raised variant without rebinding.
     maxElevation: Math.max(
-      behavior.pressedHeight,
-      behavior.height + behavior.hoverLift,
+      0,
+      behavior.height + Math.max(0, behavior.hoverLift),
     ),
     interactionTarget,
     duration: behavior.duration,
-    finish: surfaceFinish,
+    surface: surfaceOptions,
   });
 }
 
@@ -97,12 +85,7 @@ export function Button({
   size?: TextSize | "icon" | "icon-xs" | "icon-sm" | "icon-lg";
 }) {
   const group = useContext(GroupContext);
-  const pressed = props["aria-pressed"];
-  const face = useButtonSurface(
-    variant,
-    pressed === true || pressed === "true",
-    props.ref,
-  );
+  const face = useButtonSurface(variant, props.ref);
   // A trigger rendering a Button has already bound its material to this host.
   return (
     <Action

@@ -81,7 +81,6 @@
     font-weight: var(--oyn-copy-weight, 600);
   }
   [data-oyn-button="destructive"][data-oyn-active] {
-    background-color: #af2838;
     color: white;
   }
   [data-oyn-size$="xs"] {

@@ -22,22 +22,21 @@ const actionable =
 type ControlState = {
   rest: number | null;
   hoverOffset?: number;
-  pressElevation?: number;
+  pressDistance: number;
   maxElevation?: number;
 };
 
 const createControl = (
-  finish?: CeramicOptions,
+  surface?: CeramicOptions,
   duration?: number,
   reservation?: number,
   interactionTarget?: (host: HTMLElement) => HTMLElement,
 ): Material<ControlState> => ({
   create(initial) {
-    let { rest, hoverOffset, pressElevation } = initial;
-    // Selected keys may start recessed and become raised without a new canvas.
+    let { rest, hoverOffset, pressDistance } = initial;
     const maxElevation = Math.max(8, rest ?? flat, reservation ?? 0);
     const source = createCeramicMaterial({
-      ...finish,
+      ...surface,
       elevation: rest ?? flat,
       maxElevation,
     });
@@ -58,7 +57,7 @@ const createControl = (
           const doc = element.ownerDocument;
           const view = doc.defaultView!;
           const options = { signal: context.signal };
-          if (finish?.wallLight) {
+          if (surface?.wallLight) {
             const stop = bindMotion(
               wallLightMotion(view),
               source.setWallLightPosition,
@@ -72,6 +71,7 @@ const createControl = (
           let key: string | undefined;
           let pointer: { id: number; inside: boolean } | undefined;
           let wasPressed = false;
+          let pressOrigin = 0;
           let pressFrame = 0;
 
           function releasePointer() {
@@ -92,10 +92,11 @@ const createControl = (
             const pressed = enabled && (key !== undefined || !!pointer?.inside);
             // A trackpad can send both edges of a tap before the next paint.
             if (pressFrame && enabled && !pressed) return;
+            if (pressed && !wasPressed) pressOrigin = motion.get();
             const target = !enabled
               ? idle
               : pressed
-                ? (pressElevation ?? Math.min(-6, idle - 4))
+                ? pressOrigin - pressDistance
                 : hovered || focused
                   ? hoverOffset === undefined
                     ? Math.min(-2.8, idle - 1.6)
@@ -257,10 +258,10 @@ const createControl = (
         if (
           rest === next.rest &&
           hoverOffset === next.hoverOffset &&
-          pressElevation === next.pressElevation
+          pressDistance === next.pressDistance
         )
           return;
-        ({ rest, hoverOffset, pressElevation } = next);
+        ({ rest, hoverOffset, pressDistance } = next);
         if (respond) respond();
         return "draw";
       },
@@ -270,21 +271,21 @@ const createControl = (
 
 export function useCeramicControl(
   rest: number | null,
-  ref?: Ref<HTMLElement>,
-  options?: Pick<
+  ref: Ref<HTMLElement> | undefined,
+  options: Pick<
     ControlState,
-    "hoverOffset" | "pressElevation" | "maxElevation"
+    "hoverOffset" | "pressDistance" | "maxElevation"
   > & {
-    finish?: CeramicOptions;
+    surface?: CeramicOptions;
     duration?: number;
     interactionTarget?: (host: HTMLElement) => HTMLElement;
   },
 ) {
-  const { finish, duration, maxElevation, interactionTarget, ...interaction } =
-    options ?? {};
+  const { surface, duration, maxElevation, interactionTarget, ...interaction } =
+    options;
   const control = useMemo(
-    () => createControl(finish, duration, maxElevation, interactionTarget),
-    [finish, duration, maxElevation, interactionTarget],
+    () => createControl(surface, duration, maxElevation, interactionTarget),
+    [surface, duration, maxElevation, interactionTarget],
   );
   const bind = useMaterial({
     material: control,

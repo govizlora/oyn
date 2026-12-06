@@ -38,7 +38,7 @@ export function SideNavItem({
   if (!nav) throw new Error("SideNavItem requires a SideNav.");
   const current = href === nav.currentHref;
   const pending = href === nav.pendingHref;
-  const face = useButtonSurface("ghost", false, ref, { loading: pending });
+  const face = useButtonSurface("ghost", ref, { loading: pending });
   return (
     <a
       {...props}
@@ -87,9 +87,9 @@ export function SideNav({
     // The material attaches its gesture listeners to the current link.
     [currentHref],
   );
-  const surface = useButtonSurface(selectionVariant, false, undefined, {
+  const surface = useButtonSurface(selectionVariant, undefined, {
     interactionTarget,
-    recessOnPress: true,
+    useGhostPressDistance: true,
     loading: pendingHref !== undefined && pendingHref === currentHref,
   });
   const index = Children.toArray(children).findIndex(
