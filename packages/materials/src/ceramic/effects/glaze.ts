@@ -18,7 +18,11 @@ fn glazeFresnel(c:f32,ct:f32)->f32 {
   return 0.5f*(s*s+p*p);
 }
 
-fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:f32,hdr:f32,substrate:vec4f)->vec4f {
+fn sideDiffuserRadius(m:CeramicOptics)->f32 {
+  return 2.0f*m.gradient.z*m.gradient.y;
+}
+
+fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:vec2f,hdr:f32,substrate:vec4f)->vec4f {
   let viewCos=clamp(n.z,0.0f,1.0f);
   let exitCos=transmittedCosine(viewCos);
   let fresnel=glazeFresnel(viewCos,exitCos);
@@ -38,12 +42,25 @@ fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:f32,hdr:f32,substr
   let weights=vec2f(0.84f,0.16f);
   let image=dot(weights,exp(-separation/variance)*angular/variance);
   let lampVariance=dot(weights,angular);
-  let power=25.0f*m.floating.w*visible;
+  let power=25.0f*m.floating.w*visible.x;
   let direct=power*image*select(0.0f,1.0f,lightCos>0);
-  // A dim, azimuth-independent room is brightest along the reflected horizon.
-  let horizon=exp(-4.0f*ray.z*ray.z);
-  let room=0.8f*horizon*m.colorMode.w;
-  let radiance=fresnel*(direct+room)*m.reflection.y;
+  // The side of the pointer diffuser sits close to the face and emits sideways.
+  // Its apparent size falls with distance. Both emitters use the same reflected ray.
+  let lowLamp=vec3f(toLight,max(m.floating.x,0.0001f));
+  let lowDir=normalize(lowLamp);
+  let sideRadius=sideDiffuserRadius(m);
+  let lowAngular=sideRadius*sideRadius/(dot(lowLamp,lowLamp)+sideRadius*sideRadius);
+  let lowVariance=lowAngular+roughVariance;
+  let sideImage=exp(-0.5f*dot(ray-lowDir,ray-lowDir)/lowVariance)
+               *exp(-3.0f*(ray.z-lowDir.z)*(ray.z-lowDir.z));
+  let lowExtent=max(sqrt(lowAngular),0.0001f);
+  let exposed=smoothstep(-lowExtent,lowExtent,dot(n,lowDir));
+  let grazing=14.0f*m.floating.w*visible.y*sideImage*lowAngular/lowVariance
+             *(1.0f-lowDir.z*lowDir.z)*sqrt(lowAngular)*exposed;
+  // A broad horizon remains visible from every azimuth, including the unlit side.
+  let horizon=exp(-3.6f*ray.z*ray.z);
+  let room=1.65f*horizon*m.colorMode.w;
+  let radiance=fresnel*(direct+grazing+room)*m.reflection.y;
 
   // Single isotropic scattering in a locally planar skin. Integrating
   // exp(-depth*(1/cosIn + 1/cosOut)) accounts for extinction on both legs.

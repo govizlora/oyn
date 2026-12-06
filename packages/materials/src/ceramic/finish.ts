@@ -171,7 +171,7 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
     settings.reflectionStrength,
     settings.sharpness,
     settings.darkFrost,
-    0, 0, 0,
+    2, 0, 0,
     options.pointerGlow ? pointerGlowStrength : 0,
     settings.faceGradient,
     settings.pointerGlowSpread,

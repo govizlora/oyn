@@ -181,7 +181,7 @@ fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:
 
    if(sd < -polishWidth-footprint*.5){
      let up=vec3f(0,0,1);
-     return ceramicGlaze(finish,up,toLight,1,0,vec4f(0)).a;
+     return ceramicGlaze(finish,up,toLight,vec2f(1),0,vec4f(0)).a;
    }
    var strength=0.0;var covered=0.0;
    for(var i=0;i<6;i++){
@@ -191,7 +191,7 @@ fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:
 
      let edge=clamp(1.0+dist/polishWidth,0.0,1.0);
      let normal=ceramicBevelNormal(grad,edge,1.0,1.0);
-     strength+=ceramicGlaze(finish,normal,toLight,1,0,vec4f(0)).a;
+     strength+=ceramicGlaze(finish,normal,toLight,vec2f(1),0,vec4f(0)).a;
    }
    return strength/max(1.0,covered);
 }

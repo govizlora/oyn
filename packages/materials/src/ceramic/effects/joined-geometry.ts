@@ -44,6 +44,7 @@ fn shadeCeramicGroove(face:vec4f,g:CeramicGeometry,in:VertexOut,section:InsetSec
     let slope=across/nz;
     var glaze=material;
     glaze.reflection.x+=depth;
+    glaze.floating.x+=depth;
     var lit:vec4f;
     if(material.shape.y<0){
       lit=insetCeramic(in,section,glaze,slope);

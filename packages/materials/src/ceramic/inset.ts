@@ -46,7 +46,9 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
   let drop=insetProfile(section.distance,section.width,depth).x;
   let lampZ=material.reflection.x;
   let visible=insetVisibility(p,outline,section,depth,drop,toLight,lampZ,material.gradient.z);
+  let sideVisible=insetVisibility(p,outline,section,depth,drop,toLight,material.floating.x,sideDiffuserRadius(material));
   var optics=material;
+  optics.floating.x+=drop;
   optics.reflection.x+=drop;
   let light=ceramicLightDirection(toLight,optics.reflection.x);
   // Four azimuth samples of the cosine-weighted sky above the rim.
@@ -67,7 +69,7 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
     let highlight=ceramicHighlight(max(gain,0.0f),frame.hdr);
     let shade=clamp(-gain,0.0f,1.0f);
     let base=over(vec4f(highlight.rgb,highlight.a+shade*(1-highlight.a)),face);
-    surface+=ceramicGlaze(optics,normal,toLight,visible,frame.hdr,base)*0.25f;
+    surface+=ceramicGlaze(optics,normal,toLight,vec2f(visible,sideVisible),frame.hdr,base)*0.25f;
   }
   if(material.wallLight.x>0){
     let local=in.local/(in.card.zw*0.5f)-1.0f;
