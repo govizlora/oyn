@@ -35,12 +35,12 @@ export type CeramicOptions = {
   contactShadowStrength?: number;
   /**
    * Edge width.
-   * @defaultValue 6
+   * @defaultValue 7
    */
   rim?: number;
   /**
    * Surface-reflection light height, separate from shadow projection.
-   * @defaultValue 24
+   * @defaultValue 42
    */
   lightZ?: number;
   /**
@@ -50,7 +50,7 @@ export type CeramicOptions = {
   reflectionStrength?: number;
   /**
    * Specular sharpness multiplier.
-   * @defaultValue 1
+   * @defaultValue 0.65
    */
   sharpness?: number;
   /** Studio surround radiance; defaults to reflectionStrength. */
