@@ -53,8 +53,6 @@ export type CeramicOptions = {
    * @defaultValue 0.65
    */
   sharpness?: number;
-  /** Studio surround radiance; defaults to reflectionStrength. */
-  rimReflectionStrength?: number;
   /**
    * Reflected light on the receiver outside a raised surface.
    * @defaultValue 0.025
@@ -148,10 +146,6 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
   const contactShade = options.surfaceContactShade ?? 0;
   if (!Number.isFinite(contactShade) || contactShade < 0 || contactShade > 1)
     throw Error("Ceramic surfaceContactShade must be in [0, 1].");
-  const rimStrength =
-    options.rimReflectionStrength ?? settings.reflectionStrength;
-  if (!Number.isFinite(Math.fround(rimStrength)) || rimStrength < 0)
-    throw Error("Invalid Ceramic rimReflectionStrength.");
   if (options.pointerGlow !== undefined && typeof options.pointerGlow !== "boolean")
     throw Error("Ceramic pointerGlow must be a boolean.");
   const { pointerGlowStrength, pointerGlowRadius } = settings;
@@ -180,7 +174,7 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
     settings.faceGradient,
     0,
     pointerGlowRadius,
-    rimStrength,
+    0,
     Number(options.wallLight ?? false), 0, settings.insetWallWidth, 0,
   ];
   return {

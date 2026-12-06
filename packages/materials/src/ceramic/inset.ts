@@ -45,8 +45,7 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
   let p=in.local-halfSize-outline.offset;
   let drop=insetProfile(section.distance,section.width,depth).x;
   let lampZ=material.reflection.x;
-  let lampRadius=select(0.0f,0.5f*material.shadow.y/max(material.shadow.x,0.000001f)*lampZ,material.shadow.x>0);
-  let visible=insetVisibility(p,outline,section,depth,drop,toLight,lampZ,lampRadius);
+  let visible=insetVisibility(p,outline,section,depth,drop,toLight,lampZ,material.gradient.z);
   var optics=material;
   optics.reflection.x+=drop;
   let light=ceramicLightDirection(toLight,optics.reflection.x);

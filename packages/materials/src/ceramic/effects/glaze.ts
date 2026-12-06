@@ -37,9 +37,7 @@ fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:f32,hdr:f32,substr
   let image=exp(-separation/variance)*lampVariance/variance;
   let power=25.0f*m.floating.w*visible;
   let direct=power*image*select(0.0f,1.0f,lightCos>0);
-  // A neutral studio surround is brightest at low reflection angles.
-  let surround=0.4f*(1.0f-clamp(ray.z,0.0f,1.0f));
-  let radiance=fresnel*(surround*m.gradient.w+direct*m.reflection.y);
+  let radiance=fresnel*direct*m.reflection.y;
 
   // Single isotropic scattering in a locally planar skin. Integrating
   // exp(-depth*(1/cosIn + 1/cosOut)) accounts for extinction on both legs.

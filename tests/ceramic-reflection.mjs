@@ -206,6 +206,9 @@ try {
       return { png: canvas.toDataURL(), pad: -parseFloat(canvas.style.left) };
     });
   });
+  const unlit = PNG.sync.read(Buffer.from(captures[3].png.split(",")[1], "base64"));
+  assert.ok(unlit.data.every(channel => channel === 0),
+    "Switching off the lamp removes the glint across the entire raised surface, including the bevel");
   const corner = captures[2];
   const cornerImage = PNG.sync.read(Buffer.from(corner.png.split(",")[1], "base64"));
   const brightColumns = [];
