@@ -197,6 +197,13 @@ try {
         }
       }
     }
+    const idle = document.createElement("div");
+    idle.style.cssText = "width:96px;height:48px;border-radius:10px";
+    document.body.append(idle);
+    engine.entries.set(idle, { element: idle, material: createCeramicMaterial({
+      color: "#000", elevation: 8, rim: 7, faceGradient: 0, darkFrost: 0,
+    }) });
+    hosts.push(idle);
     engine.start();
     for (let i = 0; i < 180 && !hosts.every(h => h.hasAttribute("data-oyn-active")); i++)
       await new Promise(requestAnimationFrame);
@@ -226,6 +233,12 @@ try {
     const image = PNG.sync.read(Buffer.from(png.split(",")[1], "base64"));
     return Array.from({length: 96}, (_, x) => image.data[((pad + 24) * image.width + pad + x) * 4 + 3]);
   };
+  const idleCapture = captures.pop();
+  const idleImage = PNG.sync.read(Buffer.from(idleCapture.png.split(",")[1], "base64"));
+  const idleRow = Array.from({length: 96}, (_, x) =>
+    idleImage.data[((idleCapture.pad + 24) * idleImage.width + idleCapture.pad + x) * 4]);
+  assert.ok(Math.min(Math.max(...idleRow.slice(1, 7)), Math.max(...idleRow.slice(89, 95))) > idleRow[48] + 4,
+    "Both shoulders of black ceramic reflect the room with the pointer lamp off");
   const rows = captures.filter((_, i) => i % 4 < 2).map(centerRow);
   for (const capture of captures.filter((_, i) => i % 4 === 3)) {
     const row = centerRow(capture);

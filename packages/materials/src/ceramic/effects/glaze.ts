@@ -37,7 +37,10 @@ fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:f32,hdr:f32,substr
   let image=exp(-separation/variance)*lampVariance/variance;
   let power=25.0f*m.floating.w*visible;
   let direct=power*image*select(0.0f,1.0f,lightCos>0);
-  let radiance=fresnel*direct*m.reflection.y;
+  // A dim, azimuth-independent room is brightest along the reflected horizon.
+  let horizon=exp(-4.0f*ray.z*ray.z);
+  let room=0.8f*horizon*m.colorMode.w;
+  let radiance=fresnel*(direct+room)*m.reflection.y;
 
   // Single isotropic scattering in a locally planar skin. Integrating
   // exp(-depth*(1/cosIn + 1/cosOut)) accounts for extinction on both legs.

@@ -190,7 +190,7 @@ fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:
      covered+=1.0;
 
      let edge=clamp(1.0+dist/polishWidth,0.0,1.0);
-     let normal=ceramicBevelNormal(grad,edge);
+     let normal=ceramicBevelNormal(grad,edge,1.0,1.0);
      strength+=ceramicGlaze(finish,normal,toLight,1,0,vec4f(0)).a;
    }
    return strength/max(1.0,covered);
