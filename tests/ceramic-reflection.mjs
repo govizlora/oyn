@@ -6,6 +6,7 @@ import { createCeramicMaterial } from "../packages/materials/dist/ceramic/index.
 import {
   insetSurfaceWGSL,
 } from "../packages/materials/dist/ceramic/inset.js";
+import { ceramicBevelWGSL } from "../packages/materials/dist/ceramic/effects/ceramic-geometry.js";
 import { geometryWGSL } from "../packages/materials/dist/ceramic/effects/geometry.js";
 import { ceramicLightingWGSL } from "../packages/materials/dist/ceramic/effects/ceramic-lighting.js";
 
@@ -121,13 +122,18 @@ try {
         let fromRight=ceramicGlaze(optics,shoulder,offset,vec2f(0,1),0,vec4f(0));
         let fromLeft=ceramicGlaze(optics,shoulder,-offset,vec2f(0,1),0,vec4f(0));
         result[${lightingStart + 7}]=fromRight.r-fromLeft.r;
+        let du=0.001f;
+        let start=ceramicShoulder(0);
+        let next=ceramicShoulder(du);
+        result[${lightingStart + 8}]=(next.x/next.y-start.x/start.y)/du;
+        result[${lightingStart + 9}]=normalize(ceramicShoulder(1)).x;
       }`,
       });
       const pipeline = device.createComputePipeline({
         layout: "auto",
         compute: { module, entryPoint: "main" },
       });
-      const size = (lightingStart + 8) * 4;
+      const size = (lightingStart + 10) * 4;
       const output = device.createBuffer({
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
@@ -158,7 +164,7 @@ try {
     },
     {
       functions:
-        geometryWGSL +
+        geometryWGSL + ceramicBevelWGSL +
         ceramicLightingWGSL +
         insetSurfaceWGSL.split("fn insetCeramic")[0],
       cases,
@@ -166,6 +172,8 @@ try {
       contourCases,
     },
   );
+  assert.equal(actual.pop(), 1, "The silhouette normal points horizontally outward");
+  assert.ok(Math.abs(actual.pop()) < 0.00001, "The shoulder adds zero curvature at its inner join");
   assert.ok(actual.pop() > 0.25, "The low diffuser follows the pointer around the shoulder");
   assert.ok(actual.pop() > 0.05, "The diffuser illuminates the face outside the core");
   assert.ok(actual.at(-6) > 1.9 && actual.at(-6) < 2);

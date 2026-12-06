@@ -1,9 +1,11 @@
 export const ceramicBevelWGSL = /* wgsl */ `
-fn ceramicBevelNormal(outward:vec2f,u:f32,rise:f32,reach:f32)->vec3f {
-  return normalize(vec3f(outward*rise*u,reach*sqrt(1.0f-u*u)));
+// Numerator and denominator of the normalized profile slope: -dz/du.
+// Keeping the square root in the vertical component also defines the endpoint.
+fn ceramicShoulder(u:f32)->vec2f {
+  let u2=u*u;
+  return vec2f(2.0f*u2*u,sqrt(1.0f-u2*u2));
 }
 `;
-/** A gently crowned face rolled into the CSS outline with an elliptical shoulder. */
 export const ceramicGeometryWGSL = /* wgsl */ `
 ${ceramicBevelWGSL}
 fn roundedCeramicGeometry(local:vec2f,extent:vec2f,outline:CeramicOutline,rim:f32,height:f32,center:vec2f)->CeramicGeometry {
@@ -16,15 +18,17 @@ fn roundedCeramicGeometry(local:vec2f,extent:vec2f,outline:CeramicOutline,rim:f3
   let footprint=fwidth(d);
   var normal=vec3f(0,0,1);
   if(rise>0.0f){
-    // Sample the covered half pixel inside the vertical tangent.
+    // The boundary has a vertical tangent. Shade a covered sample inside its pixel.
     let u=clamp(1.0f+min(d,-0.5f*footprint)/width,0.0f,1.0f);
-    let shoulder=ceramicBevelNormal(gradient(p,b,outline.radius),u,rise,width);
-    // Height = rise * crown * sqrt(1-u²). Differentiate the product once.
+    let shoulder=ceramicShoulder(u);
+    let outward=gradient(p,b,outline.radius);
     let xy=p/b;
     let sag=0.12f;
     let crown=1.0f-sag*dot(xy,xy);
-    let crownSlope=2.0f*sag*rise*sqrt(1.0f-u*u)*xy/b;
-    normal=normalize(vec3f(crown*shoulder.xy+shoulder.z*crownSlope,shoulder.z));
+    let crownSlope=2.0f*sag*xy/b;
+    // Differentiate crown * shoulder height before normalizing.
+    let slope=crown*outward*(shoulder.x/width)+crownSlope*shoulder.y*shoulder.y;
+    normal=normalize(vec3f(rise*slope,shoulder.y));
   }
   return CeramicGeometry(normal,coverage,local,extent,center,center+local);
 }
