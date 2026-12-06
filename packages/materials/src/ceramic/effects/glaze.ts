@@ -22,12 +22,21 @@ fn sideDiffuserRadius(m:CeramicOptics)->f32 {
   return 2.0f*m.gradient.z*m.gradient.y;
 }
 
-fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:vec2f,hdr:f32,substrate:vec4f)->vec4f {
+struct CeramicLamp { direction:vec3f, distanceSquared:f32 }
+struct CeramicLamps { main:CeramicLamp, side:CeramicLamp }
+fn ceramicLamp(offset:vec2f,height:f32)->CeramicLamp {
+  let delta=vec3f(offset,max(height,0.0001f));
+  let squared=dot(delta,delta);
+  return CeramicLamp(delta*inverseSqrt(squared),squared);
+}
+fn ceramicLamps(m:CeramicOptics,offset:vec2f)->CeramicLamps {
+  return CeramicLamps(ceramicLamp(offset,m.reflection.x),ceramicLamp(offset,m.floating.x));
+}
+fn ceramicGlaze(m:CeramicOptics,n:vec3f,lamps:CeramicLamps,visible:vec2f,hdr:f32,substrate:vec4f)->vec4f {
   let viewCos=clamp(n.z,0.0f,1.0f);
   let exitCos=transmittedCosine(viewCos);
   let fresnel=glazeFresnel(viewCos,exitCos);
-  let lamp=vec3f(toLight,max(m.reflection.x,0.0001f));
-  let light=normalize(lamp);
+  let light=lamps.main.direction;
   let lightCos=clamp(dot(n,light),0.0f,1.0f);
   let ray=reflect(vec3f(0,0,-1),n);
 
@@ -35,7 +44,7 @@ fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:vec2f,hdr:f32,subs
   // same glaze roughness, preserving their respective integrated radiance.
   let radii=m.gradient.z*vec2f(0.76f,m.gradient.y);
   let squared=radii*radii;
-  let angular=squared/(dot(lamp,lamp)+squared);
+  let angular=squared/(lamps.main.distanceSquared+squared);
   let roughVariance=max(0.000001f,0.0004f/max(m.reflection.z,0.0004f));
   let variance=angular+roughVariance;
   let separation=0.5f*dot(ray-light,ray-light);
@@ -46,10 +55,9 @@ fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:vec2f,hdr:f32,subs
   let direct=power*image*select(0.0f,1.0f,lightCos>0);
   // The side of the pointer diffuser sits close to the face and emits sideways.
   // Its apparent size falls with distance. Both emitters use the same reflected ray.
-  let lowLamp=vec3f(toLight,max(m.floating.x,0.0001f));
-  let lowDir=normalize(lowLamp);
+  let lowDir=lamps.side.direction;
   let sideRadius=sideDiffuserRadius(m);
-  let lowAngular=sideRadius*sideRadius/(dot(lowLamp,lowLamp)+sideRadius*sideRadius);
+  let lowAngular=sideRadius*sideRadius/(lamps.side.distanceSquared+sideRadius*sideRadius);
   let lowVariance=lowAngular+roughVariance;
   // A vertical diffuser projects to zero area when viewed straight down.
   let sideImage=length(ray.xy)*exp(-0.5f*dot(ray-lowDir,ray-lowDir)/lowVariance)

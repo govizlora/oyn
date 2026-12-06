@@ -33,6 +33,7 @@ ${groundFrostWGSL}
  let g=ceramicGeometry(in);
  var face=lightCeramic(material,g,frame.viewportLight.zw,ceramicRelief(material.shape.y));
  if(any(joins!=vec2f(0))){face=shadeCeramicGroove(face,g,in,InsetSection());}
+ if(g.coverage>=1.0f){return face;}
  let b=in.card.zw*0.5;
  let shadow=ceramicShadow(in.local-b,in.card.xy+b-frame.viewportLight.zw,material.shape.y,material.shadow,material.optics.x);
  // Only the receiver outside the silhouette can see this surface's shadow,

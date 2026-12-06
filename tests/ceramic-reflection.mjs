@@ -72,7 +72,7 @@ try {
               { length: c.values.length / 4 },
               (_, j) => `vec4f(${c.values.slice(j * 4, j * 4 + 4).join(",")})`,
             );
-            return `result[${i}]=${c.mask}*ceramicGlaze(CeramicOptics(${vectors.join(",")}),vec3f(0,0,1),vec2f(0),vec2f(1),0,vec4f(0)).a;`;
+            return `{ let m=CeramicOptics(${vectors.join(",")}); result[${i}]=${c.mask}*ceramicGlaze(m,vec3f(0,0,1),ceramicLamps(m,vec2f(0)),vec2f(1),0,vec4f(0)).a; }`;
           })
           .join("\n") +
         profileCases
@@ -101,26 +101,26 @@ try {
         optics.gradient.y=5.6f;
         optics.gradient.z=40.0f;
         let normal=vec3f(0,0,1);
-        let peak=ceramicGlaze(optics,normal,vec2f(0),vec2f(1),1,vec4f(0));
+        let peak=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
         result[${lightingStart}]=peak.r;
         result[${lightingStart + 1}]=peak.a;
-        result[${lightingStart + 2}]=ceramicGlaze(optics,normal,vec2f(0),vec2f(1),0,vec4f(0)).r;
+        result[${lightingStart + 2}]=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),0,vec4f(0)).r;
         result[${lightingStart + 3}]=glazeFresnel(1,transmittedCosine(1));
         result[${lightingStart + 4}]=glazeFresnel(0,transmittedCosine(0));
         optics.colorMode=vec4f(1,0,0,1);
-        let scattered=ceramicGlaze(optics,normal,vec2f(0),vec2f(1),1,vec4f(0));
+        let scattered=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
         result[${lightingStart + 5}]=scattered.r-scattered.g;
         optics.gradient.z=5.0f;
         let offset=vec2f(25,0);
-        let diffuseLamp=ceramicGlaze(optics,normal,offset,vec2f(1),0,vec4f(0)).r;
+        let diffuseLamp=ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),0,vec4f(0)).r;
         optics.gradient.y=0.0f;
-        result[${lightingStart + 6}]=diffuseLamp-ceramicGlaze(optics,normal,offset,vec2f(1),0,vec4f(0)).r;
+        result[${lightingStart + 6}]=diffuseLamp-ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),0,vec4f(0)).r;
 
         optics.floating.x=2.0f;
         optics.gradient.y=5.6f;
         let shoulder=normalize(vec3f(1,0,1));
-        let fromRight=ceramicGlaze(optics,shoulder,offset,vec2f(0,1),0,vec4f(0));
-        let fromLeft=ceramicGlaze(optics,shoulder,-offset,vec2f(0,1),0,vec4f(0));
+        let fromRight=ceramicGlaze(optics,shoulder,ceramicLamps(optics,offset),vec2f(0,1),0,vec4f(0));
+        let fromLeft=ceramicGlaze(optics,shoulder,ceramicLamps(optics,-offset),vec2f(0,1),0,vec4f(0));
         result[${lightingStart + 7}]=fromRight.r-fromLeft.r;
         let du=0.001f;
         let start=ceramicShoulder(0);

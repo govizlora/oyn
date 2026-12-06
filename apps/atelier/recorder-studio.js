@@ -179,9 +179,10 @@ fn gripSightline(q:vec2f,dir:vec2f,run:f32,r:f32,radius:f32,rise:f32,level:f32)-
 fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:vec2f,footprint:f32)->f32{
  if(sd>footprint*.5){return 0.0;}
 
+   let lamps=ceramicLamps(finish,toLight);
    if(sd < -polishWidth-footprint*.5){
      let up=vec3f(0,0,1);
-     return ceramicGlaze(finish,up,toLight,vec2f(1),0,vec4f(0)).a;
+     return ceramicGlaze(finish,up,lamps,vec2f(1),0,vec4f(0)).a;
    }
    var strength=0.0;var covered=0.0;
    for(var i=0;i<6;i++){
@@ -192,7 +193,7 @@ fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:
      let edge=clamp(1.0+dist/polishWidth,0.0,1.0);
      let shoulder=ceramicShoulder(edge);
      let normal=normalize(vec3f(grad*shoulder.x,shoulder.y));
-     strength+=ceramicGlaze(finish,normal,toLight,vec2f(1),0,vec4f(0)).a;
+     strength+=ceramicGlaze(finish,normal,lamps,vec2f(1),0,vec4f(0)).a;
    }
    return strength/max(1.0,covered);
 }

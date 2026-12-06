@@ -22,17 +22,19 @@ fn insetCeramicSection(in:VertexOut)->InsetSection {
 // Project the emitter through nested cross-sections of the rounded opening.
 // Each slice clips the visible lamp footprint, including the opening above a sloped receiver.
 fn insetVisibility(p:vec2f,outline:CeramicOutline,section:InsetSection,depth:f32,
-                   drop:f32,toLight:vec2f,lampZ:f32,lampRadius:f32)->f32 {
+                   drop:f32,toLight:vec2f,optics:CeramicOptics)->vec2f {
   let b=outline.halfSize;
-  var visible=1.0f;
+  let heights=vec2f(optics.reflection.x,optics.floating.x)+drop;
+  let radii=vec2f(optics.gradient.z,sideDiffuserRadius(optics));
+  var visible=vec2f(1);
   for(var i=0;i<4;i++){
     let inset=f32(i)*0.25f*clamp(section.distance,0.0f,section.width);
     let rise=drop-insetProfile(inset,section.width,depth).x;
     if(rise<=0){break;}
-    let projection=rise/(lampZ+drop);
-    let hit=p+toLight*projection;
-    let d=insetRoundedRect(hit,b,outline.radius,inset);
-    let penumbra=max(0.0001f,lampRadius*projection);
+    let projection=rise/heights;
+    let d=vec2f(insetRoundedRect(p+toLight*projection.x,b,outline.radius,inset),
+                insetRoundedRect(p+toLight*projection.y,b,outline.radius,inset));
+    let penumbra=max(vec2f(0.0001f),radii*projection);
     visible=min(visible,1-smoothstep(-penumbra,penumbra,d));
   }
   return visible;
@@ -44,13 +46,11 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
   let outline=ceramicOutline(halfSize);
   let p=in.local-halfSize-outline.offset;
   let drop=insetProfile(section.distance,section.width,depth).x;
-  let lampZ=material.reflection.x;
-  let visible=insetVisibility(p,outline,section,depth,drop,toLight,lampZ,material.gradient.z);
-  let sideVisible=insetVisibility(p,outline,section,depth,drop,toLight,material.floating.x,sideDiffuserRadius(material));
+  let visible=insetVisibility(p,outline,section,depth,drop,toLight,material);
   var optics=material;
   optics.floating.x+=drop;
   optics.reflection.x+=drop;
-  let light=ceramicLightDirection(toLight,optics.reflection.x);
+  let lamps=ceramicLamps(optics,toLight);
   // Four azimuth samples of the cosine-weighted sky above the rim.
   let gaps=max(vec4f(outline.halfSize-p,outline.halfSize+p),vec4f(0));
   let sky=dot(gaps*gaps/max(gaps*gaps+drop*drop,vec4f(0.000001f)),vec4f(0.25f));
@@ -58,19 +58,22 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
   let relief=ceramicRelief(depth);
   let face=ceramicFace(optics,in.local-halfSize,halfSize,in.card.xy+halfSize-frame.viewportLight.zw,relief);
   var surface=vec4f(0);
-  for(var i=0;i<4;i++){
-    let distance=section.distance+((f32(i)+0.5f)/4.0f-0.5f)*section.footprint;
+  // All samples on the level floor have the same normal, including a groove's slope.
+  let samples=select(4,1,section.distance-0.5f*section.footprint>=section.width);
+  for(var i=0;i<samples;i++){
+    let distance=section.distance+((f32(i)+0.5f)/f32(samples)-0.5f)*section.footprint;
     let tangent=insetProfile(max(distance,0.0f),section.width,depth).yz;
     let normal=grooveNormal(vec3f(section.facing*tangent.x,tangent.y),grooveSlope);
     let ambient=0.65f;
-    let diffuse=ambient*sky*(0.5f+0.5f*normal.z)+(1-ambient)*visible*max(dot(normal,light),0);
-    let reference=ambient+(1-ambient)*light.z;
+    let diffuse=ambient*sky*(0.5f+0.5f*normal.z)+(1-ambient)*visible.x*max(dot(normal,lamps.main.direction),0);
+    let reference=ambient+(1-ambient)*lamps.main.direction.z;
     let gain=(diffuse/reference-1)*relief;
     let highlight=ceramicHighlight(max(gain,0.0f),frame.hdr);
     let shade=clamp(-gain,0.0f,1.0f);
     let base=over(vec4f(highlight.rgb,highlight.a+shade*(1-highlight.a)),face);
-    surface+=ceramicGlaze(optics,normal,toLight,vec2f(visible,sideVisible),frame.hdr,base)*0.25f;
+    surface+=ceramicGlaze(optics,normal,lamps,visible,frame.hdr,base);
   }
+  surface/=f32(samples);
   if(material.wallLight.x>0){
     let local=in.local/(in.card.zw*0.5f)-1.0f;
     let distance=section.distance;

@@ -25,6 +25,6 @@ fn lightCeramic(material:CeramicOptics,g:CeramicGeometry,light:vec2f,relief:f32)
   let mask=g.coverage;
   let toLight=light-g.position;
   let base=ceramicFace(material,g.local,g.extent,g.center-light,relief);
-  return ceramicGlaze(material,g.normal,toLight,vec2f(1),frame.hdr,base)*mask;
+  return ceramicGlaze(material,g.normal,ceramicLamps(material,toLight),vec2f(1),frame.hdr,base)*mask;
 }
 `;
