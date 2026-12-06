@@ -22,6 +22,7 @@ export function Header() {
         {[
           ["Docs", "/docs/"],
           ["Components", "/docs/components/"],
+          ["Lab", "/lab/"],
         ].map(([label, href]) => {
           const current =
             path === href

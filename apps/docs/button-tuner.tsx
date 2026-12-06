@@ -4,12 +4,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ButtonSettingsContext } from "@/components/ui/oyn/button";
 import {
-  tunerSections,
   initialSettings,
   validSettings,
   type Settings,
 } from "./button-settings";
-import "./button-tuner.css";
+import { SaveDefaults } from "./save-defaults";
+import { TuningFields } from "./tuning-fields";
 
 export function ButtonTuningPage({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -23,57 +23,18 @@ export function ButtonTuningPage({ children }: { children: ReactNode }) {
 function ButtonTuner({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState(initialSettings);
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
   const storageKey = "oyn.button-tuning.v1";
   useEffect(() => {
     try {
       const draft = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-      if (draft?.behavior && Object.hasOwn(draft.behavior, "primaryHeight")) {
-        delete draft.behavior.primaryHeight;
-        delete draft.behavior.secondaryHeight;
-        draft.behavior.height = initialSettings.behavior.height;
-      }
-      if (draft && !Object.hasOwn(draft, "primaryFinish"))
-        draft.primaryFinish = { ...initialSettings.primaryFinish, ...draft.primaryShadow };
-      if (draft?.finish && draft.primaryFinish) {
-        // The old Primary glow was a diffuse overlay with a different brightness scale.
-        for (const key of ["pointerGlowRadius", "pointerGlowStrength", "shadowDirectionScale"] as const) {
-          const previous = draft.primaryFinish[key];
-          const oldDefault = (key === "pointerGlowStrength" && previous === 0.1)
-            || (key === "pointerGlowRadius" && previous === 80);
-          draft.finish[key] ??= oldDefault ? initialSettings.finish[key] : previous ?? initialSettings.finish[key];
-          delete draft.primaryFinish[key];
-        }
-      }
       if (validSettings(draft)) setSettings(draft);
     } catch {}
   }, []);
   function change(next: Settings) {
     setSettings(next);
-    setMessage("");
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {}
-  }
-  async function save() {
-    setSaving(true);
-    try {
-      const response = await fetch("/api/button-defaults/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
-      if (!response.ok) throw Error();
-      setMessage("Saved Button and Ceramic defaults.");
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {}
-    } catch {
-      setMessage("Could not save defaults. Your settings are still here.");
-    } finally {
-      setSaving(false);
-    }
   }
   return (
     <ButtonSettingsContext.Provider value={settings}>
@@ -89,59 +50,16 @@ function ButtonTuner({ children }: { children: ReactNode }) {
           Tune Button
         </button>
         {open && (
-          <fieldset
-            id="button-tuner-panel"
-            disabled={saving}
-            className="tuner-fields"
-          >
-            {tunerSections.map(({ title, controls }, index) => (
-              <details open={index === 0} key={title}>
-                <summary>{title}</summary>
-                <div className="tuner-grid">
-                  {controls.map(
-                    ({ group, key, dial: [label, min, max, step, description] }) => {
-                      const value = (settings[group] as Record<string, number>)[
-                        key
-                      ];
-                      return (
-                        <label className="tuner-field" key={group + "." + key} title={description}>
-                          <span>{label}</span>
-                          <output>{value}</output>
-                          <input
-                            className="tuner-slider"
-                            type="range"
-                            aria-label={label}
-                            aria-description={description}
-                            {...{ min, max, step, value }}
-                            onChange={(event) =>
-                              change({
-                                ...settings,
-                                [group]: {
-                                  ...settings[group],
-                                  [key]: event.currentTarget.valueAsNumber,
-                                },
-                              })
-                            }
-                          />
-                        </label>
-                      );
-                    },
-                  )}
-                </div>
-              </details>
-            ))}
-            <p>
-              Ceramic defaults apply to every Ceramic surface. Light button colors
-              use a matte finish and dark colors use a glossy finish.
-            </p>
+          <fieldset id="button-tuner-panel" className="tuner-fields">
+            <TuningFields settings={settings} change={change} />
             <div className="tuner-actions">
-              <button type="button" onClick={save}>
-                Save as defaults
-              </button>
+              <SaveDefaults
+                settings={settings}
+                onSaved={() => localStorage.removeItem(storageKey)}
+              />
               <button type="button" onClick={() => change(initialSettings)}>
                 Reset to defaults
               </button>
-              <span role="status">{message}</span>
             </div>
           </fieldset>
         )}

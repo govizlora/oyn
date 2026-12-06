@@ -547,7 +547,19 @@ try {
   }
   await desktop.mouse.up();
   await desktop.emulateMedia({ reducedMotion: "no-preference" });
-  const tapHeights = await keys.nth(1).evaluate(async button => {
+  const lab = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  await lab.goto(url + "/lab/");
+  const tuning = lab.getByRole("complementary", { name: "Surface tuning" });
+  assert.deepEqual(await tuning.locator("summary").allTextContents(), ["Button behavior", "Ceramic material"]);
+  await tuning.getByText("Button behavior", { exact: true }).click();
+  const pressInput = lab.getByRole("spinbutton", { name: "Press (px)", exact: true });
+  await pressInput.fill("6.375");
+  await pressInput.press("Enter");
+  assert.equal(await lab.getByRole("slider", { name: "Press (px)", exact: true }).inputValue(), "6.375");
+  const labButton = lab.getByRole("button", { name: "Press", exact: true }).first();
+  await labButton.locator("canvas").waitFor();
+  await labButton.hover();
+  const tapHeights = await labButton.evaluate(async button => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
     await frame();
     const heights = [];
@@ -570,8 +582,11 @@ try {
       GPUQueue.prototype.writeBuffer = write;
     }
   });
-  assert.deepEqual(tapHeights, [2, 24], "A same-frame tap paints the pressed height, then snaps back to hover");
+  const hoverHeight = Number(await lab.getByRole("spinbutton", { name: "Height (px)", exact: true }).inputValue())
+    + Number(await lab.getByRole("spinbutton", { name: "Hover and focus lift", exact: true }).inputValue());
+  assert.deepEqual(tapHeights, [hoverHeight - 6.375, hoverHeight], "A same-frame tap subtracts the exact press distance once and restores hover");
 
+  await lab.close();
   const vertical = desktop.getByRole("group", { name: "Zoom controls" });
   await vertical.getByRole("button", { name: "Zoom in" }).press("Space");
   const [upper, lower] = await vertical.locator("canvas").evaluateAll(canvases =>
@@ -703,7 +718,7 @@ try {
   });
   assert.ok(travel.hover.some(height => height < 0 && height > -2.79));
   assert.equal(travel.hover.at(-1), Math.fround(-2.8));
-  assert.deepEqual(travel.press, [-8]);
+  assert.deepEqual(travel.press, [Math.fround(-2.8 - 8)]);
   assert.deepEqual(travel.release, [Math.fround(-2.8)]);
   await desktop.emulateMedia({ reducedMotion: "reduce" });
   const contrastNav = desktop.getByRole("navigation", { name: "High contrast workspace" });
@@ -735,7 +750,7 @@ try {
     }
   });
   assert.ok(navSamples.some(sample => Math.abs(sample.height + 2.8) < 0.01), "Hover forms a shallow recess");
-  assert.ok(navSamples.some(sample => sample.height === -8), "Holding a link deepens the recess");
+  assert.ok(navSamples.some(sample => sample.height === Math.fround(-2.8 - 8)), "Holding a link deepens the recess");
   assert.ok(navSamples.some(sample => sample.lit && sample.height === -5 && sample.position === 0),
     "Reduced motion holds the loading light at the center of the recessed wall");
   await workspace.locator('[href="#projects"][aria-current=page]').waitFor();

@@ -6,7 +6,7 @@ export function CeramicButton() {
   const [pressed, setPressed] = useState(false);
   const ref = useMaterial({
     material: ceramic,
-    props: { elevation: pressed ? -3 : 8 },
+    props: { elevation: 8 },
   });
 
   return (

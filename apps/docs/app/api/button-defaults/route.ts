@@ -29,10 +29,9 @@ export async function POST(req: Request) {
   let previous: string[] = [];
   try {
     previous = await Promise.all(paths.map((path) => readFile(path, "utf8")));
-    const material = { ...JSON.parse(previous[0]), ...settings.finish };
+    const material = { ...JSON.parse(previous[0]), ...settings.surface };
     const button = {
       behavior: settings.behavior,
-      primaryFinish: settings.primaryFinish,
     };
     const values = [material, button, material];
     for (const [index, path] of staged.entries())
