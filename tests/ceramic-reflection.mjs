@@ -125,7 +125,8 @@ try {
         let du=0.001f;
         let start=ceramicShoulder(0);
         let next=ceramicShoulder(du);
-        result[${lightingStart + 8}]=(next.x/next.y-start.x/start.y)/du;
+        let mid=ceramicShoulder(0.5f*du);
+        result[${lightingStart + 8}]=(4.0f*mid.x/mid.y-next.x/next.y-3.0f*start.x/start.y)/du;
         result[${lightingStart + 9}]=normalize(ceramicShoulder(1)).x;
       }`,
       });

@@ -14,10 +14,10 @@ fn insetCeramicSection(in:VertexOut)->InsetSection {
   let halfSize=in.card.zw*0.5;
   let outline=ceramicOutline(halfSize);
   let p=in.local-halfSize-outline.offset;
-  let silhouette=roundedRect(p,outline.halfSize,outline.radius);
-  let inward=-gradient(p,outline.halfSize,outline.radius);
+  let field=roundedRectField(p,outline.halfSize,outline.radius);
+  let silhouette=field.z;
   let width=min(material.wallLight.z,max(min(halfSize.x,halfSize.y)-1.0f,0.0f));
-  return InsetSection(-silhouette,max(fwidth(silhouette),0.0001f),surfaceMask(silhouette),inward,width);
+  return InsetSection(-silhouette,max(fwidth(silhouette),0.0001f),surfaceMask(silhouette),-field.xy,width);
 }
 // Project the emitter through nested cross-sections of the rounded opening.
 // Each slice clips the visible lamp footprint, including the opening above a sloped receiver.
