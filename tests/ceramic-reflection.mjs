@@ -97,6 +97,7 @@ try {
         optics.floating.w=2.0f;
         optics.shape.z=3.0f;
         optics.reflection=vec4f(24,1,1,0);
+        optics.gradient.y=5.6f;
         optics.gradient.z=40.0f;
         let normal=vec3f(0,0,1);
         let peak=ceramicGlaze(optics,normal,vec2f(0),1,1,vec4f(0));
@@ -108,6 +109,11 @@ try {
         optics.colorMode=vec4f(1,0,0,1);
         let scattered=ceramicGlaze(optics,normal,vec2f(0),1,1,vec4f(0));
         result[${lightingStart + 5}]=scattered.r-scattered.g;
+        optics.gradient.z=5.0f;
+        let offset=vec2f(25,0);
+        let diffuseLamp=ceramicGlaze(optics,normal,offset,1,0,vec4f(0)).r;
+        optics.gradient.y=0.0f;
+        result[${lightingStart + 6}]=diffuseLamp-ceramicGlaze(optics,normal,offset,1,0,vec4f(0)).r;
 
       }`,
       });
@@ -115,7 +121,7 @@ try {
         layout: "auto",
         compute: { module, entryPoint: "main" },
       });
-      const size = (lightingStart + 6) * 4;
+      const size = (lightingStart + 7) * 4;
       const output = device.createBuffer({
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
@@ -154,6 +160,7 @@ try {
       contourCases,
     },
   );
+  assert.ok(actual.pop() > 0.05, "The diffuser illuminates the face outside the core");
   assert.ok(actual.at(-6) > 1.9 && actual.at(-6) < 2);
   assert.deepEqual(actual.slice(-5, -3), [1, 1], "Emitter brightness reaches HDR while coverage and SDR stop at white");
   assert.ok(Math.abs(actual.at(-3) - 0.04) < 1e-6 && actual.at(-2) === 1, "Dielectric reflectance at normal and grazing incidence");

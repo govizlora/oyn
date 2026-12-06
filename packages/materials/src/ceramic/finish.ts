@@ -68,6 +68,8 @@ export type CeramicOptions = {
   pointerGlowStrength?: number;
   /** Radius of the soft lamp in CSS pixels. */
   pointerGlowRadius?: number;
+  /** Soft diffuser radius as a multiple of the lamp radius. */
+  pointerGlowSpread?: number;
   /** Soft limit on horizontal light offset before shadow projection, in CSS pixels. */
   shadowDistanceLimit?: number;
   /** Pointer/fixed light-source policy, independent of environment and lighting. */
@@ -172,7 +174,7 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
     0, 0, 0,
     options.pointerGlow ? pointerGlowStrength : 0,
     settings.faceGradient,
-    0,
+    settings.pointerGlowSpread,
     pointerGlowRadius,
     0,
     Number(options.wallLight ?? false), 0, settings.insetWallWidth, 0,

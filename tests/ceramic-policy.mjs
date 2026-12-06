@@ -21,6 +21,7 @@ for (const [key, value] of [
   ["pointerGlow", "false"],
   ["pointerGlowStrength", -0.01],
   ["pointerGlowRadius", -1],
+  ["pointerGlowSpread", -1],
   ["surfaceContactShade", 1.1],
 ]) {
   assert.throws(() => createCeramicMaterial({ [key]: value }), new RegExp(key));

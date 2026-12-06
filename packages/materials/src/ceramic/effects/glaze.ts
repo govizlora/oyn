@@ -27,14 +27,17 @@ fn ceramicGlaze(m:CeramicOptics,n:vec3f,toLight:vec2f,visible:f32,hdr:f32,substr
   let lightCos=clamp(dot(n,light),0.0f,1.0f);
   let ray=reflect(vec3f(0,0,-1),n);
 
-  // A soft circular emitter, filtered by a Gaussian spread of reflection
-  // directions. Broadening preserves the small-angle integral of the lamp.
-  let radius=m.gradient.z;
-  let lampVariance=radius*radius/(dot(lamp,lamp)+radius*radius);
+  // The core and diffuser share a centre. Filter both angular sizes with the
+  // same glaze roughness, preserving their respective integrated radiance.
+  let radii=m.gradient.z*vec2f(0.76f,m.gradient.y);
+  let squared=radii*radii;
+  let angular=squared/(dot(lamp,lamp)+squared);
   let roughVariance=max(0.000001f,0.0004f/max(m.reflection.z,0.0004f));
-  let variance=lampVariance+roughVariance;
+  let variance=angular+roughVariance;
   let separation=0.5f*dot(ray-light,ray-light);
-  let image=exp(-separation/variance)*lampVariance/variance;
+  let weights=vec2f(0.84f,0.16f);
+  let image=dot(weights,exp(-separation/variance)*angular/variance);
+  let lampVariance=dot(weights,angular);
   let power=25.0f*m.floating.w*visible;
   let direct=power*image*select(0.0f,1.0f,lightCos>0);
   // A dim, azimuth-independent room is brightest along the reflected horizon.

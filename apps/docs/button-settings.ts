@@ -23,6 +23,7 @@ const dials = {
     lightZ: ["Reflection light height", 0, 512, 1, "How high the light sits above the face. Raise it to make the light fall more directly from above.", "Light source"],
     pointerGlowStrength: ["Reflection brightness", 0, 16, 0.005, "Brightens the spot and halo reflected on a face. Values above 1 can shine brighter than white in HDR.", "Reflections"],
     pointerGlowRadius: ["Lamp radius (px)", 0, 640, 1, "Sets the size of the light reflected across the surface.", "Reflections"],
+    pointerGlowSpread: ["Diffuser spread", 0, 12, 0.1, "Widens the soft light around the bright spot.", "Reflections"],
     rim: ["Bevel width (px)", 0, 64, 0.25, "Sets how far the curved edge extends into the face.", "Reflections"],
     reflectionStrength: ["Reflection strength", 0, 16, 0.01, "Brightens reflections on a button, including the glint along its edge.", "Reflections"],
     sharpness: ["Specular sharpness", 0, 32, 0.01, "Concentrates the reflection into a smaller spot and a narrower glint along the edge.", "Reflections"],
