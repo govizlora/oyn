@@ -37,7 +37,7 @@ export function TuningFields({
                       <h3 className="tuner-category">{category}</h3>
                     )}
                     <Tooltip delay={300}>
-                      <TooltipTrigger render={<div />} className="tuner-field">
+                      <TooltipTrigger render={<div />} role="group" aria-label={label} className="tuner-field">
                         <span>{label}</span>
                         <input
                           key={value}
