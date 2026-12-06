@@ -1,4 +1,5 @@
 import { createParameters, type Material } from "@oyn/core";
+import { roundedRectWGSL } from "../shared/rounded-rect.js";
 import { frameWGSL } from "../shared/frame.js";
 import { parseColor } from "../shared/color.js";
 import { pointerLight } from "../shared/pointerLight.js";
@@ -19,17 +20,10 @@ export type KeybedProps = {
 const capacity = 32;
 const shader = /* wgsl */ `
 ${frameWGSL}
+${roundedRectWGSL}
 struct Block {rect:vec4f, profile:vec4f}
 struct Bed {color:vec4f, count:vec4f, blocks:array<Block,${capacity}>}
 @group(0) @binding(1) var<uniform> bed:Bed;
-fn edge(p:vec2f,h:vec2f,r:f32)->f32 {
- let q=abs(p)-h+r;return length(max(q,vec2f(0)))+min(max(q.x,q.y),0.0)-r;
-}
-fn edgeNormal(q:vec2f,h:vec2f,r:f32)->vec2f{
- let a=abs(q)-h+r;
- if(max(a.x,a.y)>0.0){return sign(q)*normalize(max(a,vec2f(0)));}
- return sign(q)*select(vec2f(0,1),vec2f(1,0),a.x>a.y);
-}
 fn sampleBed(p:vec2f,size:vec2f)->vec4f{
  let lamp=(frame.viewportLight.zw-p)/frame.geometry.w;
  var receiverZ=0.0;
@@ -37,13 +31,13 @@ fn sampleBed(p:vec2f,size:vec2f)->vec4f{
  var wallID=33u;
  for(var i=0u;i<u32(bed.count.x);i++){
    let b=bed.blocks[i];let h=b.rect.zw*0.5;let q=p-b.rect.xy-h;
-   let r=min(b.profile.x,min(h.x,h.y));let d=edge(q,h,r);
+   let r=min(b.profile.x,min(h.x,h.y));let field=roundedRectField(q,h,r);let d=field.z;
    if(d < -1.0){return vec4f(bed.color.rgb*bed.color.a,bed.color.a);}
    // A drafted sidewall widens toward the floor. Adjacent walls share one receiver.
    let run=b.profile.y*0.24;
    if(run>0.0 && d<run){
      let height=b.profile.y*(1.0-clamp(d/run,0.0,1.0));
-     if(height>receiverZ){receiverZ=height;wallID=i;receiverNormal=normalize(vec3f(edgeNormal(q,h,r),0.24));}
+     if(height>receiverZ){receiverZ=height;wallID=i;receiverNormal=normalize(vec3f(field.xy,0.24));}
    }
  }
  var sun=1.0;
@@ -51,10 +45,10 @@ fn sampleBed(p:vec2f,size:vec2f)->vec4f{
  for(var i=0u;i<u32(bed.count.x);i++){
   let b=bed.blocks[i];let h=b.rect.zw*0.5;
   let q=p-b.rect.xy-h;let r=min(b.profile.x,min(h.x,h.y));let z=b.profile.y-receiverZ;
-  let d=edge(q,h,r);
+  let field=roundedRectField(q,h,r);let d=field.z;
   if(d>z*(8.0+length(lamp))+1.0 || z<=0.0 || i==wallID){continue;}
   // The DOM face covers its interior; only exposed substrate receives light.
-  let n=edgeNormal(q,h,r);
+  let n=field.xy;
   let clearance=max(d,0.04);
   for(var j=0u;j<8u;j++){
     let a=(f32(j)+0.5)*0.785398163;
@@ -63,7 +57,7 @@ fn sampleBed(p:vec2f,size:vec2f)->vec4f{
   }
   // Sweep toward the source through the blocker height, including rounded junctions.
   let shift=lamp*z;
-  let ray=min(d,min(edge(q+shift*0.5,h,r),edge(q+shift,h,r)));
+  let ray=min(d,min(roundedRect(q+shift*0.5,h,r),roundedRect(q+shift,h,r)));
   let spread=max(0.22,z*0.22);
   sun=min(sun,smoothstep(-spread,spread,ray));
  }
@@ -71,7 +65,7 @@ fn sampleBed(p:vec2f,size:vec2f)->vec4f{
  for(var j=0u;j<8u;j++){sky+=0.125/(1.0+horizons[j]*horizons[j]);}
  let lambert=max(0.0,dot(receiverNormal,normalize(vec3f(lamp,1.0))));
  let lit=0.09+0.51*sky*(0.48+0.52*receiverNormal.z)+0.40*sun*lambert;
- let outer=edge(p-size*0.5,size*0.5,min(frame.geometry.x,min(size.x,size.y)*0.5));
+ let outer=roundedRect(p-size*0.5,size*0.5,min(frame.geometry.x,min(size.x,size.y)*0.5));
  let alpha=(1.0-smoothstep(-0.5,0.5,outer))*bed.color.a;
  return vec4f(bed.color.rgb*lit*alpha,alpha);
 }
