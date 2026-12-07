@@ -18,7 +18,7 @@ ${shadowWGSL}
 fn ceramicGeometry(in:VertexOut)->CeramicGeometry {
  let halfSize=in.card.zw*0.5;let p=in.local-halfSize;
  let outline=ceramicOutline(halfSize);
- return roundedCeramicGeometry(p,halfSize,outline,material.shape.z,material.shape.y,in.card.xy+halfSize);
+ return roundedCeramicGeometry(p,outline,material.shape.z,material.shape.y,in.card.xy+halfSize);
 }
 ${insetSurfaceWGSL}
 ${groundFrostWGSL}
@@ -31,7 +31,7 @@ ${groundFrostWGSL}
    return inset;
  }
  let g=ceramicGeometry(in);
- var face=lightCeramic(material,g,frame.viewportLight.zw,ceramicRelief(material.shape.y));
+ var face=lightCeramic(material,g,frame.viewportLight.zw);
  if(any(joins!=vec2f(0))){face=shadeCeramicGroove(face,g,in,InsetSection());}
  if(g.coverage>=1.0f){return face;}
  let b=in.card.zw*0.5;

@@ -1,15 +1,14 @@
 export const insetSurfaceWGSL = /* wgsl */ `
-const insetBend=25.5f;
 // The opening is sharp. At the floor both slope and curvature reach zero.
 fn insetProfile(distance:f32,width:f32,depth:f32)->vec3f {
   if(distance<0 || (width==0 && distance==0)){return vec3f(0,0,1);}
   if(distance>=width){return vec3f(depth,0,1);}
-  let t=distance/width;
-  let v=1-t;
-  let q=v/(1+insetBend*t);
-  return vec3f(depth*(1-v*v*q),depth*v*q*(3+insetBend*q),width);
+  let u=sqrt(distance/width);
+  let v=1-u;
+  let v2=v*v;
+  return vec3f(depth*(1-v2*v),3*depth*v2,2*width*u);
 }
-struct InsetSection { distance:f32, footprint:f32, mask:f32, facing:vec2f, width:f32 }
+struct InsetSection { distance:f32, halfFootprint:f32, mask:f32, facing:vec2f, width:f32 }
 fn insetCeramicSection(in:VertexOut)->InsetSection {
   let halfSize=in.card.zw*0.5;
   let outline=ceramicOutline(halfSize);
@@ -17,7 +16,7 @@ fn insetCeramicSection(in:VertexOut)->InsetSection {
   let field=roundedRectField(p,outline.halfSize,outline.radius);
   let silhouette=field.z;
   let width=min(material.wallLight.z,max(min(halfSize.x,halfSize.y)-1.0f,0.0f));
-  return InsetSection(-silhouette,max(fwidth(silhouette),0.0001f),surfaceMask(silhouette),-field.xy,width);
+  return InsetSection(-silhouette,surfaceHalfFootprint(silhouette),surfaceMask(silhouette),-field.xy,width);
 }
 // Project the emitter through nested cross-sections of the rounded opening.
 // Each slice clips the visible lamp footprint, including the opening above a sloped receiver.
@@ -25,7 +24,7 @@ fn insetVisibility(p:vec2f,outline:CeramicOutline,section:InsetSection,depth:f32
                    drop:f32,toLight:vec2f,optics:CeramicOptics)->vec2f {
   let b=outline.halfSize;
   let heights=vec2f(optics.reflection.x,optics.floating.x)+drop;
-  let radii=vec2f(optics.gradient.z,sideDiffuserRadius(optics));
+  let radii=vec2f(optics.gradient.z/0.76f,optics.gradient.x);
   var visible=vec2f(1);
   for(var i=0;i<4;i++){
     let inset=f32(i)*0.25f*clamp(section.distance,0.0f,section.width);
@@ -37,7 +36,7 @@ fn insetVisibility(p:vec2f,outline:CeramicOutline,section:InsetSection,depth:f32
     let penumbra=max(vec2f(0.0001f),radii*projection);
     visible=min(visible,1-smoothstep(-penumbra,penumbra,d));
   }
-  return visible;
+  return mix(vec2f(1),visible,optics.floating.yz);
 }
 fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveSlope:vec2f)->vec4f {
   let depth=-material.shape.y;
@@ -53,16 +52,19 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
   let lamps=ceramicLamps(optics,toLight);
   // Four azimuth samples of the cosine-weighted sky above the rim.
   let gaps=max(vec4f(outline.halfSize-p,outline.halfSize+p),vec4f(0));
-  let sky=dot(gaps*gaps/max(gaps*gaps+drop*drop,vec4f(0.000001f)),vec4f(0.25f));
-  // Coverage clips the opening. Sample its inner normal up to the sharp edge.
+  let openSky=dot(gaps*gaps/max(gaps*gaps+drop*drop,vec4f(0.000001f)),vec4f(0.25f));
+  let sky=mix(1.0f,openSky,material.wallLight.w);
+  // Integrate normals over the covered part of the pixel inside the opening.
   let relief=ceramicRelief(depth);
-  let face=ceramicFace(optics,in.local-halfSize,halfSize,in.card.xy+halfSize-frame.viewportLight.zw,relief);
+  let face=ceramicPigment(optics);
   var surface=vec4f(0);
   // All samples on the level floor have the same normal, including a groove's slope.
-  let samples=select(4,1,section.distance-0.5f*section.footprint>=section.width);
+  let start=max(0.0f,section.distance-section.halfFootprint);
+  let end=max(0.0f,section.distance+section.halfFootprint);
+  let samples=select(4,1,start>=section.width);
   for(var i=0;i<samples;i++){
-    let distance=section.distance+((f32(i)+0.5f)/f32(samples)-0.5f)*section.footprint;
-    let tangent=insetProfile(max(distance,0.0f),section.width,depth).yz;
+    let distance=mix(start,end,(f32(i)+0.5f)/f32(samples));
+    let tangent=insetProfile(distance,section.width,depth).yz;
     let normal=grooveNormal(vec3f(section.facing*tangent.x,tangent.y),grooveSlope);
     let ambient=0.65f;
     let diffuse=ambient*sky*(0.5f+0.5f*normal.z)+(1-ambient)*visible.x*max(dot(normal,lamps.main.direction),0);

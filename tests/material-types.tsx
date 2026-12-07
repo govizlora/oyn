@@ -16,7 +16,7 @@ function Check() {
   useMaterial({ material: alternate, props: { phase: 2 } });
   useMaterial({
     material: ceramic,
-    props: { color: "#c0c0c0", faceGradient: -1 },
+    props: { color: "#c0c0c0", sideDiffuserScale: 6 },
   });
   useMaterial({
     material: ceramic,

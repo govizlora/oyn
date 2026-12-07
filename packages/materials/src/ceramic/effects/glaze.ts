@@ -18,10 +18,6 @@ fn glazeFresnel(c:f32,ct:f32)->f32 {
   return 0.5f*(s*s+p*p);
 }
 
-fn sideDiffuserRadius(m:CeramicOptics)->f32 {
-  return 2.0f*m.gradient.z*m.gradient.y;
-}
-
 struct CeramicLamp { direction:vec3f, distanceSquared:f32 }
 struct CeramicLamps { main:CeramicLamp, side:CeramicLamp }
 fn ceramicLamp(offset:vec2f,height:f32)->CeramicLamp {
@@ -32,63 +28,52 @@ fn ceramicLamp(offset:vec2f,height:f32)->CeramicLamp {
 fn ceramicLamps(m:CeramicOptics,offset:vec2f)->CeramicLamps {
   return CeramicLamps(ceramicLamp(offset,m.reflection.x),ceramicLamp(offset,m.floating.x));
 }
-fn ceramicGlaze(m:CeramicOptics,n:vec3f,lamps:CeramicLamps,visible:vec2f,hdr:f32,substrate:vec4f)->vec4f {
+fn filteredCeramicGlaze(m:CeramicOptics,n:vec3f,lamps:CeramicLamps,visible:vec2f,hdr:f32,substrate:vec4f,crossVariance:f32)->vec4f {
   let viewCos=clamp(n.z,0.0f,1.0f);
   let exitCos=transmittedCosine(viewCos);
   let fresnel=glazeFresnel(viewCos,exitCos);
   let light=lamps.main.direction;
-  let lightCos=clamp(dot(n,light),0.0f,1.0f);
   let ray=reflect(vec3f(0,0,-1),n);
 
-  // The core and diffuser share a centre. Filter both angular sizes with the
-  // same glaze roughness, preserving their respective integrated radiance.
-  let radii=m.gradient.z*vec2f(0.76f,m.gradient.y);
+  // Each component filters one emitter: main core, main diffuser, side diffuser.
+  let radii=m.gradient.zyx;
   let squared=radii*radii;
-  let angular=squared/(lamps.main.distanceSquared+squared);
-  let roughVariance=max(0.000001f,0.0004f/max(m.reflection.z,0.0004f));
-  let variance=angular+roughVariance;
-  let separation=0.5f*dot(ray-light,ray-light);
-  let weights=vec2f(0.84f,0.16f);
-  let image=dot(weights,exp(-separation/variance)*angular/variance);
-  let lampVariance=dot(weights,angular);
-  let power=25.0f*m.floating.w*visible.x;
-  let direct=power*image*select(0.0f,1.0f,lightCos>0);
-  // The side of the pointer diffuser sits close to the face and emits sideways.
-  // Its apparent size falls with distance. Both emitters use the same reflected ray.
+  let angular=squared/(vec3f(vec2f(lamps.main.distanceSquared),lamps.side.distanceSquared)+squared);
   let lowDir=lamps.side.direction;
-  let sideRadius=sideDiffuserRadius(m);
-  let lowAngular=sideRadius*sideRadius/(lamps.side.distanceSquared+sideRadius*sideRadius);
-  let lowVariance=lowAngular+roughVariance;
+  let delta=ray-light;
+  let lowDelta=ray-lowDir;
+  let separation=0.5f*vec3f(vec2f(dot(delta,delta)),dot(lowDelta,lowDelta));
+  let tilt=dot(n.xy,n.xy);
+  let tangent=vec3f(-n.y,n.x,0)*inverseSqrt(max(tilt,0.00000001f));
+  let tangentOffset=vec3f(vec2f(dot(delta,tangent)),dot(lowDelta,tangent));
+  let along=0.5f*tangentOffset*tangentOffset;
+  let roughVariance=max(0.000001f,0.0004f/max(m.reflection.z,0.0004f));
+  let acrossWidth=angular+roughVariance+crossVariance;
+  let alongWidth=angular+roughVariance+m.gradient.w*tilt;
+  let image=exp(-along/alongWidth-(separation-along)/acrossWidth)
+            *angular*inverseSqrt(alongWidth*acrossWidth);
+  let weights=vec2f(0.84f,0.16f);
+  let power=25.0f*m.floating.w*visible.x;
+  let direct=power*dot(weights,image.xy)*select(0.0f,1.0f,dot(n,light)>0);
   // A vertical diffuser projects to zero area when viewed straight down.
-  let sideImage=length(ray.xy)*exp(-0.5f*dot(ray-lowDir,ray-lowDir)/lowVariance)
-               *exp(-3.0f*(ray.z-lowDir.z)*(ray.z-lowDir.z));
-  let lowExtent=max(sqrt(lowAngular),0.0001f);
+  let sideImage=length(ray.xy)*image.z*exp(-3.0f*(ray.z-lowDir.z)*(ray.z-lowDir.z));
+  let lowExtent=max(sqrt(angular.z),0.0001f);
   let exposed=smoothstep(-lowExtent,lowExtent,dot(n,lowDir));
-  let grazing=14.0f*m.floating.w*visible.y*sideImage*lowAngular/lowVariance
-             *(1.0f-lowDir.z*lowDir.z)*sqrt(lowAngular)*exposed;
+  let grazing=14.0f*m.floating.w*visible.y*sideImage*(1.0f-lowDir.z*lowDir.z)*sqrt(angular.z)*exposed;
   // A broad horizon remains visible from every azimuth, including the unlit side.
   let horizon=exp(-3.6f*ray.z*ray.z);
-  let room=1.65f*horizon*m.colorMode.w;
-  let radiance=fresnel*(direct+grazing+room)*m.reflection.y;
+  let room=1.65f*horizon*m.colorMode.w*m.reflection.y;
+  let radiance=fresnel*(direct+grazing+room);
 
-  // Single isotropic scattering in a locally planar skin. Integrating
-  // exp(-depth*(1/cosIn + 1/cosOut)) accounts for extinction on both legs.
-  // Optical depth includes pigment absorption; black bodies absorb more.
-  let entryCos=transmittedCosine(lightCos);
-  let path=1.0f/entryCos+1.0f/exitCos;
   let lightness=dot(m.colorMode.rgb,vec3f(0.2126,0.7152,0.0722));
   let opticalDepth=mix(5.8f,3.5f,lightness);
-  let survival=exp(-opticalDepth*path);
-  let scatter=(1.0f-survival)/(path*exitCos);
-  let transmission=(1.0f-glazeFresnel(lightCos,entryCos))*(1.0f-fresnel);
-  let albedo=0.015f+0.085f*m.colorMode.rgb;
-  let body=albedo*(m.colorMode.w*power*m.reflection.y*0.5f*lampVariance*lightCos*transmission*scatter);
-  let rgb=vec3f(radiance)+body;
-  let coverage=clamp(max(rgb.r,max(rgb.g,rgb.b)),0.0f,1.0f);
-  let reflected=vec4f(select(min(rgb,vec3f(1)),rgb,hdr>0),coverage);
+  let reflected=ceramicHighlight(radiance,hdr);
   // Direct transmission across parallel interfaces. The compositor samples
   // the backdrop at the pixel, neglecting the thin slab's lateral ray shift.
   let through=m.colorMode.w*(1.0f-fresnel)*(1.0f-fresnel)*exp(-opticalDepth/exitCos);
-  return reflected+substrate*((1.0f-coverage)*(1.0f-through));
+  return reflected+substrate*((1.0f-reflected.a)*(1.0f-through));
+}
+fn ceramicGlaze(m:CeramicOptics,n:vec3f,lamps:CeramicLamps,visible:vec2f,hdr:f32,substrate:vec4f)->vec4f {
+  return filteredCeramicGlaze(m,n,lamps,visible,hdr,substrate,0.0f);
 }
 `;

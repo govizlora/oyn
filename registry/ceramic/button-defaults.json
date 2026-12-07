@@ -4,6 +4,10 @@
     "press": 4,
     "ghostPress": 8,
     "duration": 150,
-    "height": 4
+    "height": 6
+  },
+  "colors": {
+    "black": "#000000",
+    "white": "#f0f0f0"
   }
 }

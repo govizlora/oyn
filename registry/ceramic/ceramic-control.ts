@@ -1,4 +1,4 @@
-import { useMemo, type Ref } from "react";
+import { createContext, useContext, useMemo, type Ref } from "react";
 import { mergeProps } from "@ui-sdk/react/primitive";
 import {
   type Material,
@@ -10,6 +10,8 @@ import { wallLightMotion } from "./control-motion";
 import type { CeramicOptions } from "@oyn/materials";
 import { createCeramicMaterial, useMaterial } from "@oyn/react";
 import { bindAnimatedElevation } from "./animated-elevation";
+
+export const CeramicFactoryContext = createContext(createCeramicMaterial);
 
 // Idle elevation of a flat control.
 const flat = 0;
@@ -27,6 +29,7 @@ type ControlState = {
 };
 
 const createControl = (
+  createMaterial: typeof createCeramicMaterial,
   surface?: CeramicOptions,
   duration?: number,
   reservation?: number,
@@ -35,7 +38,7 @@ const createControl = (
   create(initial) {
     let { rest, hoverOffset, pressDistance } = initial;
     const maxElevation = Math.max(8, rest ?? flat, reservation ?? 0);
-    const source = createCeramicMaterial({
+    const source = createMaterial({
       ...surface,
       elevation: rest ?? flat,
       maxElevation,
@@ -283,9 +286,10 @@ export function useCeramicControl(
 ) {
   const { surface, duration, maxElevation, interactionTarget, ...interaction } =
     options;
+  const createMaterial = useContext(CeramicFactoryContext);
   const control = useMemo(
-    () => createControl(surface, duration, maxElevation, interactionTarget),
-    [surface, duration, maxElevation, interactionTarget],
+    () => createControl(createMaterial, surface, duration, maxElevation, interactionTarget),
+    [createMaterial, surface, duration, maxElevation, interactionTarget],
   );
   const bind = useMaterial({
     material: control,

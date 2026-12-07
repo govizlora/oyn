@@ -21,7 +21,8 @@ import defaults from "./button-defaults.json";
 
 export * from "@ui-sdk/react/button";
 
-type ButtonSettings = typeof defaults & {
+type ButtonSettings = Pick<typeof defaults, "behavior"> & {
+  colors?: typeof defaults.colors;
   surface?: Omit<CeramicOptions, "elevation" | "maxElevation">;
 };
 export const ButtonSettingsContext = createContext<ButtonSettings>(defaults);
@@ -45,17 +46,17 @@ export function useButtonSurface(
     interactionTarget?: (host: HTMLElement) => HTMLElement;
   } = {},
 ) {
-  const { behavior, surface } = useContext(ButtonSettingsContext);
+  const { behavior, surface, colors } = useContext(ButtonSettingsContext);
   const primary = variant === "primary";
   const surfaceOptions = useMemo(
     () => ({
-      color: buttonColors[variant],
+      color: buttonColors(colors)[variant],
       ...(primary && { surfaceContactShade: 0.4 }),
       ...surface,
       pointerGlow: true,
       wallLight: loading,
     }),
-    [variant, primary, surface, loading],
+    [variant, primary, surface, colors, loading],
   );
   const flat = variant === "ghost";
   const rest = loading ? -5 : flat ? null : behavior.height;

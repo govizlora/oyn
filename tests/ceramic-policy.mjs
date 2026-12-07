@@ -22,10 +22,22 @@ for (const [key, value] of [
   ["pointerGlowStrength", -0.01],
   ["pointerGlowRadius", -1],
   ["pointerGlowSpread", -1],
+  ["coreRadius", -1],
+  ["mainDiffuserRadius", -1],
+  ["sideDiffuserRadius", -1],
+  ["sideLightHeight", -1],
   ["surfaceContactShade", 1.1],
 ]) {
   assert.throws(() => createCeramicMaterial({ [key]: value }), new RegExp(key));
 }
+assert.deepEqual(
+  ceramicFinish({ pointerGlowRadius: 4, pointerGlowSpread: 6, sideDiffuserScale: 6 }).values,
+  ceramicFinish({ coreRadius: 3.04, mainDiffuserRadius: 24, sideDiffuserRadius: 144 }).values,
+  "Pixel radii preserve the former lamp dimensions",
+);
+const independent = ceramicFinish({ sideLightHeight: 24, coreRadius: 3.04, mainDiffuserRadius: 0, sideDiffuserRadius: 100 });
+assert.equal(independent.values[20], 24);
+assert.deepEqual(independent.values.slice(24, 27), [100, 0, 3.04]);
 const fixtureUrl =
   "http://127.0.0.1:5199/tests/fixtures/material-lifecycle.html";
 const server = spawn(

@@ -65,7 +65,7 @@ export function useSelectionTrack<State>({
   const track = useMaterial({ material: ceramic, props: { elevation: -3.2 } });
   const thumb = useMaterial({
     material: ceramic,
-    props: { color: buttonColors.secondary },
+    props: { color: buttonColors().secondary },
   });
   const well = useMaterial({ material: hoverWell, props: {} });
 

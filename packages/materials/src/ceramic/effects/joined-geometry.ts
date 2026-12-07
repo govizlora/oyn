@@ -51,7 +51,7 @@ fn shadeCeramicGroove(face:vec4f,g:CeramicGeometry,in:VertexOut,section:InsetSec
     }else{
       var cut=g;
       cut.normal=grooveNormal(g.normal,slope);
-      lit=lightCeramic(glaze,cut,frame.viewportLight.zw,1.0f);
+      lit=lightCeramic(glaze,cut,frame.viewportLight.zw);
     }
     // Only the opposing groove wall blocks light across the cut.
     let lamp=ceramicLightDirection(frame.viewportLight.zw-g.position,glaze.reflection.x);

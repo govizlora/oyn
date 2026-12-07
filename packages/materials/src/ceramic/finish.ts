@@ -13,6 +13,10 @@ export type CeramicOptions = {
   wallLight?: boolean;
   /** Horizontal distance from the opening to the flat floor, in CSS pixels. */
   insetWallWidth?: number;
+  /** Fraction of geometric light blockage applied inside a recess, in [0, 1]. */
+  insetKeyOcclusion?: number;
+  insetEdgeOcclusion?: number;
+  insetAmbientOcclusion?: number;
   /**
    * Projected-shadow light height above the ground. At or below the face only contact shadow remains.
    * @defaultValue 128
@@ -40,19 +44,18 @@ export type CeramicOptions = {
   rim?: number;
   /**
    * Surface-reflection light height, separate from shadow projection.
-   * @defaultValue 42
+   * @defaultValue 48
    */
   lightZ?: number;
-  /**
-   * Reflection intensity.
-   * @defaultValue 1
-   */
-  reflectionStrength?: number;
+  /** Brightness of the fixed horizon reflected in the glaze. Defaults to 1. */
+  roomLightStrength?: number;
   /**
    * Specular sharpness multiplier.
    * @defaultValue 0.65
    */
   sharpness?: number;
+  /** Additional angular spread along a sloped contour, in degrees. */
+  alongEdgeSpread?: number;
   /**
    * Reflected light on the receiver outside a raised surface.
    * @defaultValue 0.025
@@ -60,15 +63,20 @@ export type CeramicOptions = {
   darkFrost?: number;
   /** Outer glow reach in CSS pixels per pixel of positive elevation. */
   frostSpread?: number;
-  /** Directional face gradient. Zero disables it; negative values reverse the light. */
-  faceGradient?: number;
+  /** Effective emitter radii and side lamp height, all in CSS pixels. */
+  coreRadius?: number;
+  mainDiffuserRadius?: number;
+  sideDiffuserRadius?: number;
+  sideLightHeight?: number;
+  /** @deprecated Use sideDiffuserRadius. Low side diffuser radius as a multiple of the main diffuser radius. */
+  sideDiffuserScale?: number;
   /** Enable the circular reflection and halo on the face. Defaults to false. */
   pointerGlow?: boolean;
   /** Peak brightness of the face reflection. Values above 1 can exceed white in HDR. */
   pointerGlowStrength?: number;
-  /** Radius of the soft lamp in CSS pixels. */
+  /** @deprecated Use coreRadius and the independent diffuser radii. */
   pointerGlowRadius?: number;
-  /** Soft diffuser radius as a multiple of the lamp radius. */
+  /** @deprecated Use mainDiffuserRadius. Soft diffuser radius as a multiple of the lamp radius. */
   pointerGlowSpread?: number;
   /** Soft limit on horizontal light offset before shadow projection, in CSS pixels. */
   shadowDistanceLimit?: number;
@@ -117,6 +125,19 @@ function ceramicPigment(color: string | undefined, scheme: ColorScheme) {
 
 export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredColorScheme()) {
   const settings = { ...defaults };
+  // Resolve the former coupled controls before applying explicit pixel overrides.
+  const { pointerGlowRadius, pointerGlowSpread, sideDiffuserScale } = options;
+  for (const [key, value] of Object.entries({ pointerGlowRadius, pointerGlowSpread, sideDiffuserScale })) {
+    if (value !== undefined && (!Number.isFinite(value) || !Number.isFinite(Math.fround(value)) || value < 0))
+      throw Error(`Invalid Ceramic ${key}.`);
+  }
+  if (pointerGlowRadius !== undefined || pointerGlowSpread !== undefined || sideDiffuserScale !== undefined) {
+    const lamp = pointerGlowRadius ?? defaults.coreRadius / 0.76;
+    const diffuser = lamp * (pointerGlowSpread ?? 6);
+    settings.coreRadius = 0.76 * lamp;
+    settings.mainDiffuserRadius = diffuser;
+    settings.sideDiffuserRadius = diffuser * (sideDiffuserScale ?? 6);
+  }
   for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
     const value = options[key];
     if (value !== undefined) settings[key] = value;
@@ -125,16 +146,20 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
     if (
       !Number.isFinite(value) ||
       !Number.isFinite(Math.fround(value)) ||
-      (value < 0 && !["elevation", "faceGradient"].includes(name))
+      (value < 0 && name !== "elevation")
     )
       throw Error(`Invalid Ceramic ${name}.`);
   }
   for (const key of [
     "shadowStrength",
     "contactShadowStrength",
+    "insetKeyOcclusion",
+    "insetEdgeOcclusion",
+    "insetAmbientOcclusion",
   ] as const) {
     if (settings[key] > 1) throw Error(`Ceramic ${key} must be in [0, 1].`);
   }
+  if (settings.alongEdgeSpread > 45) throw Error("Ceramic alongEdgeSpread must be in [0, 45].");
   const lightHeight = Math.fround(settings.shadowLightHeight);
   const validateSignedElevation = (value: number) => {
     if (!Number.isFinite(value) || !Number.isFinite(Math.fround(value)))
@@ -150,7 +175,7 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
     throw Error("Ceramic surfaceContactShade must be in [0, 1].");
   if (options.pointerGlow !== undefined && typeof options.pointerGlow !== "boolean")
     throw Error("Ceramic pointerGlow must be a boolean.");
-  const { pointerGlowStrength, pointerGlowRadius } = settings;
+
   if (options.wallLight !== undefined && typeof options.wallLight !== "boolean")
     throw Error("Ceramic wallLight must be a boolean.");
   const values = [
@@ -168,16 +193,16 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
     settings.shadowStrength,
     settings.contactShadowStrength,
     settings.lightZ,
-    settings.reflectionStrength,
+    settings.roomLightStrength,
     settings.sharpness,
     settings.darkFrost,
-    2, 0, 0,
-    options.pointerGlow ? pointerGlowStrength : 0,
-    settings.faceGradient,
-    settings.pointerGlowSpread,
-    pointerGlowRadius,
-    0,
-    Number(options.wallLight ?? false), 0, settings.insetWallWidth, 0,
+    settings.sideLightHeight, settings.insetKeyOcclusion, settings.insetEdgeOcclusion,
+    options.pointerGlow ? settings.pointerGlowStrength : 0,
+    settings.sideDiffuserRadius,
+    settings.mainDiffuserRadius,
+    settings.coreRadius,
+    (settings.alongEdgeSpread * Math.PI / 180) ** 2,
+    Number(options.wallLight ?? false), 0, settings.insetWallWidth, settings.insetAmbientOcclusion,
   ];
   return {
     values,

@@ -115,7 +115,8 @@ surfaces rather than allocating one per element.
 | `maxElevation` | Nonnegative exterior-space budget, not a clamp or animation target; omission reserves initial height |
 | `color`        | Optional HEX or numeric `rgb()` pigment, or a `light-dark()` pair. Defaults to transparent |
 | `surfaceContactShade` | Fraction of pigment brightness lost as the face lowers to the ground, from 0 to 1. Defaults to 0 |
-| `faceGradient` | Strength of the directional face shading. Zero disables it. Negative values reverse its direction. |
+| `coreRadius`, `mainDiffuserRadius`, `sideDiffuserRadius` | Key light core, Key light halo and Edge light radii in CSS pixels. |
+| `sideLightHeight` | Height of the Edge light above the raised face or recess opening, in CSS pixels. |
 | `light`        | Pointer/fixed source, viewport position, and independent leave/blur/hidden policies                  |
 
 Reserve animation overshoot with `maxElevation`; elevation changes alone do not
@@ -125,7 +126,7 @@ stay below `shadowLightHeight`. Values must fit finite f32 numbers.
 
 `light` defaults to pointer, fallback position `(100, 100)`, and `hold` on leave,
 blur and hidden. `return` jumps immediately to the fallback; it is not animation.
-`source: "fixed"` fixes the main lamp, not the independent pointer backlight.
+`source: "fixed"` fixes the position used by the Key light, Edge light and Shadow light. Ground glow still follows the pointer.
 
 The full typed option reference is [CeramicOptions](https://github.com/govizlora/oyn/blob/main/packages/materials/src/ceramic/finish.ts);
 [ceramicDefaults](https://github.com/govizlora/oyn/blob/main/packages/materials/src/ceramic/defaults.ts) exposes the preset. Numeric

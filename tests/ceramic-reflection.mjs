@@ -12,13 +12,13 @@ import { ceramicLightingWGSL } from "../packages/materials/dist/ceramic/effects/
 
 // Coverage cannot amplify or saturate radiance. Test the production function,
 // including deliberately overbright lobes and fully/subpixel-covered edges.
-const cases = [0, 1, 100].flatMap((reflectionStrength) =>
+const cases = [0, 1, 100].flatMap((pointerGlowStrength) =>
   [0, 0.01, 0.25, 0.5, 1].map((mask) => ({
     mask,
     values: Array.from(
       createCeramicMaterial({
-        shadowStrength: 0, contactShadowStrength: 0, faceGradient: 0, pointerGlow: true,
-        reflectionStrength,
+        shadowStrength: 0, contactShadowStrength: 0, pointerGlow: true,
+        pointerGlowStrength,
       }).parameters.snapshot(),
     ),
   })),
@@ -29,15 +29,14 @@ const profileCases = [0.01, 1, 4, 8, 15, 64].flatMap(depth =>
     const width = Math.fround(value);
     const samples = [[-1, 0, 0], [width + 1, depth, 0], [width, width ? depth : 0, 0]];
     if (width > 0) {
-      const k = 25.5;
       for (const t of [0, 0.02, 0.2, 0.5, 0.9]) {
-        const v = 1 - t, den = 1 + k * t;
-        samples.push([width * t, depth * (1 - v ** 3 / den),
-          depth / width * (3 * v ** 2 / den + k * v ** 3 / den ** 2)]);
+        const u = Math.sqrt(t);
+        const v = 1 - u;
+        samples.push([width * t, depth * (1 - v ** 3), Math.atan2(3 * depth * v ** 2, 2 * width * u)]);
       }
     }
-    return samples.flatMap(([distance, drop, slope]) =>
-      [[true, drop], [false, slope]].map(([height, expected]) =>
+    return samples.flatMap(([distance, drop, angle]) =>
+      [[true, drop], [false, angle]].map(([height, expected]) =>
         ({depth, width, distance, height, expected})));
   })
 );
@@ -78,7 +77,7 @@ try {
         profileCases
           .map(
             (c, i) =>
-              `{ let profile=insetProfile(${c.distance},${c.width},${c.depth}); result[${cases.length + i}]=${c.height ? "profile.x" : "profile.y/profile.z"}; }`,
+              `{ let profile=insetProfile(${c.distance},${c.width},${c.depth}); result[${cases.length + i}]=${c.height ? "profile.x" : "atan2(profile.y,profile.z)"}; }`,
           )
           .join("\n") +
         contourCases.map(({ inset, x, y }, i) => `{
@@ -98,8 +97,8 @@ try {
         optics.floating.w=2.0f;
         optics.shape.z=3.0f;
         optics.reflection=vec4f(24,1,1,0);
-        optics.gradient.y=5.6f;
-        optics.gradient.z=40.0f;
+        optics.gradient.y=224.0f;
+        optics.gradient.z=30.4f;
         let normal=vec3f(0,0,1);
         let peak=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
         result[${lightingStart}]=peak.r;
@@ -108,16 +107,18 @@ try {
         result[${lightingStart + 3}]=glazeFresnel(1,transmittedCosine(1));
         result[${lightingStart + 4}]=glazeFresnel(0,transmittedCosine(0));
         optics.colorMode=vec4f(1,0,0,1);
-        let scattered=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
-        result[${lightingStart + 5}]=scattered.r-scattered.g;
-        optics.gradient.z=5.0f;
+        let highlight=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
+        result[${lightingStart + 5}]=highlight.r-highlight.g;
+        optics.gradient.z=3.8f;
+        optics.gradient.y=28.0f;
         let offset=vec2f(25,0);
         let diffuseLamp=ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),0,vec4f(0)).r;
         optics.gradient.y=0.0f;
         result[${lightingStart + 6}]=diffuseLamp-ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),0,vec4f(0)).r;
 
         optics.floating.x=2.0f;
-        optics.gradient.y=5.6f;
+        optics.gradient.x=168.0f;
+        optics.gradient.y=28.0f;
         let shoulder=normalize(vec3f(1,0,1));
         let fromRight=ceramicGlaze(optics,shoulder,ceramicLamps(optics,offset),vec2f(0,1),0,vec4f(0));
         let fromLeft=ceramicGlaze(optics,shoulder,ceramicLamps(optics,-offset),vec2f(0,1),0,vec4f(0));
@@ -128,13 +129,37 @@ try {
         let mid=ceramicShoulder(0.5f*du);
         result[${lightingStart + 8}]=(4.0f*mid.x/mid.y-next.x/next.y-3.0f*start.x/start.y)/du;
         result[${lightingStart + 9}]=normalize(ceramicShoulder(1)).x;
+        let farLamp=ceramicLamps(optics,vec2f(400,0));
+        let centerLamp=ceramicLamps(optics,vec2f(0));
+        let farWide=ceramicGlaze(optics,shoulder,farLamp,vec2f(1),1,vec4f(0)).r;
+        let centerWide=ceramicGlaze(optics,normal,centerLamp,vec2f(1),1,vec4f(0)).r;
+        optics.gradient.x=56.0f;
+        result[${lightingStart + 10}]=farWide-ceramicGlaze(optics,shoulder,farLamp,vec2f(1),1,vec4f(0)).r;
+        result[${lightingStart + 11}]=centerWide-ceramicGlaze(optics,normal,centerLamp,vec2f(1),1,vec4f(0)).r;
+        let oblique=ceramicLamps(optics,vec2f(400,64));
+        optics.gradient.x=0;
+        optics.gradient.y=0;
+        let footprint=vec2f(1,0);
+        let round=ceramicGlaze(optics,shoulder,oblique,footprint,1,vec4f(0)).r;
+        let flat=ceramicGlaze(optics,normal,centerLamp,footprint,1,vec4f(0)).r;
+        optics.gradient.w=0.04f;
+        result[${lightingStart + 12}]=ceramicGlaze(optics,shoulder,oblique,footprint,1,vec4f(0)).r-round;
+        result[${lightingStart + 13}]=ceramicGlaze(optics,normal,centerLamp,footprint,1,vec4f(0)).r-flat;
+        let lampsOff=vec2f(0);
+        optics.reflection.y=2.0f;
+        let roomOnly=ceramicGlaze(optics,shoulder,centerLamp,lampsOff,1,vec4f(0));
+        result[${lightingStart + 14}]=roomOnly.r;
+        optics.reflection.y=0.0f;
+        result[${lightingStart + 15}]=ceramicGlaze(optics,shoulder,centerLamp,lampsOff,1,vec4f(0)).r;
+        let glint=ceramicGlaze(optics,normal,centerLamp,vec2f(1),1,vec4f(0));
+        result[${lightingStart + 16}]=glint.r;
       }`,
       });
       const pipeline = device.createComputePipeline({
         layout: "auto",
         compute: { module, entryPoint: "main" },
       });
-      const size = (lightingStart + 10) * 4;
+      const size = (lightingStart + 17) * 4;
       const output = device.createBuffer({
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
@@ -173,6 +198,13 @@ try {
       contourCases,
     },
   );
+  assert.ok(actual.pop() > 0, "The pointer highlight survives with room light off");
+  assert.equal(actual.pop(), 0, "Room light can be extinguished independently");
+  assert.ok(actual.pop() > 0, "Room light reaches the shoulder with both pointer lights off");
+  assert.equal(actual.pop(), 0, "Along-edge spread preserves the face highlight");
+  assert.ok(actual.pop() > 0, "Along-edge spread reaches farther along the shoulder");
+  assert.equal(actual.pop(), 0, "Widening the side diffuser preserves the on-axis HDR core");
+  assert.ok(actual.pop() > 0.05, "Widening the side diffuser lights a shoulder 400 pixels away");
   assert.equal(actual.pop(), 1, "The silhouette normal points horizontally outward");
   assert.ok(Math.abs(actual.pop()) < 0.00001, "The shoulder adds zero curvature at its inner join");
   assert.ok(actual.pop() > 0.25, "The low diffuser follows the pointer around the shoulder");
@@ -180,7 +212,7 @@ try {
   assert.ok(actual.at(-6) > 1.9 && actual.at(-6) < 2);
   assert.deepEqual(actual.slice(-5, -3), [1, 1], "Emitter brightness reaches HDR while coverage and SDR stop at white");
   assert.ok(Math.abs(actual.at(-3) - 0.04) < 1e-6 && actual.at(-2) === 1, "Dielectric reflectance at normal and grazing incidence");
-  assert.ok(actual.at(-1) > 0, "Pigment tints the light returning from inside the body");
+  assert.equal(actual.at(-1), 0, "Red pigment preserves the neutral color of the glaze highlight");
   cases.forEach((c, i) => {
     const full = actual[Math.floor(i / 5) * 5 + 4];
     assert.ok(
@@ -212,7 +244,7 @@ try {
           document.body.append(host);
           const rect = host.getBoundingClientRect();
           const material = createCeramicMaterial({
-            elevation, rim: 6, pointerGlow, pointerGlowStrength: 0.84, pointerGlowRadius, shadowStrength: 0, contactShadowStrength: 0, faceGradient: 0, darkFrost: 0,
+            elevation, rim: 6, pointerGlow, pointerGlowStrength: 0.84, pointerGlowRadius, shadowStrength: 0, contactShadowStrength: 0, darkFrost: 0,
             light: { source: "fixed", position: { x: rect.left + x, y: rect.top + y } },
           });
           engine.entries.set(host, { element: host, material });
@@ -224,7 +256,7 @@ try {
     idle.style.cssText = "width:96px;height:48px;border-radius:10px";
     document.body.append(idle);
     engine.entries.set(idle, { element: idle, material: createCeramicMaterial({
-      color: "#000", elevation: 8, rim: 7, faceGradient: 0, darkFrost: 0,
+      color: "#000", elevation: 8, rim: 7, darkFrost: 0,
     }) });
     hosts.push(idle);
     engine.start();
@@ -286,7 +318,7 @@ try {
         host.style.cssText = "width:96px;height:48px;border-radius:10px";
         document.body.append(host);
         const r = host.getBoundingClientRect();
-        const material = createCeramicMaterial({elevation, color: "#ddd", faceGradient: 0,
+        const material = createCeramicMaterial({elevation, color: "#ddd",
           lightZ: 24, shadowLightHeight: 480, shadowLightSize: 240,
           light: {source: "fixed", position: {x: r.left+x, y: r.top+24}}});
         engine.entries.set(host, {element: host, material});

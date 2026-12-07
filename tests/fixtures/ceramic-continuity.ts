@@ -14,11 +14,11 @@ const cases: (CeramicOptions & { name: string; background: string })[] = [
   },
   {
     name: "frost",
-    faceGradient: 0,
     shadowStrength: 0,
     contactShadowStrength: 0,
     darkFrost: 0.1, // Resolve the spatial profile above 8-bit readback noise.
-    reflectionStrength: 0,
+    frostSpread: 0.625,
+    roomLightStrength: 0,
     background: "#101010",
   },
   { name: "dark", color: "#0c0c0c", background: "#181818" },

@@ -1,8 +1,11 @@
-const neutral = "light-dark(#f5f5f5, #0a0a0a)";
+import defaults from "./button-defaults.json";
 
-export const buttonColors = {
-  primary: "light-dark(#000, #e3e3e3)",
-  secondary: neutral,
-  ghost: neutral,
-  destructive: "#af2838",
-} as const;
+export function buttonColors(colors = defaults.colors) {
+  const neutral = `light-dark(${colors.white}, ${colors.black})`;
+  return {
+    primary: `light-dark(${colors.black}, ${colors.white})`,
+    secondary: neutral,
+    ghost: neutral,
+    destructive: "#af2838",
+  };
+}
