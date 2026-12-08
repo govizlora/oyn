@@ -1,13 +1,12 @@
-"use client";
 import { useState } from "react";
 import type { Settings } from "./button-settings";
 
 export function SaveDefaults({
   settings,
-  onSaved,
+  legacy = false,
 }: {
   settings: Settings;
-  onSaved?: () => void;
+  legacy?: boolean;
 }) {
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{
@@ -17,14 +16,13 @@ export function SaveDefaults({
   async function save() {
     setSaving(true);
     try {
-      const response = await fetch("/api/button-defaults/", {
+      const response = await fetch(legacy ? "/api/button-defaults/?material=legacy" : "/api/button-defaults/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(settings),
       });
       if (!response.ok) throw Error();
-      setResult({ settings, message: "Saved Button and Ceramic defaults." });
-      onSaved?.();
+      setResult({ settings, message: legacy ? "Saved Ceramic Legacy defaults." : "Saved Button and Ceramic defaults." });
     } catch {
       setResult({
         settings,

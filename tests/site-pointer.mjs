@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { PNG } from "pngjs";
 import { chromium, devices } from "playwright";
@@ -547,46 +548,15 @@ try {
   }
   await desktop.mouse.up();
   await desktop.emulateMedia({ reducedMotion: "no-preference" });
-  const lab = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
-  await lab.goto(url + "/lab/");
-  const tuning = lab.getByRole("complementary", { name: "Surface tuning" });
-  assert.deepEqual(await tuning.locator("summary").allTextContents(), ["Button behavior", "Ceramic material"]);
-  await tuning.getByText("Button behavior", { exact: true }).click();
-  const pressInput = lab.getByRole("spinbutton", { name: "Press travel (px)", exact: true });
-  await pressInput.fill("6.375");
-  await pressInput.press("Enter");
-  assert.equal(await lab.getByRole("slider", { name: "Press travel (px)", exact: true }).inputValue(), "6.375");
-  const labButton = lab.getByRole("button", { name: "Press", exact: true }).first();
-  await labButton.locator("canvas").waitFor();
-  await labButton.hover();
-  const tapHeights = await labButton.evaluate(async button => {
-    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-    await frame();
-    const heights = [];
-    const write = GPUQueue.prototype.writeBuffer;
-    GPUQueue.prototype.writeBuffer = function(buffer, offset, data, ...args) {
-      if (buffer.size === 128) heights.push(data[1]);
-      return write.call(this, buffer, offset, data, ...args);
-    };
-    try {
-      for (const type of ["pointerdown", "pointerup"]) {
-        button.dispatchEvent(new PointerEvent(type, {
-          bubbles: true, isPrimary: true, pointerType: "mouse", pointerId: 1,
-          buttons: type === "pointerdown" ? 1 : 0,
-        }));
-      }
-      await frame();
-      await frame();
-      return heights;
-    } finally {
-      GPUQueue.prototype.writeBuffer = write;
+  const backgroundPage = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  for (const route of ["/about/", "/docs/", "/docs/components/", "/docs/components/button/", "/docs/components/side-nav/", "/docs/components/tabs/", "/r-33573d6e8193c3ff/index.html"]) {
+    await backgroundPage.goto(url + route);
+    for (const [scheme, expected] of [["light", "rgb(239, 239, 239)"], ["dark", "rgb(10, 10, 10)"]]) {
+      await backgroundPage.emulateMedia({ colorScheme: scheme });
+      assert.equal(await backgroundPage.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), expected, route);
     }
-  });
-  const hoverHeight = Number(await lab.getByRole("spinbutton", { name: "Resting elevation (px)", exact: true }).inputValue())
-    + Number(await lab.getByRole("spinbutton", { name: "Hover and focus offset (px)", exact: true }).inputValue());
-  assert.deepEqual(tapHeights, [hoverHeight - 6.375, hoverHeight], "A same-frame tap subtracts the exact press distance once and restores hover");
-
-  await lab.close();
+  }
+  await backgroundPage.close();
   const vertical = desktop.getByRole("group", { name: "Zoom controls" });
   await vertical.getByRole("button", { name: "Zoom in" }).press("Space");
   const [upper, lower] = await vertical.locator("canvas").evaluateAll(canvases =>

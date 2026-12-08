@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/oyn/button";
-import { ThemeSwitch } from "./theme-switch";
+import { ThemeSwitch } from "../theme-switch";
 
 import { profiles } from "./project-profiles";
 
@@ -22,7 +22,6 @@ export function Header() {
         {[
           ["Docs", "/docs/"],
           ["Components", "/docs/components/"],
-          ["Lab", "/lab/"],
         ].map(([label, href]) => {
           const current =
             path === href

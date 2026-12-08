@@ -4,7 +4,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 7456",
+    "dev": "next dev --webpack --port 7456",
     "build": "next build"
   },
   "dependencies": {

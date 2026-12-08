@@ -1,5 +1,6 @@
 @layer base, oyn;
 @import "../../typography.css";
+@import "../public/page-background.css";
 
 :root { --oyn-orange: #ff6e00; }
 
@@ -90,16 +91,11 @@
 }
 
 :root {
-  color-scheme: light dark;
-  background: light-dark(var(--page-light, #f5f5f5), #0a0a0a);
   color: light-dark(#171717, #f5f5f5);
   font-family: var(--oyn-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
-:root:has(.recorder-demo) { --page-light: #efefef; }
 @media (pointer: coarse) { :root { overscroll-behavior: none; } }
 body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 
@@ -123,8 +119,6 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .project-link { padding: .375rem; }
 .project-icon { width: 1rem; height: 1rem; }
 .project-name { display: none; }
-.theme-track { font-size: .75rem; line-height: 1rem; }
-.theme-option { display: grid; place-items: center; padding: .375rem; }
 
 .home-page { flex: 1; flex-direction: column; padding-block: 2.5rem 3rem; }
 .home-wordmark { margin: 0; aspect-ratio: 1388.626 / 448; width: clamp(7rem, 16vw, 11rem); }

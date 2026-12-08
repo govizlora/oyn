@@ -2,7 +2,8 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { SunIcon, MoonIcon } from "@phosphor-icons/react";
 import { Tabs, TabsTab } from "@ui-sdk/react/tabs";
-import { TabsList } from "@/components/ui/oyn/tabs";
+import { TabsList } from "../registry/ceramic/tabs";
+import "./theme-switch.css";
 const themes = { Light: SunIcon, Dark: MoonIcon } as const;
 type Theme = keyof typeof themes;
 const getSystem = () => matchMedia("(prefers-color-scheme: dark)");

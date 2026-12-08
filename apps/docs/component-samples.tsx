@@ -6,7 +6,7 @@ import { StarIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { ceramic, useMaterial } from "@oyn/react";
 import { RecessedCode } from "./code-block";
-import { ThemeSwitch } from "./theme-switch";
+import { ThemeSwitch } from "../theme-switch";
 
 const numbers = ["01", "02", "03"];
 

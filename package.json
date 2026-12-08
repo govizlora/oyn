@@ -9,10 +9,11 @@
     "dev": "npm run build && npm run dev --workspace=@oyn/docs",
     "build": "npm run build --workspace=@oyn/core --workspace=@oyn/materials --workspace=@oyn/react && npm run check:architecture",
     "test": "npm run build && node tests/material-core.mjs && node tests/ceramic-elevation.mjs && node tests/ceramic-light.mjs && node tests/package-entrypoints.mjs && node tests/machined-materials.mjs",
-    "test:browser": "npm run build:site && node tests/material-lifecycle.mjs && node tests/ceramic-policy.mjs && node tests/ceramic-continuity.mjs && node tests/ceramic-shadow.mjs && node tests/ceramic-reflection.mjs && node tests/ceramic-contact-composition.mjs && node tests/particle-browser.mjs && node tests/site-pointer.mjs && node tests/machined-browser.mjs",
+    "test:browser": "npm run build:site && node tests/material-lifecycle.mjs && node tests/ceramic-policy.mjs && node tests/ceramic-continuity.mjs && node tests/ceramic-shadow.mjs && node tests/ceramic-reflection.mjs && node tests/ceramic-contact-composition.mjs && node tests/particle-browser.mjs && node tests/site-pointer.mjs && node tests/machined-browser.mjs && node tests/lab.mjs",
     "check:architecture": "node tools/check-architecture.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev:lab": "npm run dev --workspace=@oyn/lab"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
@@ -30,6 +31,7 @@
     "packages/core",
     "packages/materials",
     "packages/react",
-    "apps/docs"
+    "apps/docs",
+    "apps/lab"
   ]
 }

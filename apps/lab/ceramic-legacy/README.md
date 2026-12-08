@@ -1,0 +1,1 @@
+Legacy Lab uses the Ceramic material from `62266b7429d6759c8443fd4bd4db69518f48ff88`, the last commit before the unified shader. The lab shares the current preview layout and button interactions. Its material controls, saved defaults and session draft are independent of Surface Lab.
