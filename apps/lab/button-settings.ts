@@ -27,9 +27,8 @@ const dials = {
     insetEdgeOcclusion: ["Edge light shadow", 0, 1, 0.01, "Controls how much the rim blocks the Edge light reflection.", "Direct light shadows"],
     insetAmbientOcclusion: ["Ambient occlusion", 0, 1, 0.01, "Darkens areas that see less sky. Zero removes this darkening.", "Ambient shadow"],
     lightZ: ["Key light height (px)", 0, 512, 1, "Height above the face or recess opening. Lower the Key light for a shallower angle.", keyLight],
-    pointerGlowStrength: ["Pointer brightness", 0, 16, 0.005, "Scales the bright core, soft halo and edge glint together. At zero, only the Room light contributes to the glaze reflection.", "Pointer lights"],
-    coreRadius: ["Bright core radius (px)", 0, 640, 0.01, "Radius of the bright emitter at the center of the Key light.", keyLight],
-    mainDiffuserRadius: ["Soft halo radius (px)", 0, 4096, 1, "Radius of the soft emitter around the Key light’s bright core. Both share a height.", keyLight],
+    pointerGlowStrength: ["Pointer brightness", 0, 16, 0.005, "Scales the Key light and Edge light together. At zero, only the Room light contributes to the glaze reflection.", "Pointer lights"],
+    coreRadius: ["Key light radius (px)", 0, 640, 0.01, "Radius of the circular emitter. A wider light gives a larger reflection and softens shadows inside a recess.", keyLight],
     sideDiffuserRadius: ["Edge light radius (px)", 0, 8192, 1, "Widen the Edge light to catch more distant curved edges. Zero turns it off.", edgeLight],
     sideLightHeight: ["Edge light height (px)", 0, 512, 1, "Height above the face or recess opening. Raise the Edge light to illuminate deeper walls.", edgeLight],
     roomLightStrength: ["Room light brightness", 0, 16, 0.01, "Brightens the fixed reflection along curved edges, including the side facing away from the pointer.", "Room light"],
@@ -64,7 +63,7 @@ function fieldGroup(category: string, scope: string, title = category): FieldGro
 export const tunerSections: TunerSection[] = [
   { title: "Shared light sources", groups: [
     fieldGroup("Pointer lights", "Key light and Edge light follow the pointer and share one brightness control."),
-    fieldGroup(keyLight, "The bright spot and its soft halo reflect together.", `1 · ${keyLight}`),
+    fieldGroup(keyLight, "Glaze polish sets how softly the reflection fades.", `1 · ${keyLight}`),
     fieldGroup(edgeLight, "Lights the curved edge facing the pointer.", `2 · ${edgeLight}`),
     fieldGroup("Room light", "The room reflects in the glaze even when the pointer lights are off.", "3 · Room light"),
   ] },

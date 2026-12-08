@@ -17,7 +17,6 @@
   "insetAmbientOcclusion": 1,
   "insetWallWidth": 8,
   "coreRadius": 4,
-  "mainDiffuserRadius": 32,
   "sideDiffuserRadius": 120,
   "sideLightHeight": 6,
   "alongEdgeSpread": 0

@@ -115,7 +115,7 @@ surfaces rather than allocating one per element.
 | `maxElevation` | Nonnegative exterior-space budget, not a clamp or animation target; omission reserves initial height |
 | `color`        | Optional HEX or numeric `rgb()` pigment, or a `light-dark()` pair. Defaults to transparent |
 | `surfaceContactShade` | Fraction of pigment brightness lost as the face lowers to the ground, from 0 to 1. Defaults to 0 |
-| `coreRadius`, `mainDiffuserRadius`, `sideDiffuserRadius` | Key light core, Key light halo and Edge light radii in CSS pixels. |
+| `coreRadius`, `sideDiffuserRadius` | Key light and Edge light radii in CSS pixels. |
 | `sideLightHeight` | Height of the Edge light above the raised face or recess opening, in CSS pixels. |
 | `light`        | Pointer/fixed source, viewport position, and independent leave/blur/hidden policies                  |
 

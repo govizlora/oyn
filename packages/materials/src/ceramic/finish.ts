@@ -65,7 +65,6 @@ export type CeramicOptions = {
   frostSpread?: number;
   /** Effective emitter radii and side lamp height, all in CSS pixels. */
   coreRadius?: number;
-  mainDiffuserRadius?: number;
   sideDiffuserRadius?: number;
   sideLightHeight?: number;
   /** @deprecated Use sideDiffuserRadius. Low side diffuser radius as a multiple of the main diffuser radius. */
@@ -76,7 +75,7 @@ export type CeramicOptions = {
   pointerGlowStrength?: number;
   /** @deprecated Use coreRadius and the independent diffuser radii. */
   pointerGlowRadius?: number;
-  /** @deprecated Use mainDiffuserRadius. Soft diffuser radius as a multiple of the lamp radius. */
+  /** @deprecated Use sideDiffuserRadius. Legacy multiplier used to resolve the Edge light radius. */
   pointerGlowSpread?: number;
   /** Soft limit on horizontal light offset before shadow projection, in CSS pixels. */
   shadowDistanceLimit?: number;
@@ -135,7 +134,6 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
     const lamp = pointerGlowRadius ?? defaults.coreRadius / 0.76;
     const diffuser = lamp * (pointerGlowSpread ?? 6);
     settings.coreRadius = 0.76 * lamp;
-    settings.mainDiffuserRadius = diffuser;
     settings.sideDiffuserRadius = diffuser * (sideDiffuserScale ?? 6);
   }
   for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
@@ -199,7 +197,7 @@ export function ceramicFinish(options: CeramicOptions = {}, scheme = preferredCo
     settings.sideLightHeight, settings.insetKeyOcclusion, settings.insetEdgeOcclusion,
     options.pointerGlow ? settings.pointerGlowStrength : 0,
     settings.sideDiffuserRadius,
-    settings.mainDiffuserRadius,
+    0,
     settings.coreRadius,
     (settings.alongEdgeSpread * Math.PI / 180) ** 2,
     Number(options.wallLight ?? false), 0, settings.insetWallWidth, settings.insetAmbientOcclusion,

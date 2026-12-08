@@ -24,7 +24,7 @@ fn insetVisibility(p:vec2f,outline:CeramicOutline,section:InsetSection,depth:f32
                    drop:f32,toLight:vec2f,optics:CeramicOptics)->vec2f {
   let b=outline.halfSize;
   let heights=vec2f(optics.reflection.x,optics.floating.x)+drop;
-  let radii=vec2f(optics.gradient.z/0.76f,optics.gradient.x);
+  let radii=vec2f(optics.gradient.z,optics.gradient.x);
   var visible=vec2f(1);
   for(var i=0;i<4;i++){
     let inset=f32(i)*0.25f*clamp(section.distance,0.0f,section.width);

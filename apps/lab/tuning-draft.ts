@@ -10,7 +10,7 @@ export function restoreSettings(draft: unknown, legacy = false): Settings | unde
   if (legacy || !draft || typeof draft !== "object" || !("surface" in draft)) return;
   const surface = draft.surface;
   if (!surface || typeof surface !== "object") return;
-  const { reflectionStrength = 1, scatteringStrength: _removed, ...saved } = surface as Record<string, number>;
+  const { reflectionStrength = 1, scatteringStrength: _removed, mainDiffuserRadius: _halo, ...saved } = surface as Record<string, number>;
   const defaults = {
     roomLightStrength: reflectionStrength,
     insetKeyOcclusion: material.insetKeyOcclusion,
@@ -23,8 +23,7 @@ export function restoreSettings(draft: unknown, legacy = false): Settings | unde
   }
   const { pointerGlowRadius, pointerGlowSpread, sideDiffuserScale = 6, faceGradient, ...retained } =
     saved;
-  const mainDiffuserRadius = pointerGlowRadius * pointerGlowSpread;
   const restored = { ...draft, surface: { ...defaults, ...retained, alongEdgeSpread: material.alongEdgeSpread, coreRadius: 0.76 * pointerGlowRadius,
-    mainDiffuserRadius, sideDiffuserRadius: mainDiffuserRadius * sideDiffuserScale, sideLightHeight: 2 } };
+    sideDiffuserRadius: pointerGlowRadius * pointerGlowSpread * sideDiffuserScale, sideLightHeight: 2 } };
   if (validSettings(restored)) return restored;
 }

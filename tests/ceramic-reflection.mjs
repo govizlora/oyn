@@ -97,7 +97,6 @@ try {
         optics.floating.w=2.0f;
         optics.shape.z=3.0f;
         optics.reflection=vec4f(24,1,1,0);
-        optics.gradient.y=224.0f;
         optics.gradient.z=30.4f;
         let normal=vec3f(0,0,1);
         let peak=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
@@ -110,15 +109,14 @@ try {
         let highlight=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
         result[${lightingStart + 5}]=highlight.r-highlight.g;
         optics.gradient.z=3.8f;
-        optics.gradient.y=28.0f;
         let offset=vec2f(25,0);
-        let diffuseLamp=ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),0,vec4f(0)).r;
-        optics.gradient.y=0.0f;
-        result[${lightingStart + 6}]=diffuseLamp-ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),0,vec4f(0)).r;
+        let polished=ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),1,vec4f(0)).r;
+        optics.reflection.z=0.01f;
+        result[${lightingStart + 6}]=ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),1,vec4f(0)).r-polished;
+        optics.reflection.z=1.0f;
 
         optics.floating.x=2.0f;
         optics.gradient.x=168.0f;
-        optics.gradient.y=28.0f;
         let shoulder=normalize(vec3f(1,0,1));
         let fromRight=ceramicGlaze(optics,shoulder,ceramicLamps(optics,offset),vec2f(0,1),0,vec4f(0));
         let fromLeft=ceramicGlaze(optics,shoulder,ceramicLamps(optics,-offset),vec2f(0,1),0,vec4f(0));
@@ -138,7 +136,6 @@ try {
         result[${lightingStart + 11}]=centerWide-ceramicGlaze(optics,normal,centerLamp,vec2f(1),1,vec4f(0)).r;
         let oblique=ceramicLamps(optics,vec2f(400,64));
         optics.gradient.x=0;
-        optics.gradient.y=0;
         let footprint=vec2f(1,0);
         let round=ceramicGlaze(optics,shoulder,oblique,footprint,1,vec4f(0)).r;
         let flat=ceramicGlaze(optics,normal,centerLamp,footprint,1,vec4f(0)).r;
@@ -208,7 +205,7 @@ try {
   assert.equal(actual.pop(), 1, "The silhouette normal points horizontally outward");
   assert.ok(Math.abs(actual.pop()) < 0.00001, "The shoulder adds zero curvature at its inner join");
   assert.ok(actual.pop() > 0.25, "The low diffuser follows the pointer around the shoulder");
-  assert.ok(actual.pop() > 0.05, "The diffuser illuminates the face outside the core");
+  assert.ok(actual.pop() > 0.001, "Reducing polish spreads the same emitter farther across the face");
   assert.ok(actual.at(-6) > 1.9 && actual.at(-6) < 2);
   assert.deepEqual(actual.slice(-5, -3), [1, 1], "Emitter brightness reaches HDR while coverage and SDR stop at white");
   assert.ok(Math.abs(actual.at(-3) - 0.04) < 1e-6 && actual.at(-2) === 1, "Dielectric reflectance at normal and grazing incidence");
@@ -303,7 +300,8 @@ try {
   assert.ok(brightWidth(rows[2]) > brightWidth(rows[0]), "Core widens on the face");
   assert.ok(rows[3][92] >= rows[1][92], "Wider source covers at least as much of the bevel");
   for (const i of [0, 4, 8]) {
-    assert.ok(rows[i][48] > 180 && rows[i][60] > 20, "Bright core and broad halo at every elevation");
+    assert.ok(rows[i][48] > 180 && rows[i][56] > rows[i][60] && rows[i][60] > rows[i][72],
+      `The key highlight fades away from its center at each elevation: ${[48, 56, 60, 72].map(x => rows[i][x])}`);
   }
   assert.ok(Math.max(...rows[1].slice(85)) > Math.max(...rows[0].slice(85)) + 40, "Glint leaves the rim when the light moves inward");
   // Inspect floor pixels under a mirrored off-axis lamp at two depths.
