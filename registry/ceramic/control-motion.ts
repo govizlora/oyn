@@ -1,10 +1,10 @@
 import type { MotionNumber } from "@oyn/core";
 
-import defaults from "./button-defaults.json";
+import preset from "./button-overrides.json";
 
-const defaultDuration = defaults.behavior.duration;
+const defaultDuration = preset.defaults.duration;
 
-/** Sample an instant-push ease-out, independent of travel distance or frame rate. */
+/** Sample an ease-out, independent of travel distance or frame rate. */
 export function sampleControlMotion(
   origin: number,
   target: number,
@@ -27,6 +27,7 @@ export function createControlMotion(
   let position = initial,
     destination = initial,
     origin = initial,
+    activeDuration = duration,
     started = 0,
     frame = 0;
 
@@ -36,7 +37,7 @@ export function createControlMotion(
     listeners.forEach((notify) => notify(value));
   }
   function advance(time: number) {
-    publish(sampleControlMotion(origin, destination, time - started, duration));
+    publish(sampleControlMotion(origin, destination, time - started, activeDuration));
   }
   function tick(time: number) {
     frame = 0;
@@ -60,8 +61,8 @@ export function createControlMotion(
         listeners.delete(listener);
       };
     },
-    setTarget(value: number, transition: "animate" | "instant" = "animate") {
-      if (transition === "instant" || reduced.matches) {
+    setTarget(value: number, durationMs = duration) {
+      if (durationMs === 0 || reduced.matches) {
         destination = value;
         snap();
         return;
@@ -69,6 +70,7 @@ export function createControlMotion(
       if (value === destination) return;
       const now = view.performance.now();
       if (frame) advance(now);
+      activeDuration = durationMs;
       origin = position;
       started = now;
       destination = value;
@@ -80,7 +82,7 @@ export function createControlMotion(
       listeners.clear();
     },
   } satisfies MotionNumber & {
-    setTarget(value: number, transition?: "animate" | "instant"): void;
+    setTarget(value: number, durationMs?: number): void;
     dispose(): void;
   };
 }

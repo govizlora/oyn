@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
+import preset from "../registry/ceramic/button-overrides.json" with { type: "json" };
 import { PNG } from "pngjs";
 import { chromium, devices } from "playwright";
 import { createStudyPointer } from "../apps/docs/pointer.js";
@@ -662,7 +663,7 @@ try {
     const heights = [];
     const write = GPUQueue.prototype.writeBuffer;
     GPUQueue.prototype.writeBuffer = function(buffer, offset, data, ...rest) {
-      if (buffer.size === 128 && data[1] < 0) heights.push(data[1]);
+      if (buffer.size === 128) heights.push(data[1]);
       return write.call(this, buffer, offset, data, ...rest);
     };
     const pointer = (type, buttons) => link.dispatchEvent(new PointerEvent(type, {
@@ -674,22 +675,23 @@ try {
       await new Promise(resolve => setTimeout(resolve, 250));
       const hover = heights.splice(0);
       pointer("pointerdown", 1);
-      await frame();
-      await frame();
+      await new Promise(resolve => setTimeout(resolve, 100));
       const press = heights.splice(0);
       pointer("pointerup", 0);
-      await frame();
-      await frame();
+      await new Promise(resolve => setTimeout(resolve, 100));
       return { hover, press, release: heights };
     } finally {
       pointer("pointerleave", 0);
       GPUQueue.prototype.writeBuffer = write;
     }
   });
-  assert.ok(travel.hover.some(height => height < 0 && height > -2.79));
-  assert.equal(travel.hover.at(-1), Math.fround(-2.8));
-  assert.deepEqual(travel.press, [Math.fround(-2.8 - 8)]);
-  assert.deepEqual(travel.release, [Math.fround(-2.8)]);
+  const ghostPreset = { ...preset.defaults, ...preset.variants.ghost };
+  const low = Math.min(ghostPreset.restHeight, ghostPreset.hoverHeight);
+  const high = Math.max(ghostPreset.restHeight, ghostPreset.hoverHeight);
+  assert.ok(travel.hover.some(height => height > low && height < high));
+  assert.equal(travel.hover.at(-1), Math.fround(ghostPreset.hoverHeight));
+  assert.equal(travel.press.at(-1), Math.fround(ghostPreset.pressedHeight));
+  assert.equal(travel.release.at(-1), Math.fround(ghostPreset.hoverHeight));
   await desktop.emulateMedia({ reducedMotion: "reduce" });
   const contrastNav = desktop.getByRole("navigation", { name: "High contrast workspace" });
   await contrastNav.getByRole("link", { name: "Favorites" }).click();
@@ -719,8 +721,8 @@ try {
       GPUQueue.prototype.writeBuffer = write;
     }
   });
-  assert.ok(navSamples.some(sample => Math.abs(sample.height + 2.8) < 0.01), "Hover forms a shallow recess");
-  assert.ok(navSamples.some(sample => sample.height === Math.fround(-2.8 - 8)), "Holding a link deepens the recess");
+  assert.ok(navSamples.some(sample => Math.abs(sample.height - ghostPreset.hoverHeight) < 0.01), "Hover follows the Ceramic offset");
+  assert.ok(navSamples.some(sample => sample.height === Math.fround(ghostPreset.pressedHeight)), "Holding a link uses the Ceramic pressed height");
   assert.ok(navSamples.some(sample => sample.lit && sample.height === -5 && sample.position === 0),
     "Reduced motion holds the loading light at the center of the recessed wall");
   await workspace.locator('[href="#projects"][aria-current=page]').waitFor();
@@ -760,15 +762,17 @@ try {
   assert.notEqual(await nativePin.evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
   await fallback.goto(url + "/docs/components/button/");
   const plainButton = fallback.getByRole("button", { name: "Continue", exact: true }).first();
-  const nativeStyle = () => plainButton.evaluate(el => {
-    const style = getComputedStyle(el);
-    return [style.backgroundColor, style.boxShadow];
-  });
+  const assertFallback = async locator => {
+    assert.deepEqual(await locator.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.backgroundColor, style.backgroundImage, style.boxShadow, style.borderTopWidth, style.borderTopStyle];
+    }), ["rgba(0, 0, 0, 0)", "none", "none", "1px", "solid"]);
+  };
   await plainButton.focus();
   await fallback.keyboard.down("Space");
-  assert.deepEqual(await nativeStyle(), ["rgba(0, 0, 0, 0)", "none"]);
+  await assertFallback(plainButton);
   await fallback.keyboard.up("Space");
-  assert.deepEqual(await nativeStyle(), ["rgba(0, 0, 0, 0)", "none"]);
+  await assertFallback(plainButton);
   await fallback.goto(url + "/docs/components/tabs/");
   await fallback.locator("[data-study-cursor]").waitFor({ state: "visible" });
   await fallback
@@ -782,14 +786,18 @@ try {
   assert.equal(await fallback.locator("[data-oyn-active]").count(), 0);
   assert.equal(await fallback.getByRole("tabpanel", { name: "Light" })
     .evaluate(el => getComputedStyle(el).transitionDuration), "0s");
+  for (const selector of ["[data-oyn-track]", "[data-oyn-indicator]", "[data-oyn-tab-panels]"])
+    await assertFallback(fallback.locator(selector).first());
   await fallback.goto(url + "/docs/components/side-nav/");
   const nav = fallback.getByRole("navigation", { name: "Workspace with loading" });
   const projects = nav.getByRole("link", { name: "Projects" });
   const favorites = nav.getByRole("link", { name: "Favorites" });
+  await assertFallback(nav.locator("[data-oyn-nav-indicator]"));
   await projects.focus();
   assert.equal(await nav.locator("[aria-current=page]").innerText(), "Overview");
   await fallback.keyboard.press("Enter");
   await nav.locator('[href="#projects"][aria-busy=true]').waitFor();
+  await assertFallback(projects);
   await favorites.tap();
   await nav.locator('[href="#favorites"][aria-busy=true]').waitFor();
   await nav.locator('[href="#favorites"][aria-current=page]').waitFor();

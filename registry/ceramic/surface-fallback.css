@@ -1,0 +1,9 @@
+@layer oyn {
+  :is([data-oyn-card], [data-oyn-button], [data-oyn-control], [data-oyn-track],
+      [data-oyn-indicator], [data-oyn-tab-panels]):not([data-oyn-active]) {
+    box-sizing: border-box;
+    border: 1px solid currentColor;
+    background: transparent;
+    box-shadow: none;
+  }
+}

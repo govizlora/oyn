@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type Ref } from "react";
+import { useMemo, type Ref } from "react";
 import { mergeProps } from "@ui-sdk/react/primitive";
 import {
   type Material,
@@ -11,47 +11,41 @@ import type { CeramicOptions } from "@oyn/materials";
 import { createCeramicMaterial, useMaterial } from "@oyn/react";
 import { bindAnimatedElevation } from "./animated-elevation";
 
-export const CeramicFactoryContext = createContext(createCeramicMaterial);
 
-// Idle elevation of a flat control.
-const flat = 0;
 const unavailable =
   ":disabled,[aria-disabled=true],[data-disabled],[aria-busy=true],[data-pending]";
 const actionable =
   "button,a[href],summary,[role=button],[role=switch],[role=tab]";
 
 /** UI owns gestures and animation values; Surface only binds and renders them. */
-type ControlState = {
-  rest: number | null;
-  hoverOffset?: number;
-  pressDistance: number;
-  maxElevation?: number;
+type ControlOptions = {
+  restHeight: number;
+  hoverHeight: number;
+  pressedHeight: number;
+  duration: number;
+  pressDuration: number;
+  surface: CeramicOptions;
+  interactionTarget?: (host: HTMLElement) => HTMLElement;
 };
 
-const createControl = (
-  createMaterial: typeof createCeramicMaterial,
-  surface?: CeramicOptions,
-  duration?: number,
-  reservation?: number,
-  interactionTarget?: (host: HTMLElement) => HTMLElement,
-): Material<ControlState> => ({
-  create(initial) {
-    let { rest, hoverOffset, pressDistance } = initial;
-    const maxElevation = Math.max(8, rest ?? flat, reservation ?? 0);
-    const source = createMaterial({
+const createControl = ({
+  restHeight, hoverHeight, pressedHeight, duration, pressDuration, surface, interactionTarget,
+}: ControlOptions): Material<{}> => ({
+  create() {
+    const source = createCeramicMaterial({
       ...surface,
-      elevation: rest ?? flat,
-      maxElevation,
+      elevation: restHeight,
+      maxElevation: Math.max(0, restHeight, hoverHeight, pressedHeight),
     });
-    let respond: (() => void) | undefined;
     // Extend only the binding, preserving the source material's live contract.
-    const material: MaterialInstance<ControlState> = Object.create(source, {
+    const material: MaterialInstance<{}> = Object.create(source, {
+      update: { value: undefined },
       bind: {
         value(context: SurfaceBindingContext) {
           const { motion, binding } = bindAnimatedElevation(
             source,
             context,
-            rest ?? flat,
+            restHeight,
             () => false,
             duration,
           );
@@ -74,7 +68,6 @@ const createControl = (
           let key: string | undefined;
           let pointer: { id: number; inside: boolean } | undefined;
           let wasPressed = false;
-          let pressOrigin = 0;
           let pressFrame = 0;
 
           function releasePointer() {
@@ -90,27 +83,27 @@ const createControl = (
               key = undefined;
               hovered = focused = false;
             }
-            const idle = rest ?? flat;
             const enabled = !disabled && element.matches(actionable);
             const pressed = enabled && (key !== undefined || !!pointer?.inside);
             // A trackpad can send both edges of a tap before the next paint.
             if (pressFrame && enabled && !pressed) return;
-            if (pressed && !wasPressed) pressOrigin = motion.get();
             const target = !enabled
-              ? idle
+              ? restHeight
               : pressed
-                ? pressOrigin - pressDistance
+                ? pressedHeight
                 : hovered || focused
-                  ? hoverOffset === undefined
-                    ? Math.min(-2.8, idle - 1.6)
-                    : idle + hoverOffset
-                  : idle;
+                  ? hoverHeight
+                  : restHeight;
             motion.setTarget(
               target,
-              pressed || wasPressed ? "instant" : "animate",
+              pressed || wasPressed ? pressDuration : duration,
             );
             if (pressed && !wasPressed && !pressFrame) {
-              pressFrame = view.requestAnimationFrame(() => {
+              pressFrame = view.requestAnimationFrame(function finishPress() {
+                if (motion.get() !== pressedHeight && wasPressed) {
+                  pressFrame = view.requestAnimationFrame(finishPress);
+                  return;
+                }
                 pressFrame = 0;
                 update();
               });
@@ -241,14 +234,12 @@ const createControl = (
             },
             options,
           );
-          respond = update;
           update();
           context.signal.addEventListener(
             "abort",
             () => {
               releasePointer();
               view.cancelAnimationFrame(pressFrame);
-              respond = undefined;
             },
             { once: true },
           );
@@ -256,48 +247,22 @@ const createControl = (
         },
       },
     });
-    return Object.assign(material, {
-      update(next: Readonly<ControlState>) {
-        if (
-          rest === next.rest &&
-          hoverOffset === next.hoverOffset &&
-          pressDistance === next.pressDistance
-        )
-          return;
-        ({ rest, hoverOffset, pressDistance } = next);
-        if (respond) respond();
-        return "draw";
-      },
-    });
+    return material;
   },
 });
 
 export function useCeramicControl(
-  rest: number | null,
+  { restHeight, hoverHeight, pressedHeight, duration, pressDuration, surface, interactionTarget }: ControlOptions,
   ref: Ref<HTMLElement> | undefined,
-  options: Pick<
-    ControlState,
-    "hoverOffset" | "pressDistance" | "maxElevation"
-  > & {
-    surface?: CeramicOptions;
-    duration?: number;
-    interactionTarget?: (host: HTMLElement) => HTMLElement;
-  },
 ) {
-  const { surface, duration, maxElevation, interactionTarget, ...interaction } =
-    options;
-  const createMaterial = useContext(CeramicFactoryContext);
   const control = useMemo(
-    () => createControl(createMaterial, surface, duration, maxElevation, interactionTarget),
-    [createMaterial, surface, duration, maxElevation, interactionTarget],
+    () => createControl({ restHeight, hoverHeight, pressedHeight, duration, pressDuration, surface, interactionTarget }),
+    [restHeight, hoverHeight, pressedHeight, duration, pressDuration, surface, interactionTarget],
   );
-  const bind = useMaterial({
-    material: control,
-    props: { rest, ...interaction },
-  });
+  const bind = useMaterial({ material: control, props: {} });
   return {
     ...useMemo(() => mergeProps({ ref: bind }, { ref }), [bind, ref]),
     "data-oyn-control": "",
-    "data-oyn-face": rest === null ? "outline" : rest < 0 ? "well" : "key",
+    "data-oyn-face": restHeight === 0 ? "outline" : restHeight < 0 ? "well" : "key",
   } as const;
 }

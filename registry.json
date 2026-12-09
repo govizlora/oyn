@@ -46,15 +46,61 @@
           "target": "@ui/oyn/surface-radius.css"
         },
         {
-          "path": "registry/ceramic/button-colors.ts",
+          "path": "registry/ceramic/button-preset.ts",
           "type": "registry:ui",
-          "target": "@ui/oyn/button-colors.ts"
+          "target": "@ui/oyn/button-preset.ts"
         },
         {
-          "path": "registry/ceramic/button-defaults.json",
+          "path": "registry/ceramic/button-overrides.json",
           "type": "registry:file",
-          "target": "@ui/oyn/button-defaults.json"
+          "target": "@ui/oyn/button-overrides.json"
+        },
+        {
+          "path": "registry/ceramic/surface-fallback.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/surface-fallback.css"
         }
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/colors.json"
+      ]
+    },
+    {
+      "name": "card",
+      "type": "registry:ui",
+      "title": "Ceramic Card",
+      "dependencies": [
+        "@oyn/react@0.0.0"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/card.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/card.tsx"
+        },
+        {
+          "path": "registry/ceramic/card.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/card.css"
+        },
+        {
+          "path": "registry/ceramic/card-defaults.json",
+          "type": "registry:file",
+          "target": "@ui/oyn/card-defaults.json"
+        },
+        {
+          "path": "registry/ceramic/card-preset.ts",
+          "type": "registry:ui",
+          "target": "@ui/oyn/card-preset.ts"
+        },
+        {
+          "path": "registry/ceramic/surface-fallback.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/surface-fallback.css"
+        }
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/colors.json"
       ]
     },
     {
@@ -100,15 +146,18 @@
           "target": "@ui/oyn/surface-radius.css"
         },
         {
-          "path": "registry/ceramic/button-colors.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/button-colors.ts"
+          "path": "registry/ceramic/button-overrides.json",
+          "type": "registry:file",
+          "target": "@ui/oyn/button-overrides.json"
         },
         {
-          "path": "registry/ceramic/button-defaults.json",
-          "type": "registry:file",
-          "target": "@ui/oyn/button-defaults.json"
+          "path": "registry/ceramic/surface-fallback.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/surface-fallback.css"
         }
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/colors.json"
       ]
     },
     {
@@ -128,6 +177,18 @@
           "path": "registry/ceramic/side-nav.css",
           "type": "registry:ui",
           "target": "@ui/oyn/side-nav.css"
+        }
+      ]
+    },
+    {
+      "name": "colors",
+      "type": "registry:file",
+      "title": "OYN neutral colors",
+      "files": [
+        {
+          "path": "registry/ceramic/colors.css",
+          "type": "registry:file",
+          "target": "@ui/oyn/colors.css"
         }
       ]
     }

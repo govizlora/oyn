@@ -1,3 +1,5 @@
+@import "./colors.css";
+@import "./surface-fallback.css";
 @import "./surface-radius.css";
 
 @layer oyn {
@@ -12,12 +14,15 @@
     padding: var(--oyn-track-gap);
     gap: var(--oyn-track-gap);
     border-radius: var(--oyn-track-radius);
+  }
+  [data-oyn-track][data-oyn-active] {
     color: light-dark(#272727, #ededed);
   }
   [data-oyn-track][data-orientation="vertical"] {
     flex-direction: column;
   }
   [data-oyn-track] > [data-oyn-indicator] {
+    --oyn-surface-color: light-dark(var(--oyn-ceramic-white), var(--oyn-ceramic-black));
     position: absolute;
     left: 0;
     top: 0;
@@ -30,10 +35,6 @@
     height: var(--oyn-indicator-height, var(--active-tab-height));
     pointer-events: none;
     border-radius: max(0px, calc(var(--oyn-track-radius) - var(--oyn-track-gap)));
-  }
-  [data-oyn-track]:not(:has(> [data-oyn-indicator][data-oyn-active]))
-    > :is([aria-selected="true"], [aria-checked="true"]) {
-    text-decoration: underline;
   }
   @media (prefers-reduced-motion: no-preference) {
     [data-oyn-track] > [data-oyn-indicator][data-oyn-active],

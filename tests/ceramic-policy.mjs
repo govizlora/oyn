@@ -4,25 +4,17 @@ import { chromium } from "playwright";
 import { createCeramicMaterial } from "../packages/materials/dist/ceramic/index.js";
 import { ceramicFinish } from "../packages/materials/dist/ceramic/finish.js";
 
-for (const color of ["#fff", "#000", "#f00", undefined]) {
-  const light = ceramicFinish({ color, shadowStrength: 1, pointerGlow: true }, "light");
-  const dark = ceramicFinish({ color, shadowStrength: 1, pointerGlow: true }, "dark");
-  assert.deepEqual(light.values, dark.values);
-  assert.equal(dark.values[14], 1);
-  assert.ok(dark.values[23] > 0);
-}
-assert.throws(() => ceramicFinish({ color: "inverse" }), /Unsupported/);
-assert.throws(() => ceramicFinish({ color: "light-dark(#000, invalid)" }), /Unsupported/);
-assert.throws(
-  () => createCeramicMaterial({ color: { light: "#fff", dark: "#000" } }),
-  /single string/,
-);
+const options = { shadowStrength: 1, pointerGlow: true, darkFrost: 0.25 };
+const finish = ceramicFinish(options);
+assert.equal(finish.values[19], 0);
+assert.deepEqual(finish.values.slice(4, 8), [0, 0, 0, 0]);
 for (const [key, value] of [
   ["pointerGlow", "false"],
   ["pointerGlowStrength", -0.01],
   ["pointerGlowRadius", -1],
   ["pointerGlowSpread", -1],
   ["coreRadius", -1],
+  ["mainDiffuserRadius", -1],
   ["sideDiffuserRadius", -1],
   ["sideLightHeight", -1],
   ["surfaceContactShade", 1.1],
@@ -31,10 +23,10 @@ for (const [key, value] of [
 }
 assert.deepEqual(
   ceramicFinish({ pointerGlowRadius: 4, pointerGlowSpread: 6, sideDiffuserScale: 6 }).values,
-  ceramicFinish({ coreRadius: 3.04, sideDiffuserRadius: 144 }).values,
+  ceramicFinish({ coreRadius: 3.04, mainDiffuserRadius: 24, sideDiffuserRadius: 144 }).values,
   "Pixel radii preserve the former lamp dimensions",
 );
-const independent = ceramicFinish({ sideLightHeight: 24, coreRadius: 3.04, sideDiffuserRadius: 100 });
+const independent = ceramicFinish({ sideLightHeight: 24, coreRadius: 3.04, mainDiffuserRadius: 0, sideDiffuserRadius: 100 });
 assert.equal(independent.values[20], 24);
 assert.deepEqual(independent.values.slice(24, 27), [100, 0, 3.04]);
 const fixtureUrl =
@@ -62,112 +54,75 @@ try {
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const page = await browser.newPage({ colorScheme: "light" });
   await page.goto(fixtureUrl);
-  const result = await page.evaluate(async () => {
-    const { createCeramicMaterial } =
-      await import("/packages/materials/src/ceramic/material.ts");
-    const hosts = ["light", "dark"].map((colorScheme) => {
-      const parent = document.createElement("section");
-      parent.style.colorScheme = colorScheme;
-      const el = document.createElement("button");
-      parent.append(el);
-      document.body.append(parent);
-      return el;
-    });
-    let requests = 0;
-    const controllers = [];
-    const bind = (source, element) => {
-      const controller = new AbortController();
-      controllers.push(controller);
-      return source.bind({
-        element,
-        signal: controller.signal,
-        requestDraw() {},
-        requestMeasure() {
-          requests++;
-        },
-        inputs: {
-          pointer: {
-            subscribe() {
-              return () => {};
-            },
-            getSnapshot() {
-              return { position: null };
-            },
-          },
-        },
+  await page.evaluate(async () => {
+    const { createEngine } = await import("/packages/core/src/engine.ts");
+    const { createCeramicMaterial } = await import("/packages/materials/src/ceramic/material.ts");
+    const engine = createEngine();
+    const source = createCeramicMaterial({ elevation: 8 });
+    const hosts = ["light dark", "only dark"].map(colorScheme => {
+      const element = document.createElement("div");
+      element.style.cssText = "width:40px;height:40px;--brand:oklch(1 0 0);--oyn-surface-color:light-dark(var(--brand), #123)";
+      element.style.colorScheme = colorScheme;
+      element.className = "policy-surface";
+      document.body.append(element);
+      let binding, snapshot, reads = 0;
+      const material = Object.create(source);
+      material.bind = context => {
+        const readColors = () => {
+          const next = context.readColors();
+          if (next !== snapshot) reads++;
+          return snapshot = next;
+        };
+        return binding = source.bind({ ...context, readColors });
+      };
+      engine.entries.set(element, { element, material });
+      return () => ({
+        reads, color: [...binding.material.parameters.snapshot().slice(4, 8)].map(x => Math.round(x * 255)),
+        height: binding.material.parameters.get(1),
       });
-    };
-    const shared = createCeramicMaterial({
-      light: { source: "fixed" },
-      maxElevation: 32,
-      color: "light-dark(#fff, #000)",
     });
-    const a = bind(shared, hosts[0]),
-      b = bind(shared, hosts[1]);
-    const state = (binding) => ({
-      color: Array.from(binding.material.parameters.snapshot().slice(4, 8)),
-      shadow: binding.material.parameters.get(14),
-      passes: [...binding.material.passes],
-      elevation: binding.material.parameters.get(1),
-    });
-    const initial = [state(a), state(b)];
-    shared.setElevation(24);
-    const elevations = [state(a).elevation, state(b).elevation];
-    const stable = a.material.parameters;
-    hosts[0].parentElement.style.colorScheme = "only dark";
-    await new Promise((r) => setTimeout(r, 30));
-    const notified = requests > 0;
-    a.measure();
-    const manual = state(a);
-    const isolated = state(b);
-    const sameParameters = stable === a.material.parameters;
-    const explicit = bind(
-      createCeramicMaterial({ color: "#171717" }),
-      hosts[1],
-    );
-    const override = state(explicit);
-    hosts[0].parentElement.style.colorScheme = "light dark";
-    a.measure();
-    const both = state(a);
-    const abortRequests = requests;
-    controllers.forEach((c) => c.abort());
-    await new Promise((r) => setTimeout(r, 30));
-    const afterAbort = requests;
-    hosts[0].parentElement.style.colorScheme = "light";
-    await new Promise((r) => setTimeout(r, 30));
-    const cleanup = requests === afterAbort;
-    hosts.forEach((el) => el.parentElement.remove());
-    return {
-      initial,
-      elevations,
-      notified,
-      manual,
-      isolated,
-      sameParameters,
-      override,
-      both,
-      cleanup,
-      abortRequests,
-    };
+    window.policy = { engine, source, read: () => hosts.map(host => host()) };
+    engine.start();
   });
-  assert.deepEqual(
-    result.initial.map((s) => s.passes),
-    [["surface"], ["surface"]],
-  );
-  assert.deepEqual(result.initial.map(s => s.color[0]), [1, 0]);
-  assert.deepEqual(result.manual.color, [0, 0, 0, 1]);
-  assert.deepEqual(result.both.color, [1, 1, 1, 1]);
-  assert.ok(result.initial[0].shadow > 0);
-  assert.equal(result.initial[0].shadow, result.initial[1].shadow);
-  assert.deepEqual(result.elevations, [24, 24]);
-  assert.ok(result.notified && result.sameParameters && result.cleanup);
-  assert.deepEqual(result.manual.passes, ["surface"]);
-  assert.deepEqual(result.override.passes, ["surface"]);
-  assert.deepEqual(result.both.passes, ["surface"]);
-  assert.deepEqual(result.isolated.passes, ["surface"]);
-  console.log(
-    "PASS Ceramic policy: transparent defaults, overrides, shadows, inherited CSS, shared targets, setters, cleanup",
-  );
+  const states = () => page.evaluate(() => policy.read());
+  await page.waitForFunction(() => {
+    try { return policy.read().every(host => host.reads === 1); } catch { return false; }
+  });
+  assert.deepEqual((await states()).map(host => host.color), [[255,255,255,255], [17,34,51,255]]);
+  await page.evaluate(() => { policy.source.setElevation(-4); policy.engine.requestMeasure(); });
+  await page.waitForTimeout(80);
+  assert.deepEqual((await states()).map(host => [host.height, host.reads]), [[-4,1], [-4,1]]);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForFunction(() => policy.read()[0].reads === 2);
+  assert.deepEqual((await states()).map(host => host.color), [[17,34,51,255], [17,34,51,255]]);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForFunction(() => policy.read()[0].reads === 3);
+  assert.deepEqual((await states())[0].color, [255,255,255,255]);
+  await page.evaluate(() => {
+    const style = document.createElement("style");
+    style.textContent = "html.dark .policy-surface { --oyn-surface-color: rgb(255 128 0 / .5) !important }";
+    document.head.append(style);
+    document.documentElement.classList.add("dark");
+  });
+  await page.waitForFunction(() => policy.read()[0].reads === 4);
+  assert.deepEqual((await states())[0].color, [255,128,0,128]);
+  await page.evaluate(() => {
+    document.documentElement.classList.add("unrelated");
+    policy.engine.requestMeasure();
+  });
+  await page.waitForTimeout(80);
+  assert.equal((await states())[0].reads, 4);
+  await page.evaluate(() => {
+    const host = document.querySelector(".policy-surface");
+    host.classList.remove("policy-surface");
+    host.style.removeProperty("--oyn-surface-color");
+    host.parentElement.style.setProperty("--oyn-surface-color", "red");
+    policy.engine.refreshColors();
+  });
+  await page.waitForFunction(() => policy.read()[0].reads === 5);
+  assert.deepEqual((await states())[0].color, [0, 0, 0, 0], "An uncolored host inside a colored parent has transparent pigment");
+  await page.evaluate(() => policy.engine.stop());
+  console.log("PASS Ceramic CSS colors, shared targets, system theme changes and cached reads.");
 } finally {
   await browser?.close();
   server.kill();

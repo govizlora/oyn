@@ -13,7 +13,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { ButtonSettingsContext, useButtonSurface } from "./button";
+import { useButtonSurface } from "./button";
+import { useButtonPreset } from "./button-preset";
 import "./side-nav.css";
 
 type Navigation = {
@@ -74,7 +75,7 @@ export function SideNav({
   selectionVariant?: "secondary" | "primary";
   onNavigate?: (href: string) => void | Promise<void>;
 }) {
-  const { behavior } = useContext(ButtonSettingsContext);
+  const { duration } = useButtonPreset(selectionVariant);
   const [selected, setSelected] = useState(defaultHref);
   const [pendingHref, setPendingHref] = useState<string>();
   const latest = useRef(0);
@@ -89,7 +90,6 @@ export function SideNav({
   );
   const surface = useButtonSurface(selectionVariant, undefined, {
     interactionTarget,
-    useGhostPressDistance: true,
     loading: pendingHref !== undefined && pendingHref === currentHref,
   });
   const index = Children.toArray(children).findIndex(
@@ -137,7 +137,7 @@ export function SideNav({
         data-oyn-side-nav=""
         style={
           {
-            "--oyn-hover-duration": behavior.duration + "ms",
+            "--oyn-hover-duration": duration + "ms",
             ...style,
           } as CSSProperties
         }
