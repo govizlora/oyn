@@ -63,7 +63,7 @@ fn filteredCeramicGlaze(m:CeramicOptics,n:vec3f,lamps:CeramicLamps,hdr:f32,subst
   let grazing=14.0f*m.floating.w*sideImage*(1.0f-lowDir.z*lowDir.z)*sqrt(angular.z)*exposed;
   // A broad horizon remains visible from every azimuth, including the unlit side.
   let horizon=exp(-3.6f*ray.z*ray.z);
-  let room=1.65f*horizon*m.colorMode.w*m.reflection.y;
+  let room=1.65f*horizon*m.reflection.y;
   let radiance=fresnel*(direct+grazing+room);
 
   let lightness=dot(m.colorMode.rgb,vec3f(0.2126,0.7152,0.0722));

@@ -9,8 +9,7 @@ fn ceramicLightDirection(delta:vec2f,z:f32)->vec3f {
   return v/max(length(v),0.000001f);
 }
 fn ceramicPigment(m:CeramicOptics)->vec4f {
-  let exposed=smoothstep(0.0f,max(m.shape.z,0.0001f),m.shape.y);
-  return vec4f(m.colorMode.rgb*(1.0f-m.shape.x*(1.0f-exposed)),1)*m.colorMode.w;
+  return vec4f(m.colorMode.rgb*m.colorMode.a,m.colorMode.a);
 }
 // One broad light direction per component. Its strength has no distance falloff.
 fn ceramicFaceLight(m:CeramicOptics,centerToLight:vec2f,strength:f32)->vec2f {
@@ -21,7 +20,8 @@ fn shadeCeramicFace(m:CeramicOptics,normal:vec3f,tilt:vec2f,fill:vec2f,pigment:v
                     lamps:CeramicLamps,crossVariance:f32)->vec4f {
   let shift=dot(tilt,fill);
   let base=vec4f(pigment.rgb*(1.0f+min(shift,0.0f))
-                 +max(shift,0.0f)*(vec3f(pigment.a)-0.65f*pigment.rgb),pigment.a);
+                 +max(shift,0.0f)*(vec3f(1.0f)-0.65f*pigment.rgb),
+                 pigment.a+(1.0f-pigment.a)*abs(shift));
   return filteredCeramicGlaze(m,normal,lamps,frame.hdr,base,crossVariance,frame.geometry.w>0.0f);
 }
 fn lightCeramic(material:CeramicOptics,g:CeramicGeometry,light:vec2f)->vec4f {

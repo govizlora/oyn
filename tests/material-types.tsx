@@ -17,7 +17,7 @@ function Check() {
   useMaterial({
     material: ceramic,
     // @ts-expect-error CSS owns the Ceramic face color.
-    props: { color: "#c0c0c0", sideDiffuserScale: 6 },
+    props: { color: "#c0c0c0" },
   });
   useMaterial({
     material: ceramic,

@@ -43,14 +43,15 @@ export const ceramicShadowWGSL = /* wgsl */ `
 ${reliefWGSL}
 fn ceramicShadow(p:vec2f,delta:vec2f,height:f32,settings:vec4f,distanceLimit:f32)->vec4f {
   if(height<=0 || (settings.z==0 && settings.w==0)){return vec4f(0);}
-  let shadowDelta=delta*(distanceLimit/max(length(vec3f(delta,distanceLimit)),0.000001f));
-  // Fade the cast shadow into contact as the source descends to the face.
-  let castVisibility=smoothstep(height,2*height,settings.x);
   var blocked=0.0;
-  for(var i=0;i<4;i++){
-    let h=height*(1.0f/12.0f+(f32(i)+0.5f)/4.0f);let ratio=h/max(h,settings.x-h);let scale=1+ratio;
-    let projected=p-shadowDelta*ratio;
-    blocked+=geometryShadowCoverage(projected,scale,settings.y*ratio*0.5,h)/4.0f;
+  let castVisibility=smoothstep(height,2*height,settings.x);
+  if(settings.z>0 && castVisibility>0){
+    let shadowDelta=delta*(distanceLimit/max(length(vec3f(delta,distanceLimit)),0.000001f));
+    for(var i=0;i<4;i++){
+      let h=height*(1.0f/12.0f+(f32(i)+0.5f)/4.0f);let ratio=h/max(h,settings.x-h);let scale=1+ratio;
+      let projected=p-shadowDelta*ratio;
+      blocked+=geometryShadowCoverage(projected,scale,settings.y*ratio*0.5)/4.0f;
+    }
   }
   let d=geometryShadowDistance(p);
   // Physical AO reach shrinks with the gap; no fixed-width contact halo.
@@ -63,7 +64,7 @@ fn ceramicShadow(p:vec2f,delta:vec2f,height:f32,settings:vec4f,distanceLimit:f32
 `;
 export const shadowWGSL = /* wgsl */ `
 ${gaussianCoverageWGSL}
-fn geometryShadowCoverage(p:vec2f,scale:f32,blur:f32,height:f32)->f32 {
+fn geometryShadowCoverage(p:vec2f,scale:f32,blur:f32)->f32 {
  let outline=ceramicOutline(frame.rect.zw*0.5);
  return roundedCoverage(p-outline.offset*scale,outline.halfSize*scale,outline.radius*scale,blur);
 }

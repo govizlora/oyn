@@ -12,8 +12,8 @@ import { glazeWGSL } from "../../../packages/materials/src/ceramic/effects/glaze
 import engraved from "./engraving.json";
 import { caps as layout, drive, chassis } from "./recorder-parts";
 
-function ceramicOptics(options: Parameters<typeof createCeramicMaterial>[0], pigment?: number[]) {
-  const values = createCeramicMaterial(options).parameters.snapshot();
+function ceramicOptics(pigment?: number[]) {
+  const values = createCeramicMaterial().parameters.snapshot();
   if (pigment) values.set(pigment, 4);
   const vectors = Array.from(
     { length: values.length / 4 },
@@ -101,8 +101,8 @@ export const recorderStudio = {
   stampBytes,
   engraving: /* wgsl */ `
 ${glazeWGSL}
-const hardwareCeramic=${ceramicOptics({ pointerGlow: true })};
-const displayCeramic=${ceramicOptics({ pointerGlow: true }, [23 / 255, 25 / 255, 26 / 255, 1])};
+const hardwareCeramic=${ceramicOptics()};
+const displayCeramic=${ceramicOptics([23 / 255, 25 / 255, 26 / 255, 1])};
 ${ceramicBevelWGSL}
 // At depth z, return the inset and the normal slope of the same machined section.
 fn pocketSection(z:f32,drop:f32,lip:f32,foot:f32)->vec2f{

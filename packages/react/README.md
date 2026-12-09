@@ -113,7 +113,6 @@ The provider samples this CSS on binding, system color scheme changes and root t
 | -------------- | ---------------------------------------------------------------------------------------------------- |
 | `elevation`    | Instantaneous signed relief: positive raised, zero flat, negative recessed; default 16               |
 | `maxElevation` | Nonnegative exterior-space budget, not a clamp or animation target; omission reserves initial height |
-| `surfaceContactShade` | Fraction of pigment brightness lost as the face lowers to the ground, from 0 to 1. Defaults to 0 |
 | `coreRadius`, `mainDiffuserRadius`, `sideDiffuserRadius` | Key light core, Key light halo and Edge light radii in CSS pixels. |
 | `sideLightHeight` | Height of the Edge light above the raised face or recess opening, in CSS pixels. |
 | `light`        | Pointer/fixed source, viewport position, and independent leave/blur/hidden policies                  |
@@ -127,7 +126,7 @@ stay below `shadowLightHeight`. Values must fit finite f32 numbers.
 blur and hidden. `return` jumps immediately to the fallback; it is not animation.
 `source: "fixed"` fixes the position used by the Key light, Edge light and Shadow light. Ground glow still follows the pointer.
 
-The full typed option reference is [CeramicOptions](https://github.com/govizlora/oyn/blob/main/packages/materials/src/ceramic/finish.ts);
+The full typed option reference is [CeramicOptions](https://github.com/govizlora/oyn/blob/main/packages/materials/src/ceramic/parameters.ts);
 [ceramicDefaults](https://github.com/govizlora/oyn/blob/main/packages/materials/src/ceramic/defaults.ts) exposes the preset. Numeric
 setters and props use the same instance, but choose only one writer per parameter.
 For external animation, use `bindMotion(source, instance.setElevation)` inside a

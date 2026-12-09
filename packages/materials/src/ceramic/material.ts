@@ -10,10 +10,10 @@ import { ceramicBinding, type CeramicJoins } from "./interaction.js";
 import { ceramicWGSL } from "./shaders.js";
 import { receiverBounds } from "./bounds.js";
 import {
-  ceramicFinish,
+  resolveCeramicParameters,
   snapshotCeramicOptions,
   type CeramicOptions,
-} from "./finish.js";
+} from "./parameters.js";
 
 export type CeramicProps = CeramicOptions;
 export type CeramicMaterial = MaterialInstance<CeramicProps> & {
@@ -135,7 +135,7 @@ function createResolvedMaterial(
     elevation: initialElevation,
     validateSignedElevation,
     frostReachPerHeight,
-  } = ceramicFinish(options);
+  } = resolveCeramicParameters(options);
   const paddingElevation = Math.max(
     0,
     reservedElevation ?? initialElevation,
