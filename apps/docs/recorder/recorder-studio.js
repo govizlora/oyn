@@ -65,7 +65,7 @@ export const recorderStudio = {
   engraving: /* wgsl */ `
 ${glazeWGSL}
 const hardwareCeramic=${ceramicOptics({pointerGlow: true})};
-const displayCeramic=${ceramicOptics({ pointerGlow: true, pointerGlowRadius: 120 }, [23 / 255, 25 / 255, 26 / 255, 1])};
+const displayCeramic=${ceramicOptics({ pointerGlow: true }, [23 / 255, 25 / 255, 26 / 255, 1])};
 ${ceramicBevelWGSL}
 // At depth z, return the inset and the normal slope of the same machined section.
 fn pocketSection(z:f32,drop:f32,lip:f32,foot:f32)->vec2f{
