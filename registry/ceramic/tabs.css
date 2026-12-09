@@ -1,7 +1,3 @@
-@import "./colors.css";
-@import "./surface-fallback.css";
-@import "./surface-radius.css";
-
 @layer oyn {
   [data-oyn-track] {
     position: relative;
@@ -9,7 +5,7 @@
     align-items: stretch;
     max-width: 100%;
     box-sizing: border-box;
-    --oyn-track-radius: var(--oyn-surface-radius);
+    --oyn-track-radius: var(--oyn-radius, 16px);
     --oyn-track-gap: 4px;
     padding: var(--oyn-track-gap);
     gap: var(--oyn-track-gap);
@@ -23,6 +19,7 @@
   }
   [data-oyn-track] > [data-oyn-indicator] {
     --oyn-surface-color: light-dark(var(--oyn-ceramic-white), var(--oyn-ceramic-black));
+    background-color: var(--oyn-surface-color);
     position: absolute;
     left: 0;
     top: 0;
@@ -92,12 +89,13 @@
     margin-block-start: 1rem;
   }
   [data-oyn-tab-panels] {
+    background-color: light-dark(var(--oyn-ceramic-white), var(--oyn-ceramic-black));
     display: grid;
     min-width: 0;
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
-    border-radius: var(--oyn-surface-radius);
+    border-radius: var(--oyn-radius, 16px);
     padding: 1rem;
   }
   [data-oyn-tab-panels] > [role="tabpanel"] {

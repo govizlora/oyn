@@ -1,7 +1,6 @@
 "use client";
 
-import { Tabs, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { TabsList, TabsPanels } from "@/components/ui/oyn/tabs";
+import { Tabs, TabsPanel, TabsTab, TabsList, TabsPanels } from "@/components/ui/oyn/tabs";
 
 export default function TabsDemo() {
   return (

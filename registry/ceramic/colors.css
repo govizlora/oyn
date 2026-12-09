@@ -16,12 +16,15 @@
     --oyn-neutral-900: oklch(20.5% 0 none);
     --oyn-neutral-950: oklch(14.5% 0 none);
 
-    --oyn-ceramic-white: #f5f5f5;
+    --oyn-ceramic-white: #f0f0f0;
     --oyn-ceramic-black: #000000;
 
     --oyn-primary-dark: #efefef;
     --oyn-primary: light-dark(var(--oyn-black), var(--oyn-primary-dark));
-    --oyn-secondary: light-dark(var(--oyn-neutral-100), var(--oyn-neutral-900));
+    --oyn-secondary: light-dark(
+      var(--oyn-ceramic-white),
+      var(--oyn-neutral-900)
+    );
     --oyn-destructive: light-dark(#af2838, #c13749);
   }
 }

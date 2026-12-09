@@ -14,7 +14,6 @@ import {
   type ReactNode,
 } from "react";
 import { useButtonSurface } from "./button";
-import { useButtonPreset } from "./button-preset";
 import "./side-nav.css";
 
 type Navigation = {
@@ -67,7 +66,6 @@ export function SideNav({
   selectionVariant = "secondary",
   onNavigate,
   children,
-  style,
   ...props
 }: ComponentProps<"nav"> & {
   currentHref?: string;
@@ -75,7 +73,6 @@ export function SideNav({
   selectionVariant?: "secondary" | "primary";
   onNavigate?: (href: string) => void | Promise<void>;
 }) {
-  const { duration } = useButtonPreset(selectionVariant);
   const [selected, setSelected] = useState(defaultHref);
   const [pendingHref, setPendingHref] = useState<string>();
   const latest = useRef(0);
@@ -132,16 +129,7 @@ export function SideNav({
 
   return (
     <NavigationContext.Provider value={{ currentHref, pendingHref, navigate }}>
-      <nav
-        {...props}
-        data-oyn-side-nav=""
-        style={
-          {
-            "--oyn-hover-duration": duration + "ms",
-            ...style,
-          } as CSSProperties
-        }
-      >
+      <nav {...props} data-oyn-side-nav="">
         {index >= 0 && (
           <span
             {...surface}

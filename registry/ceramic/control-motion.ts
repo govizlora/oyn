@@ -1,6 +1,6 @@
 import type { MotionNumber } from "@oyn/core";
 
-import preset from "./button-overrides.json";
+import preset from "./button-preset";
 
 const defaultDuration = preset.defaults.duration;
 

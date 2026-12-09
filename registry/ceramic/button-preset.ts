@@ -1,19 +1,23 @@
-import { useMemo } from "react";
-import { ceramicDefaults } from "@oyn/materials";
-import preset from "./button-overrides.json";
-
-export type ButtonVariant = keyof typeof preset.variants;
-
-export function useButtonPreset(variant: ButtonVariant) {
-  return useMemo(() => {
-    const { shadowStrength, ...heights } = {
-      shadowStrength: ceramicDefaults.shadowStrength,
-      ...preset.variants[variant],
-    };
-    return {
-      ...preset.defaults,
-      ...heights,
-      surface: { shadowStrength },
-    };
-  }, [variant]);
-}
+export default {
+  "defaults": {
+    "restHeight": 8,
+    "hoverHeight": 24,
+    "pressedHeight": 2,
+    "duration": 150,
+    "pressDuration": 40
+  },
+  "variants": {
+    "primary": {
+      "shadowStrength": 0.25
+    },
+    "secondary": {},
+    "ghost": {
+      "restHeight": 0,
+      "hoverHeight": -6,
+      "pressedHeight": -12
+    },
+    "destructive": {
+      "shadowStrength": 0.2
+    }
+  }
+};

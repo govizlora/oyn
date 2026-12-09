@@ -1,4 +1,5 @@
-import { Button, ButtonGroup } from "@/components/ui/oyn/button";
+import { Button } from "@/components/ui/oyn/button";
+import { ButtonGroup } from "@/components/ui/oyn/button-group";
 
 export default function ButtonGroupSizes() {
   return (["xs", "sm", "default", "lg"] as const).map((size) => (

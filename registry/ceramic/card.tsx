@@ -1,12 +1,16 @@
 "use client";
 
-import { ceramic, useMaterial } from "@oyn/react";
-import type { ComponentProps } from "react";
-import { useCardPreset } from "./card-preset";
+import { createContext, useContext, type ComponentProps } from "react";
+import { ceramic, useMaterial, type CeramicOptions } from "@oyn/react";
+import { cardPreset } from "./card-preset";
+import { useHostRef } from "./use-host-ref";
+import "./colors.css";
 import "./card.css";
 
-export function Card({ children, className }: Pick<ComponentProps<"div">, "children" | "className">) {
-  const preset = useCardPreset();
-  const ref = useMaterial({ material: ceramic, props: preset });
-  return <div ref={ref} className={className} data-oyn-card="">{children}</div>;
+export const CardPresetContext = createContext<CeramicOptions>(cardPreset);
+
+export function Card({ ref, ...props }: ComponentProps<"div">) {
+  const preset = useContext(CardPresetContext);
+  const surface = useMaterial({ material: ceramic, props: preset });
+  return <div {...props} ref={useHostRef(surface, ref)} data-oyn-card="" />;
 }

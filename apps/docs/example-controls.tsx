@@ -1,7 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { Tabs, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { TabsList } from "@/components/ui/oyn/tabs";
+import { Tabs, TabsPanel, TabsTab, TabsList } from "@/components/ui/oyn/tabs";
 import { CodeBlock, RecessedCode } from "./code-block";
 import { Recess } from "./recess";
 
