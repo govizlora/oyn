@@ -3,21 +3,15 @@ import { createCeramicMaterial } from "../packages/materials/dist/ceramic/index.
 import { shadowBounds } from "../packages/materials/dist/ceramic/bounds.js";
 
 // One signed height lane, one program and one immutable finish on both sides.
-  for (const color of [
-    undefined,
-    "transparent",
-    "#f5f5f5",
-    "#181818",
-    "#aabbcc",
-    "#223344",
-  ]) {
-    const options = { color, maxElevation: 16 };
+{
+    const options = { maxElevation: 16, elevationBrightness: 0.01 };
     const material = createCeramicMaterial({ ...options, elevation: 8 });
     const parameters = material.parameters,
       shader = material.shader,
       passes = material.passes;
     const finish = parameters.snapshot();
-    assert.equal(finish[7], Number(color !== undefined && color !== "transparent"));
+    assert.equal(finish[7], 0);
+    assert.equal(finish[11], Math.fround(options.elevationBrightness));
     let notices = 0;
     const off = parameters.subscribe(() => notices++);
     for (const elevation of [-24, -6, -2, -0.001, 0, 0.001, 4, 8, -2]) {
@@ -57,7 +51,7 @@ assert.equal(largerLimit.parameters.get(8), 960);
 const largerPadding = largerLimit.measurePadding(100, 40);
 assert.ok(largerPadding.x > padding.x && largerPadding.y > padding.y);
 for (const shadowLightHeight of [0, 15, 16, 17, 1000]) {
-  const surface = createCeramicMaterial({ elevation: 16, shadowLightHeight, shadowDistanceLimit: 0, sharpness: 0, lightZ: 0 });
+  const surface = createCeramicMaterial({ elevation: 16, shadowLightHeight, shadowDistanceLimit: 0, lightZ: 0 });
   assert.ok(Object.values(surface.measurePadding(100, 40)).every(Number.isFinite));
 }
 for (const height of [-24, -2, 0, 8, -6]) {

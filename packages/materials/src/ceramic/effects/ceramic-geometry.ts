@@ -19,14 +19,14 @@ fn roundedCeramicGeometry(local:vec2f,outline:CeramicOutline,rim:f32,height:f32,
   let footprint=fwidth(d);
   var normal=vec3f(0,0,1);
   var crossVariance=0.0f;
+  let sag=0.12f;
+  let crownRadius=max(b.x,b.y);
   if(rise>0.0f){
     // The boundary has a vertical tangent. Shade a covered sample inside its pixel.
     let u=clamp(1.0f+min(d,-0.5f*footprint)/width,0.0f,1.0f);
     let shoulder=ceramicShoulder(u);
     // One curvature in CSS pixels keeps the face round under a circular lamp.
-    let crownRadius=max(b.x,b.y);
     let xy=p/crownRadius;
-    let sag=0.12f;
     let crown=1.0f-sag*dot(xy,xy);
     let crownSlope=2.0f*sag*xy/crownRadius;
     // Differentiate crown * shoulder height before normalizing.
@@ -41,6 +41,10 @@ fn roundedCeramicGeometry(local:vec2f,outline:CeramicOutline,rim:f32,height:f32,
                    /max(0.000001f,width*shoulder.y*(h2+kU2*kU2));
     crossVariance=(2.0f/3.0f)*normalTurn*normalTurn;
   }
-  return CeramicGeometry(normal,coverage,center+local,crossVariance);
+  // Broad fill uses the crown slope relative to its slope at full rise.
+  // The quadratic crown's common curvature cancels in this ratio.
+  let tilt=(p/b)*(rise/max(width,0.0001f));
+  let bodyTilt=tilt*inverseSqrt(1.0f+dot(tilt,tilt));
+  return CeramicGeometry(normal,coverage,center+local,crossVariance,bodyTilt,center);
 }
 `;

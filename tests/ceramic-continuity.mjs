@@ -99,14 +99,9 @@ try {
             flat.data.every((v) => v === 0),
             "no pigment or relief at zero",
           );
-          for (const { image, elevation } of samples) {
-            if (elevation >= 0) assert.equal(center(image)[3], 0);
+          for (const { image } of samples) {
+            assert.equal(center(image)[3], 0, "Unlit clear ceramic stays transparent at every elevation");
           }
-          const shallow = center(find(-2));
-          const deep = center(find(-6));
-          assert.ok(shallow[3] > 0 && deep[3] > shallow[3],
-            "recess depth increases the overlay alpha without pigment");
-          assert.deepEqual(deep.slice(0, 3), [0, 0, 0]);
           if (name === "clear") {
             const raised = find(8);
             for (const offset of [-32, 32]) {
@@ -126,6 +121,13 @@ try {
           const alpha = Math.round(255 * (1 - 0.96 ** 2 * Math.exp(-opticalDepth)));
           assert.equal(center(flat)[3], alpha, "Flat body transmits through two glaze interfaces");
           assert.ok(rgb.every((c, i) => Math.abs(center(flat)[i] - c) <= 1), "Flat body retains its pigment");
+          if (name === "contrast") {
+            const red = height => center(find(height))[0];
+            assert.ok(red(8) > red(2) && red(2) > red(0));
+            assert.ok(red(0) > red(-2) && red(-2) > red(-6));
+          } else {
+            assert.deepEqual(center(find(-6)), center(find(-2)), "Deepening an unlit recess preserves its floor color");
+          }
           for (const { image } of samples) assert.equal(center(image)[3], alpha,
             "Moving the slab preserves its optical thickness");
         }
@@ -141,6 +143,21 @@ try {
       return png.data[4 * (y * png.width + x) + 3];
     };
     assert.equal(alphaAt(8, 1), 0, "no exterior glow before hover");
+    await page.evaluate(() => { document.documentElement.style.colorScheme = "dark"; });
+    const darkSamples = await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return window.continuity.capture().filter(sample => sample.name === "contrast");
+    });
+    const darkRed = height => {
+      const sample = darkSamples.find(sample => sample.elevation === height);
+      const png = PNG.sync.read(Buffer.from(sample.png.split(",")[1], "base64"));
+      return png.data[4 * (Math.floor(png.height / 2) * png.width + Math.floor(png.width / 2))];
+    };
+    for (const height of [2, 6, 8]) {
+      assert.equal(darkRed(height), darkRed(0), "Raised unlit faces retain their brightness in dark mode");
+    }
+    assert.ok(darkRed(-6) > darkRed(-2) && darkRed(-2) > darkRed(0),
+      "Recesses brighten with depth in dark mode");
     for (const h of [-3.2, 0, 2, 4, 8]) {
       const host = page.locator(`[data-frost-height="${h}"]`);
       await host.hover();
@@ -177,6 +194,34 @@ try {
     );
     // The fixed main lamp in this fixture must not pin the independent backlight.
     const raised = page.locator('[data-frost-height="8"]');
+    await raised.hover();
+    const setScheme = async (root, local) => {
+      await raised.evaluate((el, [root, local]) => {
+        document.documentElement.style.colorScheme = root;
+        if (el.parentElement.style.colorScheme !== local) {
+          el.parentElement.style.colorScheme = local;
+          window.continuity.engine.refreshColors();
+        }
+      }, [root, local]);
+      const capture = await raised.evaluate(async el => {
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+        return window.continuity.capture(el)[0];
+      });
+      const png = PNG.sync.read(Buffer.from(capture.png.split(",")[1], "base64"));
+      const x = Math.floor((capture.pad - 1) * capture.scale);
+      const i = 4 * (Math.floor(png.height / 2) * png.width + x);
+      return [...png.data.subarray(i, i + 4)];
+    };
+    const darkGround = await setScheme("dark", "");
+    assert.ok(darkGround[0] > 0 && darkGround[3] > 0);
+    const lightGround = await setScheme("light", "");
+    assert.deepEqual(lightGround, [0, 0, 0, 0]);
+    assert.deepEqual(await setScheme("light", "dark"), darkGround);
+    await page.emulateMedia({ colorScheme: "dark" });
+    assert.deepEqual(await setScheme("light dark", ""), darkGround);
+    await page.emulateMedia({ colorScheme: "light" });
+    assert.deepEqual(await setScheme("light dark", ""), lightGround);
+    await setScheme("dark", "");
     const box = await raised.boundingBox();
     const sampleEntry = async (inset) => {
       await page.mouse.move(box.x + inset, box.y + box.height / 2);

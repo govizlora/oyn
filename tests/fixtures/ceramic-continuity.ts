@@ -6,7 +6,7 @@ const elevations = [
   8, 6, 4, 2, 1, 0.5, 0.25, 0.1, 0.01, 0.001, 0, -0.001, -0.01, -0.1, -0.25,
   -0.5, -1, -2, -3.2, -4, -6,
 ];
-const cases: (CeramicOptions & { name: string; background: string })[] = [
+const cases: (CeramicOptions & { name: string; background: string; color?: string })[] = [
   { name: "light", color: "#f0f0f0", background: "#e8e8e8" },
   {
     name: "clear",
@@ -24,6 +24,7 @@ const cases: (CeramicOptions & { name: string; background: string })[] = [
   { name: "dark", color: "#0c0c0c", background: "#181818" },
   {
     name: "contrast",
+    elevationBrightness: 0.05,
     color: "#171717",
     background: "#e8e8e8",
   },
@@ -41,7 +42,7 @@ const cases: (CeramicOptions & { name: string; background: string })[] = [
 ];
 const engine = createEngine();
 const samples = cases
-  .map(({ name, background, ...options }) => {
+  .map(({ name, background, color, ...options }) => {
     const row = document.createElement("section");
     row.className = "row";
     row.style.setProperty("--background", background);
@@ -57,11 +58,13 @@ const samples = cases
       label.textContent = `${name} · ${elevation > 0 ? "+" : ""}${elevation}`;
       const element = document.createElement("div");
       element.className = "host";
+      if (color) element.style.setProperty("--oyn-surface-color", color);
       if (name === "frost") element.dataset.frostHeight = String(elevation);
       cell.append(element, label);
       row.append(cell);
       const rect = element.getBoundingClientRect();
       const source = createCeramicMaterial({
+        elevationBrightness: 0,
         ...options,
         // These reference captures isolate relief, pigment and receiver lighting.
         elevation,

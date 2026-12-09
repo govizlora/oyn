@@ -1,9 +1,4 @@
 import { ceramicDefaults } from "./defaults.js";
-import {
-  environmentBinding,
-  preferredColorScheme,
-  type ColorScheme,
-} from "./environment.js";
 import { createParameters } from "@oyn/core";
 import type {
   Material,
@@ -43,44 +38,58 @@ export function createCeramicMaterial(
   let elevation = config.elevation;
   const reservation = Math.max(0, elevation ?? ceramicDefaults.elevation);
   let wallLightPosition = 0;
-  type Write = (target: ReturnType<typeof createResolvedMaterial>) => void;
-  const listeners = new Set<(write: Write) => void>();
-  const create = (colorScheme: ColorScheme, joins?: CeramicJoins) => {
+  const targets = new Set<ReturnType<typeof createResolvedMaterial>>();
+  const create = (joins?: CeramicJoins) => {
     const resolved = createResolvedMaterial(
       { ...config, elevation },
       reservation,
       joins,
-      colorScheme,
     );
     resolved.parameters.set(29, wallLightPosition);
     return resolved;
   };
-  const initial = create(preferredColorScheme());
+  const initial = create();
   let writeElevation = initial.setElevation;
   const bind = () => (context: SurfaceBindingContext) => {
     const joins = { start: false, end: false, vertical: false };
-    return environmentBinding(
-      /^light-dark\(/i.test(config.color?.trim() ?? ""),
-      (scheme) => create(scheme, joins),
-      (update) => {
-        listeners.add(update);
-        return () => listeners.delete(update);
+    const target = create(joins);
+    const input = target.bind?.(context);
+    const frost = config.darkFrost ?? ceramicDefaults.darkFrost;
+    let previous: ReturnType<typeof context.readColors> | undefined;
+    const syncColors = () => {
+      const colors = context.readColors();
+      if (colors === previous) return;
+      previous = colors;
+      colors.rgba.forEach((channel, i) => target.parameters.set(4 + i, channel));
+      const dark = colors.scheme === "dark";
+      target.parameters.set(18, Number(dark));
+      target.parameters.set(19, dark ? frost : 0);
+    };
+    syncColors();
+    targets.add(target);
+    context.signal.addEventListener("abort", () => targets.delete(target), { once: true });
+    return {
+      ...input,
+      material: target,
+      measure() {
+        syncColors();
+        input?.measure?.();
       },
-    )(context);
+    };
   };
   const material: CeramicMaterial = Object.assign(initial, {
     bind: bind(),
     setElevation(value: number) {
       writeElevation(value);
       elevation = value;
-      listeners.forEach((update) => update(target => target.setElevation(value)));
+      targets.forEach(target => target.setElevation(value));
     },
     setWallLightPosition(value: number) {
       if (!Number.isFinite(value) || Math.abs(value) > 1)
         throw Error("Ceramic wall light position must be in [-1, 1].");
       wallLightPosition = value;
       material.parameters.set(29, value);
-      listeners.forEach(update => update(target => target.parameters.set(29, value)));
+      targets.forEach(target => target.parameters.set(29, value));
     },
     update(next: Readonly<CeramicProps>): MaterialUpdate {
       const nextConfig = snapshotCeramicOptions(next);
@@ -120,14 +129,13 @@ function createResolvedMaterial(
   options: CeramicOptions,
   reservedElevation?: number,
   joins: CeramicJoins = { start: false, end: false, vertical: false },
-  scheme = preferredColorScheme(),
 ): MaterialInstance & { setElevation(value: number): void } {
   const {
     values,
     elevation: initialElevation,
     validateSignedElevation,
     frostReachPerHeight,
-  } = ceramicFinish(options, scheme);
+  } = ceramicFinish(options);
   const paddingElevation = Math.max(
     0,
     reservedElevation ?? initialElevation,

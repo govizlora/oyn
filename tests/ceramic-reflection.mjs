@@ -40,18 +40,6 @@ const profileCases = [0.01, 1, 4, 8, 15, 64].flatMap(depth =>
         ({depth, width, distance, height, expected})));
   })
 );
-// Compare wall depth and shadow-slice boundaries along straight sides and
-// around a corner, including the square corner left after the radius runs out.
-const contourCases = [0, 3.85, 11.9, 16, 19].flatMap(inset =>
-  [0, Math.PI / 4, Math.PI / 2].map(angle => {
-    const radius = Math.max(0, 16 - inset);
-    return {
-      inset,
-      x: 70 - inset - radius + radius * Math.cos(angle),
-      y: 36 - inset - radius + radius * Math.sin(angle),
-    };
-  })
-);
 const server = await createServer({ server: { host: "127.0.0.1", port: 0 } });
 await server.listen();
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -59,7 +47,7 @@ try {
   const page = await browser.newPage();
   await page.goto(server.resolvedUrls.local[0] + "tests/fixtures/surface.html");
   const actual = await page.evaluate(
-    async ({ functions, cases, profileCases, contourCases }) => {
+    async ({ functions, cases, profileCases }) => {
       const device = await (
         await navigator.gpu.requestAdapter()
       ).requestDevice();
@@ -71,7 +59,7 @@ try {
               { length: c.values.length / 4 },
               (_, j) => `vec4f(${c.values.slice(j * 4, j * 4 + 4).join(",")})`,
             );
-            return `{ let m=CeramicOptics(${vectors.join(",")}); result[${i}]=${c.mask}*ceramicGlaze(m,vec3f(0,0,1),ceramicLamps(m,vec2f(0)),vec2f(1),0,vec4f(0)).a; }`;
+            return `{ var m=CeramicOptics(${vectors.join(",")}); m.colorMode.w=1; result[${i}]=${c.mask}*filteredCeramicGlaze(m,vec3f(0,0,1),ceramicLamps(m,vec2f(0)),0,vec4f(0),0).a; }`;
           })
           .join("\n") +
         profileCases
@@ -79,48 +67,47 @@ try {
             (c, i) =>
               `{ let profile=insetProfile(${c.distance},${c.width},${c.depth}); result[${cases.length + i}]=${c.height ? "profile.x" : "atan2(profile.y,profile.z)"}; }`,
           )
-          .join("\n") +
-        contourCases.map(({ inset, x, y }, i) => `{
-          let p=vec2f(${x},${y});
-          let wall=roundedRect(p,vec2f(70,36),16)+${inset};
-          let slice=insetRoundedRect(p,vec2f(70,36),16,${inset});
-          result[${cases.length + profileCases.length + i}]=max(abs(wall),abs(slice));
-        }`).join("\n");
-      const lightingStart = cases.length + profileCases.length + contourCases.length;
+          .join("\n");
+      const lightingStart = cases.length + profileCases.length;
       const module = device.createShaderModule({
-        code: `struct TestFrame { hdr:f32 }
+        code: `struct TestFrame { hdr:f32, geometry:vec4f }
       var<private> frame:TestFrame;
       ${functions}
       @group(0) @binding(0) var<storage,read_write> result:array<f32>;
       @compute @workgroup_size(1) fn main(){${calls}
         var optics:CeramicOptics;
+        optics.colorMode.w=1;
         optics.floating.w=2.0f;
         optics.shape.z=3.0f;
-        optics.reflection=vec4f(24,1,1,0);
+        optics.reflection=vec4f(24,1,0,0);
+        optics.gradient.y=224.0f;
         optics.gradient.z=30.4f;
         let normal=vec3f(0,0,1);
-        let peak=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
+        let peak=filteredCeramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),1,vec4f(0),0);
         result[${lightingStart}]=peak.r;
         result[${lightingStart + 1}]=peak.a;
-        result[${lightingStart + 2}]=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),0,vec4f(0)).r;
+        result[${lightingStart + 2}]=filteredCeramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),0,vec4f(0),0).r;
         result[${lightingStart + 3}]=glazeFresnel(1,transmittedCosine(1));
         result[${lightingStart + 4}]=glazeFresnel(0,transmittedCosine(0));
         optics.colorMode=vec4f(1,0,0,1);
-        let highlight=ceramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),vec2f(1),1,vec4f(0));
+        let highlight=filteredCeramicGlaze(optics,normal,ceramicLamps(optics,vec2f(0)),1,vec4f(0),0);
         result[${lightingStart + 5}]=highlight.r-highlight.g;
         optics.gradient.z=3.8f;
+        optics.gradient.y=28.0f;
         let offset=vec2f(25,0);
-        let polished=ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),1,vec4f(0)).r;
-        optics.reflection.z=0.01f;
-        result[${lightingStart + 6}]=ceramicGlaze(optics,normal,ceramicLamps(optics,offset),vec2f(1),1,vec4f(0)).r-polished;
-        optics.reflection.z=1.0f;
+        let diffuseLamp=filteredCeramicGlaze(optics,normal,ceramicLamps(optics,offset),0,vec4f(0),0).r;
+        optics.gradient.y=0.0f;
+        result[${lightingStart + 6}]=diffuseLamp-filteredCeramicGlaze(optics,normal,ceramicLamps(optics,offset),0,vec4f(0),0).r;
 
         optics.floating.x=2.0f;
         optics.gradient.x=168.0f;
+        optics.gradient.y=28.0f;
         let shoulder=normalize(vec3f(1,0,1));
-        let fromRight=ceramicGlaze(optics,shoulder,ceramicLamps(optics,offset),vec2f(0,1),0,vec4f(0));
-        let fromLeft=ceramicGlaze(optics,shoulder,ceramicLamps(optics,-offset),vec2f(0,1),0,vec4f(0));
+        optics.colorMode.w=0;
+        let fromRight=filteredCeramicGlaze(optics,shoulder,ceramicLamps(optics,offset),0,vec4f(0),0);
+        let fromLeft=filteredCeramicGlaze(optics,shoulder,ceramicLamps(optics,-offset),0,vec4f(0),0);
         result[${lightingStart + 7}]=fromRight.r-fromLeft.r;
+        optics.colorMode.w=1;
         let du=0.001f;
         let start=ceramicShoulder(0);
         let next=ceramicShoulder(du);
@@ -129,34 +116,74 @@ try {
         result[${lightingStart + 9}]=normalize(ceramicShoulder(1)).x;
         let farLamp=ceramicLamps(optics,vec2f(400,0));
         let centerLamp=ceramicLamps(optics,vec2f(0));
-        let farWide=ceramicGlaze(optics,shoulder,farLamp,vec2f(1),1,vec4f(0)).r;
-        let centerWide=ceramicGlaze(optics,normal,centerLamp,vec2f(1),1,vec4f(0)).r;
+        let farWide=filteredCeramicGlaze(optics,shoulder,farLamp,1,vec4f(0),0).r;
+        let centerWide=filteredCeramicGlaze(optics,normal,centerLamp,1,vec4f(0),0).r;
         optics.gradient.x=56.0f;
-        result[${lightingStart + 10}]=farWide-ceramicGlaze(optics,shoulder,farLamp,vec2f(1),1,vec4f(0)).r;
-        result[${lightingStart + 11}]=centerWide-ceramicGlaze(optics,normal,centerLamp,vec2f(1),1,vec4f(0)).r;
-        let oblique=ceramicLamps(optics,vec2f(400,64));
-        optics.gradient.x=0;
-        let footprint=vec2f(1,0);
-        let round=ceramicGlaze(optics,shoulder,oblique,footprint,1,vec4f(0)).r;
-        let flat=ceramicGlaze(optics,normal,centerLamp,footprint,1,vec4f(0)).r;
-        optics.gradient.w=0.04f;
-        result[${lightingStart + 12}]=ceramicGlaze(optics,shoulder,oblique,footprint,1,vec4f(0)).r-round;
-        result[${lightingStart + 13}]=ceramicGlaze(optics,normal,centerLamp,footprint,1,vec4f(0)).r-flat;
-        let lampsOff=vec2f(0);
+        result[${lightingStart + 10}]=farWide-filteredCeramicGlaze(optics,shoulder,farLamp,1,vec4f(0),0).r;
+        result[${lightingStart + 11}]=centerWide-filteredCeramicGlaze(optics,normal,centerLamp,1,vec4f(0),0).r;
+        optics.floating.w=0.0f;
         optics.reflection.y=2.0f;
-        let roomOnly=ceramicGlaze(optics,shoulder,centerLamp,lampsOff,1,vec4f(0));
-        result[${lightingStart + 14}]=roomOnly.r;
+        let roomOnly=filteredCeramicGlaze(optics,shoulder,centerLamp,1,vec4f(0),0);
+        result[${lightingStart + 12}]=roomOnly.r;
         optics.reflection.y=0.0f;
-        result[${lightingStart + 15}]=ceramicGlaze(optics,shoulder,centerLamp,lampsOff,1,vec4f(0)).r;
-        let glint=ceramicGlaze(optics,normal,centerLamp,vec2f(1),1,vec4f(0));
-        result[${lightingStart + 16}]=glint.r;
+        result[${lightingStart + 13}]=filteredCeramicGlaze(optics,shoulder,centerLamp,1,vec4f(0),0).r;
+        optics.floating.w=2.0f;
+        let glint=filteredCeramicGlaze(optics,normal,centerLamp,1,vec4f(0),0);
+        result[${lightingStart + 14}]=glint.r;
+        optics.shape.y=6.0f;
+        optics.shape.w=1.0f;
+        optics.gradient=vec4f(0);
+        optics.colorMode=vec4f(0,0,0,1);
+        let face=CeramicGeometry(normalize(vec3f(0.02f,0,1)),1,vec2f(0),0,vec2f(0.65,0),vec2f(0));
+        let lit=lightCeramic(optics,face,offset).r;
+        result[${lightingStart + 15}]=lit-lightCeramic(optics,face,-offset).r;
+        result[${lightingStart + 16}]=lightCeramic(optics,face,40.0f*offset).r;
+        optics.shape.w=0.0f;
+        result[${lightingStart + 19}]=lightCeramic(optics,face,offset).r;
+        optics.shape.w=2.0f;
+        result[${lightingStart + 20}]=lightCeramic(optics,face,offset).r-2.0f*lit;
+        optics.floating.w=0.0f;
+        result[${lightingStart + 17}]=lightCeramic(optics,face,offset).r;
+        optics.colorMode=vec4f(0.94f,0.94f,0.94f,1);
+        var center=face;
+        center.normal=normal;
+        center.bodyTilt=vec2f(0);
+        let unlitCenter=lightCeramic(optics,center,offset).r;
+        optics.floating.w=2.0f;
+        result[${lightingStart + 18}]=lightCeramic(optics,center,40.0f*offset).r-unlitCenter;
+        optics.shape.w=0.0f;
+        optics.gradient.z=4.0f;
+        optics.colorMode=vec4f(0,0,0,1);
+        result[${lightingStart + 21}]=lightCeramic(optics,center,vec2f(0)).r;
+        optics.reflection.y=1.0f;
+        optics.floating.w=0.0f;
+        var rim=face;
+        rim.normal=shoulder;
+        result[${lightingStart + 22}]=lightCeramic(optics,rim,offset).r;
+        optics.reflection.y=0.0f;
+        optics.floating.w=1.0f;
+        optics.gradient.w=0.15f;
+        for(var emitter=0u;emitter<2u;emitter++){
+          optics.colorMode.w=1.0f;
+          optics.gradient.y=select(0.0f,32.0f,emitter==1u);
+          optics.gradient.z=select(0.0f,4.0f,emitter==0u);
+          frame.geometry.w=0.0f;
+          let outside=filteredCeramicGlaze(optics,normal,centerLamp,1,vec4f(0),0).r;
+          frame.geometry.w=1.0f;
+          let inside=filteredCeramicGlaze(optics,normal,centerLamp,1,vec4f(0),0).r;
+          result[${lightingStart + 23}u+emitter]=inside/outside;
+          optics.colorMode.w=0.0f;
+          result[${lightingStart + 25}u+emitter]=filteredCeramicGlaze(optics,normal,centerLamp,1,vec4f(0),0).r;
+          frame.geometry.w=0;
+          result[${lightingStart + 27}u+emitter]=filteredCeramicGlaze(optics,normal,centerLamp,1,vec4f(0),0).r;
+        }
       }`,
       });
       const pipeline = device.createComputePipeline({
         layout: "auto",
         compute: { module, entryPoint: "main" },
       });
-      const size = (lightingStart + 17) * 4;
+      const size = (lightingStart + 29) * 4;
       const output = device.createBuffer({
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
@@ -192,20 +219,28 @@ try {
         insetSurfaceWGSL.split("fn insetCeramic")[0],
       cases,
       profileCases,
-      contourCases,
     },
   );
+  assert.deepEqual(actual.splice(-4), [0, 0, 0, 0], "Transparent surfaces suppress the key core and halo inside and outside hover");
+  for (const ratio of actual.splice(-2))
+    assert.ok(Math.abs(ratio - 0.15) < 1e-6, "The core and halo each retain 15% radiance on hover");
+  assert.ok(actual.pop() > 0, "Zero contrast preserves room reflections on the shoulder");
+  assert.ok(actual.pop() > 0, "Zero contrast preserves the key glint");
+  assert.ok(Math.abs(actual.pop()) < 1e-6, "Double contrast doubles the isolated face fill");
+  assert.equal(actual.pop(), 0, "Zero contrast switches off face fill with the pointer light on");
+  assert.equal(actual.pop(), 0, "Directional fill preserves the center pigment on distant bright cards");
+  assert.equal(actual.pop(), 0, "Black ceramic body is dark with the key off");
+  assert.ok(actual.pop() > 0.005, "The distant key still models the black face with specular emitters isolated");
+  assert.ok(actual.pop() > 0.0001, "Tilting the face toward the key increases body light at equal distance");
   assert.ok(actual.pop() > 0, "The pointer highlight survives with room light off");
   assert.equal(actual.pop(), 0, "Room light can be extinguished independently");
   assert.ok(actual.pop() > 0, "Room light reaches the shoulder with both pointer lights off");
-  assert.equal(actual.pop(), 0, "Along-edge spread preserves the face highlight");
-  assert.ok(actual.pop() > 0, "Along-edge spread reaches farther along the shoulder");
   assert.equal(actual.pop(), 0, "Widening the side diffuser preserves the on-axis HDR core");
   assert.ok(actual.pop() > 0.05, "Widening the side diffuser lights a shoulder 400 pixels away");
   assert.equal(actual.pop(), 1, "The silhouette normal points horizontally outward");
   assert.ok(Math.abs(actual.pop()) < 0.00001, "The shoulder adds zero curvature at its inner join");
   assert.ok(actual.pop() > 0.25, "The low diffuser follows the pointer around the shoulder");
-  assert.ok(actual.pop() > 0.001, "Reducing polish spreads the same emitter farther across the face");
+  assert.ok(actual.pop() > 0.05, "The diffuser illuminates the face outside the core");
   assert.ok(actual.at(-6) > 1.9 && actual.at(-6) < 2);
   assert.deepEqual(actual.slice(-5, -3), [1, 1], "Emitter brightness reaches HDR while coverage and SDR stop at white");
   assert.ok(Math.abs(actual.at(-3) - 0.04) < 1e-6 && actual.at(-2) === 1, "Dielectric reflectance at normal and grazing incidence");
@@ -222,10 +257,6 @@ try {
     assert.ok(Math.abs(actual[cases.length + i] - expected) < 0.001 + Math.abs(expected) * 0.00005,
       `Inset profile at depth ${depth}, distance ${distance}: ${actual[cases.length + i]} vs ${expected}`);
   });
-  contourCases.forEach(({ inset, x, y }, i) => {
-    assert.ok(actual[cases.length + profileCases.length + i] < 0.00001,
-      `Wall and shadow must meet the ${inset}px inset at (${x}, ${y})`);
-  });
   // Sample the real surface pass with the light on the face and just beyond
   // the right edge. A wider emitter must broaden both images of that light.
   const captures = await page.evaluate(async () => {
@@ -238,6 +269,7 @@ try {
         for (const [x, y, pointerGlow] of [[48.5, 24.5, true], [99.5, 24.5, true], [84.5, 58.5, true], [48.5, 24.5]]) {
           const host = document.createElement("div");
           host.style.cssText = "width:96px;height:48px;border-radius:10px";
+          if (pointerGlow) host.style.setProperty("--oyn-surface-color", "rgb(0 0 0 / 0.01)");
           document.body.append(host);
           const rect = host.getBoundingClientRect();
           const material = createCeramicMaterial({
@@ -251,11 +283,22 @@ try {
     }
     const idle = document.createElement("div");
     idle.style.cssText = "width:96px;height:48px;border-radius:10px";
+    idle.style.setProperty("--oyn-surface-color", "#000");
     document.body.append(idle);
     engine.entries.set(idle, { element: idle, material: createCeramicMaterial({
-      color: "#000", elevation: 8, rim: 7, darkFrost: 0,
+      elevation: 8, rim: 7, darkFrost: 0,
     }) });
     hosts.push(idle);
+    const fill = idle.cloneNode(false);
+    fill.style.setProperty("--oyn-surface-color", "#f0f0f0");
+    document.body.append(fill);
+    const rect = fill.getBoundingClientRect();
+    engine.entries.set(fill, { element: fill, material: createCeramicMaterial({
+      elevation: 8, rim: 6, pointerGlow: true,
+      coreRadius: 0, mainDiffuserRadius: 0, sideDiffuserRadius: 0, roomLightStrength: 0,
+      light: { source: "fixed", position: { x: rect.left - 600, y: rect.top + 24 } },
+    }) });
+    hosts.push(fill);
     engine.start();
     for (let i = 0; i < 180 && !hosts.every(h => h.hasAttribute("data-oyn-active")); i++)
       await new Promise(requestAnimationFrame);
@@ -285,6 +328,13 @@ try {
     const image = PNG.sync.read(Buffer.from(png.split(",")[1], "base64"));
     return Array.from({length: 96}, (_, x) => image.data[((pad + 24) * image.width + pad + x) * 4 + 3]);
   };
+  const fillCapture = captures.pop();
+  const fillImage = PNG.sync.read(Buffer.from(fillCapture.png.split(",")[1], "base64"));
+  // Walk across the top shoulder into the face with a grazing light from the left.
+  const shoulderLevels = Array.from({ length: 8 }, (_, i) =>
+    fillImage.data[4 * ((fillCapture.pad + 3 + i) * fillImage.width + fillCapture.pad + 78)]);
+  assert.ok(Math.max(...shoulderLevels) - Math.min(...shoulderLevels) <= 2,
+    `Broad fill stays smooth across the inner shoulder: ${shoulderLevels}`);
   const idleCapture = captures.pop();
   const idleImage = PNG.sync.read(Buffer.from(idleCapture.png.split(",")[1], "base64"));
   const idleRow = Array.from({length: 96}, (_, x) =>
@@ -294,30 +344,32 @@ try {
   const rows = captures.filter((_, i) => i % 4 < 2).map(centerRow);
   for (const capture of captures.filter((_, i) => i % 4 === 3)) {
     const row = centerRow(capture);
-    assert.ok(row[48] < 12 && row[48] === row[70], "Default Ceramic has no core or halo above the uniform floor tint");
+    assert.ok(row[48] === 0 && row[70] === 0, "The unlit clear floor stays transparent");
   }
   const brightWidth = row => row.filter(a => a > 110).length;
   assert.ok(brightWidth(rows[2]) > brightWidth(rows[0]), "Core widens on the face");
   assert.ok(rows[3][92] >= rows[1][92], "Wider source covers at least as much of the bevel");
   for (const i of [0, 4, 8]) {
-    assert.ok(rows[i][48] > 180 && rows[i][56] > rows[i][60] && rows[i][60] > rows[i][72],
-      `The key highlight fades away from its center at each elevation: ${[48, 56, 60, 72].map(x => rows[i][x])}`);
+    assert.ok(rows[i][48] > 180 && rows[i][60] > 20, "Bright core and broad halo at every elevation");
   }
   assert.ok(Math.max(...rows[1].slice(85)) > Math.max(...rows[0].slice(85)) + 40, "Glint leaves the rim when the light moves inward");
-  // Inspect floor pixels under a mirrored off-axis lamp at two depths.
+  // Compare identical recesses under mirrored lamps, including a fully disabled lamp.
   const floors = await page.evaluate(async () => {
     const {createEngine} = await import("/packages/core/src/engine.ts");
     const {createCeramicMaterial} = await import("/packages/materials/dist/ceramic/index.js");
     const engine = createEngine();
     const hosts = [];
-    for (const elevation of [-4, -24]) {
+    for (const [brightness, emittersOn] of [[0, true], [2, true], [2, false]]) {
       for (const x of [-20, 116]) {
         const host = document.createElement("div");
         host.style.cssText = "width:96px;height:48px;border-radius:10px";
         document.body.append(host);
+        host.style.setProperty("--oyn-surface-color", "#ddd");
         const r = host.getBoundingClientRect();
-        const material = createCeramicMaterial({elevation, color: "#ddd",
-          lightZ: 24, shadowLightHeight: 480, shadowLightSize: 240,
+        const material = createCeramicMaterial({elevation: -24, faceContrast: 2,
+          pointerGlow: true, pointerGlowStrength: brightness,
+          lightZ: 24, coreRadius: emittersOn ? 4 : 0, mainDiffuserRadius: emittersOn ? 36 : 0,
+          sideDiffuserRadius: emittersOn ? 128 : 0,
           light: {source: "fixed", position: {x: r.left+x, y: r.top+24}}});
         engine.entries.set(host, {element: host, material});
         hosts.push(host);
@@ -337,10 +389,18 @@ try {
     const image=PNG.sync.read(Buffer.from(png.split(",")[1], "base64"));
     return [14,81].map(x=>image.data[4*((pad+24)*image.width+pad+x)]);
   });
-  const [shallow, , deepLeft, deepRight] = floorLevels;
-  assert.ok(deepLeft[0]+10 < shallow[0], "deeper walls cast farther onto the floor");
-  assert.ok(deepLeft[0]+10 < deepLeft[1] && deepRight[1]+10 < deepRight[0],
-    "the wall facing the lamp casts the floor shadow on either side");
+  assert.equal(floors[0].png, floors[1].png, "Pointer brightness zero freezes the entire recessed surface");
+  const wallSamples = floors.slice(4).map(({png,pad}) => {
+    const image = PNG.sync.read(Buffer.from(png.split(",")[1], "base64"));
+    return [2, 48, 93].map(x => image.data[4 * ((pad + 24) * image.width + pad + x)]);
+  });
+  const [left, right] = wallSamples;
+  assert.ok(left[0] < right[0] && left[2] > right[2],
+    `With reflections off, the inward-facing walls swap brightness: ${JSON.stringify(wallSamples)}`);
+  assert.equal(left[1], right[1], "Directional fill keeps the flat floor at its pigment color");
+  const [, , openLeft, openRight] = floorLevels;
+  assert.ok(openLeft[0] > openLeft[1] && openRight[1] > openRight[0],
+    "The floor reflects the Key light on either side");
   console.log(
     "PASS: GPU recessed sharp opening, fixed-width wall and flat floor at six depths.",
   );

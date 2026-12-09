@@ -22,17 +22,25 @@ fn ceramicGeometry(in:VertexOut)->CeramicGeometry {
 }
 ${insetSurfaceWGSL}
 ${groundFrostWGSL}
+fn applyElevationBrightness(face:vec4f)->vec4f {
+ let elevation=material.shape.y;
+ let darkMode=material.reflection.z>0.0f;
+ let shift=clamp(select(elevation,max(-elevation,0.0f),darkMode)*material.optics.w,-1.0f,1.0f);
+ let endpoint=select(vec3f(0),max(face.rgb,vec3f(face.a)),shift>0.0f);
+ return vec4f(mix(face.rgb,endpoint,abs(shift)),face.a);
+}
 @fragment fn surface(in:VertexOut)->@location(0) vec4f {
  let joins=frame.backlight.zw;
  if(material.shape.y<0){
    let section=insetCeramicSection(in);
-   let inset=insetCeramic(in,section,material,vec2f(0));
-   if(any(joins!=vec2f(0))){return shadeCeramicGroove(inset,ceramicGeometry(in),in,section);}
-   return inset;
+   var inset=insetCeramic(in,section,material,vec2f(0));
+   if(any(joins!=vec2f(0))){inset=shadeCeramicGroove(inset,ceramicGeometry(in),in,section);}
+   return applyElevationBrightness(inset);
  }
  let g=ceramicGeometry(in);
  var face=lightCeramic(material,g,frame.viewportLight.zw);
  if(any(joins!=vec2f(0))){face=shadeCeramicGroove(face,g,in,InsetSection());}
+ face=applyElevationBrightness(face);
  if(g.coverage>=1.0f){return face;}
  let b=in.card.zw*0.5;
  let shadow=ceramicShadow(in.local-b,in.card.xy+b-frame.viewportLight.zw,material.shape.y,material.shadow,material.optics.x);
