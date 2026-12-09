@@ -28,7 +28,7 @@ fn ceramicLamp(offset:vec2f,height:f32)->CeramicLamp {
 fn ceramicLamps(m:CeramicOptics,offset:vec2f)->CeramicLamps {
   return CeramicLamps(ceramicLamp(offset,m.reflection.x),ceramicLamp(offset,m.floating.x));
 }
-fn filteredCeramicGlaze(m:CeramicOptics,n:vec3f,lamps:CeramicLamps,hdr:f32,substrate:vec4f,crossVariance:f32)->vec4f {
+fn filteredCeramicGlaze(m:CeramicOptics,n:vec3f,lamps:CeramicLamps,hdr:f32,substrate:vec4f,crossVariance:f32,hovered:bool)->vec4f {
   let viewCos=clamp(n.z,0.0f,1.0f);
   let exitCos=transmittedCosine(viewCos);
   let fresnel=glazeFresnel(viewCos,exitCos);
@@ -53,7 +53,7 @@ fn filteredCeramicGlaze(m:CeramicOptics,n:vec3f,lamps:CeramicLamps,hdr:f32,subst
             *angular*inverseSqrt(width*filteredWidth);
   let weights=vec2f(0.84f,0.16f);
   let power=25.0f*m.floating.w;
-  let hoverScale=select(1.0f,m.gradient.w,frame.geometry.w>0.0f);
+  let hoverScale=select(1.0f,m.gradient.w,hovered);
   let keyScale=select(0.0f,hoverScale,m.colorMode.w>0.0f);
   let direct=power*keyScale*dot(weights,image.xy)*select(0.0f,1.0f,dot(n,light)>0);
   // A vertical diffuser projects to zero area when viewed straight down.

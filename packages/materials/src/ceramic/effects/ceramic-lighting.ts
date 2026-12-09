@@ -22,7 +22,7 @@ fn shadeCeramicFace(m:CeramicOptics,normal:vec3f,tilt:vec2f,fill:vec2f,pigment:v
   let shift=dot(tilt,fill);
   let base=vec4f(pigment.rgb*(1.0f+min(shift,0.0f))
                  +max(shift,0.0f)*(vec3f(pigment.a)-0.65f*pigment.rgb),pigment.a);
-  return filteredCeramicGlaze(m,normal,lamps,frame.hdr,base,crossVariance);
+  return filteredCeramicGlaze(m,normal,lamps,frame.hdr,base,crossVariance,frame.geometry.w>0.0f);
 }
 fn lightCeramic(material:CeramicOptics,g:CeramicGeometry,light:vec2f)->vec4f {
   return shadeCeramicFace(material,g.normal,g.bodyTilt,ceramicFaceLight(material,light-g.center,material.shape.w),

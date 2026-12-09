@@ -1,5 +1,0 @@
-.atelier-recorder { position: relative; padding-block: 3.5rem; box-sizing: border-box; }
-.grain-control { position: absolute; inset: auto 0 max(.8rem,env(safe-area-inset-bottom)); margin-inline: auto; width: min(88%,24rem); display: flex; align-items: center; gap: .8rem; font: var(--oyn-copy-weight) 13px/1.4 var(--oyn-sans); color: #42413e; }
-.grain-control input { flex: 1; min-width: 0; height: 30px; accent-color: #635d55; }
-.grain-control output { font-variant-numeric: tabular-nums; }
-body:not(:has([data-oyn-active])) .grain-control { visibility: hidden; }

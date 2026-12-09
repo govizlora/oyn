@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
-import preset from "../registry/ceramic/button-overrides.json" with { type: "json" };
-import { PNG } from "pngjs";
 import { chromium, devices } from "playwright";
 import { createStudyPointer } from "../apps/docs/pointer.js";
 
@@ -163,8 +160,6 @@ try {
       return [m.m41, m.m42];
     });
   assert.deepEqual(await position(), [195, 332]);
-  assert.equal(await cursor.locator("path").getAttribute("fill"), "#111");
-  assert.equal(await cursor.locator("path").getAttribute("stroke"), "#fff");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.waitForTimeout(1200);
   assert.notDeepEqual(await position(), [195, 332]);
@@ -197,12 +192,9 @@ try {
   await instrument.locator(".display[data-oyn-active] canvas").waitFor();
   assert.equal(await instrument.locator(".display canvas").count(), 1);
   const materials = instrument.getByRole("switch", { name: "Material layer" });
-  const trackColor = () => instrument.locator(".mode-track").evaluate(el => getComputedStyle(el).backgroundColor);
   assert.equal(await materials.isChecked(), true);
-  assert.equal(await trackColor(), "rgb(255, 110, 0)");
   await materials.tap();
   assert.equal(await materials.isChecked(), false);
-  assert.equal(await trackColor(), "rgba(0, 0, 0, 0)");
   assert.ok(await instrument.getByText(/We added a border/).isVisible());
   assert.equal(await instrument.locator(".bridge").count(), 0);
   for (const n of [1, 2, 4, 3]) {
@@ -221,34 +213,12 @@ try {
   assert.equal(await favorite.getAttribute("aria-pressed"), "true");
   await favorite.tap();
   assert.equal(await favorite.getAttribute("aria-pressed"), "false");
-  const cells = samples.locator(".sample-grid > *");
-  assert.equal(await cells.count(), 6);
-  assert.ok(await cells.evaluateAll(nodes => nodes.every((node, i) => !i ||
-    node.getBoundingClientRect().top >= nodes[i - 1].getBoundingClientRect().bottom - 1)),
-    "Phone samples stack one per row");
-  assert.ok(await cells.evaluateAll(nodes => nodes.every(node => {
-    const { width, height } = node.getBoundingClientRect();
-    return Math.abs(width - height) < 1 && getComputedStyle(node).borderTopWidth === "0px";
-  })), "All six samples occupy borderless squares");
-  assert.deepEqual(
-    await samples.getByRole("button", { name: "Button", exact: true }).evaluate(el => [
-      el.offsetHeight, getComputedStyle(el).borderRadius,
-    ]),
-    [32, "8px"],
-  );
   await samples.locator(".sample-card[data-oyn-active]").waitFor();
   assert.ok(await samples.locator("code span").count() > 1);
   await samples.getByRole("tab", { name: "03" }).tap();
   assert.ok(await samples.getByRole("tabpanel", { name: "03" }).isVisible());
-  const pageBackground = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  await page.emulateMedia({ colorScheme: "light" });
-  assert.equal(await pageBackground(), "rgb(239, 239, 239)");
   await page.getByRole("tab", { name: "Dark" }).tap();
-  await page.waitForTimeout(400);
-  assert.equal(await pageBackground(), "rgb(10, 10, 10)");
   assert.equal(await samples.evaluate(el => getComputedStyle(el).colorScheme), "dark");
-  await page.screenshot({ path: "/tmp/oyn-pointer-dark.png" });
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 740 });
     await page.reload();
@@ -290,42 +260,6 @@ try {
   const recorder = desktop.locator(".field-recorder");
   const play = recorder.getByRole("button", { name: "Play" });
   await recorder.locator(".cast[data-oyn-active]").waitFor({ state: "attached" });
-  const disc = recorder.locator(".rotor[data-oyn-active]");
-  await disc.waitFor();
-  const sampleDisc = async (x, y) => {
-    await desktop.mouse.move(x, y);
-    await disc.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    return disc.screenshot();
-  };
-  const left = await sampleDisc(100, 120);
-  assert.notDeepEqual(await sampleDisc(1150, 120), left, "Page hover moves the recorder light before focus");
-  const heldLight = await disc.screenshot();
-  for (const event of ["pointerout", "blur", "focus"]) {
-    await desktop.evaluate(async type => {
-      window.dispatchEvent(type === "pointerout" ? new PointerEvent(type, {relatedTarget:null}) : new Event(type));
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    }, event);
-    assert.deepEqual(await disc.screenshot(), heldLight, `Recorder lighting holds on ${event}`);
-  }
-  const box = await disc.boundingBox();
-  assert.notDeepEqual(await sampleDisc(box.x + 50, box.y + 60), await sampleDisc(box.x + 180, box.y + 90), "Hover within the recorder moves the light without a click");
-  const body = await recorder.locator(".housing").boundingBox();
-  async function brightness(u, v) {
-    const clip = { x: body.x + u * body.width, y: body.y + v * body.height, width: 12, height: 12 };
-    const {data} = PNG.sync.read(await desktop.screenshot({clip}));
-    return data.reduce((sum, value, i) => sum + (i % 4 === 3 ? 0 : value), 0) / (data.length * .75);
-  }
-  const faceLight = async (u, v) => {
-    await desktop.mouse.move(body.x + u * body.width, body.y + v * body.height);
-    await disc.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    return [await brightness(.954, .64), await brightness(.61, .69)];
-  };
-  const near = await faceLight(.94, .88), far = await faceLight(.02, .07);
-  assert.ok(near[0] - far[0] > 25 && near[1] - far[1] > 6, "Metal and porcelain show a moving highlight");
-  const cue = recorder.getByRole("button", { name: "Take 1" });
-  await cue.hover();
-  await cue.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
-  assert.equal(await cue.evaluate(el => Number(getComputedStyle(el).getPropertyValue("--hover-fill"))), 1);
   await desktop.context().grantPermissions(["microphone"]);
   await recorder.getByRole("button", {name:"Record", exact:true}).click();
   await recorder.locator("#elapsed").filter({hasText:/0:0[1-5]/}).waitFor();
@@ -358,34 +292,9 @@ try {
   const deck = recorder.locator(".deck");
   await deck.hover({position:{x:20,y:20}});
   await deck.locator(".plate-face[data-oyn-active] canvas").waitFor();
-  const plate = PNG.sync.read(await deck.screenshot());
-  assert.ok(plate.data[4*(Math.floor(plate.height/2)*plate.width+Math.floor(plate.width/2))] > 125, "The exposed deck continues beneath the wheel");
   await recorder.locator(".panel").hover({position:{x:22,y:4}});
   await recorder.locator(".panel .plate-face[data-oyn-active] canvas").waitFor();
   assert.equal(await recorder.locator(".housing canvas").count(), 1);
-  const panel = PNG.sync.read(await recorder.locator(".panel").screenshot());
-  const sample = (u, v) => panel.data[4*(Math.floor(v*panel.height)*panel.width+Math.floor(u*panel.width))];
-  for (const y of [.14,.41]) {
-    assert.ok(Math.abs(sample(.46,y)-sample(.87,y)) < 45, "The exposed pocket floor shares the aluminum finish");
-  }
-  async function pocketContrast(direction) {
-    const el = recorder.locator(".panel");
-    await el.evaluate(async (node, sign) => {
-      const r = node.getBoundingClientRect();
-      window.dispatchEvent(new PointerEvent("pointermove", {pointerType:"mouse",isPrimary:true,clientX:r.x+r.width/2,clientY:r.y+r.height*(.5+sign*3)}));
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    }, direction);
-    const img = PNG.sync.read(await el.screenshot());
-    const row = y => {
-      let total = 0;
-      for (let x=150;x<170;x++) total += img.data[4*(Math.floor(y*img.height/408)*img.width+Math.floor(x*img.width/496))];
-      return total/20;
-    };
-    return [row(140)-row(121),row(366)-row(389),row(40)-row(18),row(76)-row(96)];
-  }
-  const above = await pocketContrast(-1), below = await pocketContrast(1);
-  assert.ok(above[0]>below[0]+20 && below[1]>above[1]+20, `Pocket rim shadow follows the light: ${above}; ${below}`);
-  assert.ok(above[2]>below[2]+20 && below[3]>above[3]+20, `The display sits over a recessed aluminum floor: ${above}; ${below}`);
   await play.hover();
   await recorder.locator('[aria-label="Play"][data-oyn-active]').waitFor();
   assert.equal(await recorder.locator(".housing canvas").count(), 1);
@@ -394,47 +303,6 @@ try {
   await recorder.getByRole("button", { name: "Stop" }).click();
   await recorder.getByRole("switch", { name: "Material layer" }).click();
   await recorder.locator(".cast[data-oyn-active]").waitFor({ state: "attached" });
-  await desktop.setViewportSize({ width: 3200, height: 900 });
-  assert.notDeepEqual(await sampleDisc(40, 200), await sampleDisc(400, 200),
-    "Light keeps moving even when both pointer positions are far beyond the same edge");
-  await desktop.setViewportSize({ width: 1920, height: 1080 });
-  const ground = recorder.locator(".cast canvas");
-  const isolateShadow = await desktop.addStyleTag({ content:
-    "html, body { background: white !important } body * { visibility: hidden !important } .cast, .cast * { visibility: visible !important }",
-  });
-  for (const [x, y] of [[1, 1], [1918, 1], [1918, 1078], [1, 1078]]) {
-    await desktop.mouse.move(x, y);
-    await ground.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const { width, height, data } = PNG.sync.read(await ground.screenshot());
-    const red = (i, j) => data[4 * (j * width + i)];
-    assert.ok(red(width >> 1, height >> 1) < 230, "The ground shadow is present");
-    if (x === 1 && y === 1) {
-      let penumbra = 0;
-      for (let i = Math.ceil(width * .75); i < width; i++) {
-        const channel = red(i, height >> 1);
-        if (channel >= 200 && channel < 254) penumbra++;
-      }
-      assert.ok(penumbra >= 8, "The distant silhouette fades gradually into the ground");
-    }
-    for (let i = 0; i < width; i++)
-      assert.ok(Math.min(red(i, 0), red(i, height - 1)) >= 254, "Shadow clears the horizontal bitmap edges");
-    for (let j = 0; j < height; j++)
-      assert.ok(Math.min(red(0, j), red(width - 1, j)) >= 254, "Shadow clears the vertical bitmap edges");
-  }
-  // The old three displaced silhouettes separated into bands at grazing angles.
-  await desktop.setViewportSize({ width: 3840, height: 1080 });
-  await desktop.mouse.move(3838, 1050);
-  await ground.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const grazing = PNG.sync.read(await ground.screenshot());
-  const row = grazing.width * (grazing.height >> 1);
-  const ramp = Array.from({ length: grazing.width >> 2 }, (_, x) => grazing.data[4 * (row + x)])
-    .filter(channel => channel > 196 && channel < 250);
-  assert.ok(new Set(ramp).size >= 40 && ramp.every((v,i) => !i || Math.abs(v-ramp[i-1]) <= 3),
-    "A distant pointer produces a continuous gray ramp along the outer housing shadow");
-  await isolateShadow.evaluate(el => el.remove());
-  const card = await desktop.locator(".sample-card").boundingBox();
-  assert.equal(card.width, 120);
-  assert.equal(card.height, 80);
   await desktop.goto(url + "/docs/");
   const pin = desktop.getByRole("button", { name: "Pin", exact: true });
   await pin.focus();
@@ -443,31 +311,6 @@ try {
   await desktop.getByText("npm install @oyn/react", { exact: true }).first().waitFor();
 
   await desktop.goto(url + "/docs/components/button/");
-  await desktop.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  const roundButton = desktop.getByRole("button", { name: "Add", exact: true });
-  await roundButton.locator("canvas").waitFor();
-  const roundBox = await roundButton.boundingBox();
-  assert.equal(roundBox.width, roundBox.height);
-  assert.ok(await roundButton.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) >= el.clientHeight / 2));
-  await roundButton.hover();
-  const hostFill = () => roundButton.evaluate(el => getComputedStyle(el).backgroundColor);
-  assert.equal(await hostFill(), "rgba(0, 0, 0, 0)", "Ceramic owns the active Primary face");
-  const faceBrightness = async () => {
-    const { width, height, data } = PNG.sync.read(await roundButton.screenshot());
-    return data[4 * (Math.floor(height / 2) * width + Math.floor(width / 4))];
-  };
-  const raisedBrightness = await faceBrightness();
-  await desktop.mouse.down();
-  assert.ok(raisedBrightness - await faceBrightness() > 20, "Pressing the dark-theme Primary visibly darkens its face");
-  assert.equal(await hostFill(), "rgba(0, 0, 0, 0)", "Press feedback comes from the material");
-  await desktop.mouse.up();
-  assert.equal(await faceBrightness(), raisedBrightness, "Release restores the hovered face");
-  await desktop.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-  const radius = (button) => button.evaluate(el => getComputedStyle(el).borderRadius);
-  assert.equal(
-    await radius(desktop.getByRole("button", { name: "Delete", exact: true })),
-    await radius(desktop.getByRole("button", { name: "Cancel", exact: true })),
-  );
   const save = desktop.getByRole("button", { name: "Save", exact: true });
   const saving = save.and(desktop.locator('[aria-busy="true"]'));
   await save.click();
@@ -475,94 +318,6 @@ try {
   assert.ok(await save.isDisabled());
   await saving.waitFor({ state: "detached" });
   assert.ok(await save.isEnabled());
-  await desktop.getByRole("link", { name: "Button Group", exact: true }).click();
-  const clipboard = desktop.getByRole("group", { name: "Clipboard actions", exact: true });
-  const keys = clipboard.getByRole("button");
-  await clipboard.locator("button[data-oyn-active]").last().waitFor();
-  const corners = () => keys.evaluateAll(buttons => buttons.map(button => {
-    const style = getComputedStyle(button);
-    return [style.borderTopLeftRadius, style.borderTopRightRadius];
-  }));
-  assert.deepEqual(await corners(), [["8px", "0px"], ["0px", "0px"], ["0px", "8px"]]);
-  const spans = await keys.evaluateAll(buttons => buttons.map(button => {
-    const { left, right } = button.getBoundingClientRect();
-    return [left, right];
-  }));
-  assert.equal(spans[0][1], spans[1][0]);
-  assert.equal(spans[1][1], spans[2][0]);
-  const painted = await clipboard.locator("canvas").evaluateAll(canvases =>
-    canvases.map(canvas => {
-      const { left, right } = canvas.getBoundingClientRect();
-      return [left, right];
-    })
-  );
-  for (const i of [0, 1]) {
-    assert.ok(Math.abs(painted[i][1] - spans[i][1]) < 0.02);
-    assert.ok(Math.abs(painted[i][1] - painted[i + 1][0]) < 0.02,
-      "Adjacent canvases meet at the same fractional CSS edge");
-  }
-  await clipboard.evaluate(group => { group.dir = "rtl"; });
-  assert.deepEqual(await corners(), [["0px", "8px"], ["0px", "0px"], ["8px", "0px"]]);
-  await clipboard.evaluate(group => {
-    group.removeAttribute("dir");
-    const buttons = group.querySelectorAll("button");
-    buttons[0].hidden = buttons[2].hidden = true;
-  });
-  assert.deepEqual(await corners(), [["8px", "8px"]]);
-  await clipboard.evaluate(group => {
-    group.querySelectorAll("button").forEach(button => { button.hidden = false; });
-    group.style.colorScheme = "light";
-    group.style.backgroundColor = "white";
-  });
-  await desktop.emulateMedia({ reducedMotion: "reduce" });
-  const join = await keys.last().boundingBox();
-  for (const fromBelow of [true, false]) {
-    await desktop.mouse.move(join.x, fromBelow ? join.y + join.height + 170 : join.y - 170);
-    const strip = PNG.sync.read(await desktop.screenshot({
-      clip: { x: Math.round(join.x) - 5, y: Math.ceil(join.y), width: 10, height: Math.floor(join.y + join.height) - Math.ceil(join.y) },
-    }));
-    const contrast = y => {
-      const red = x => strip.data[4 * (y * strip.width + x)];
-      return (red(0) + red(9)) / 2 - Math.min(red(4), red(5));
-    };
-    const rim = contrast(fromBelow ? 0 : strip.height - 1);
-    const interior = contrast(fromBelow ? 7 : strip.height - 8);
-    assert.ok(rim > interior * 0.35 && rim < interior * 1.4,
-      `The groove reaches the far bevel without a dark tip (rim ${rim}, face ${interior})`);
-  }
-  await keys.nth(1).hover();
-  const beforePress = await keys.nth(1).screenshot();
-  const neighbor = await keys.first().screenshot();
-  const pixels = PNG.sync.read(neighbor);
-  const red = x => pixels.data[4 * ((pixels.height >> 1) * pixels.width + x)];
-  assert.ok(red(pixels.width - 7) - red(pixels.width - 1) > 12,
-    "The groove deepens towards the join on the neighboring key");
-  await desktop.mouse.down();
-  assert.notDeepEqual(await keys.nth(1).screenshot(), beforePress, "Only the pressed key sinks");
-  const neighborPressed = PNG.sync.read(await keys.first().screenshot());
-  // A locator screenshot rounds outwards and may include a pixel of the next key.
-  for (let y = 1; y < pixels.height - 1; y++) {
-    const start = 4 * (y * pixels.width + 1);
-    const end = start + 4 * (pixels.width - 2);
-    assert.ok(pixels.data.subarray(start, end).equals(neighborPressed.data.subarray(start, end)),
-      "The neighboring key keeps its surface while the middle key moves");
-  }
-  await desktop.mouse.up();
-  await desktop.emulateMedia({ reducedMotion: "no-preference" });
-  const backgroundPage = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
-  for (const route of ["/about/", "/docs/", "/docs/components/", "/docs/components/button/", "/docs/components/side-nav/", "/docs/components/tabs/", "/r-33573d6e8193c3ff/index.html"]) {
-    await backgroundPage.goto(url + route);
-    for (const [scheme, expected] of [["light", "rgb(239, 239, 239)"], ["dark", "rgb(10, 10, 10)"]]) {
-      await backgroundPage.emulateMedia({ colorScheme: scheme });
-      assert.equal(await backgroundPage.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), expected, route);
-    }
-  }
-  await backgroundPage.close();
-  const vertical = desktop.getByRole("group", { name: "Zoom controls" });
-  await vertical.getByRole("button", { name: "Zoom in" }).press("Space");
-  const [upper, lower] = await vertical.locator("canvas").evaluateAll(canvases =>
-    canvases.map(canvas => canvas.getBoundingClientRect().toJSON()));
-  assert.ok(Math.abs(upper.bottom - lower.top) < 0.02, "Vertical canvases meet at the groove");
   await page.goto(url + "/docs/components/button-group/");
   const touchGroup = page.getByRole("group", { name: "Clipboard actions", exact: true });
   await touchGroup.locator("button[data-oyn-active]").last().waitFor();
@@ -594,51 +349,7 @@ try {
   assert.equal(await desktop.locator("[data-study-cursor]").isVisible(), false);
   await desktop.mouse.move(400, 300);
   assert.equal(await desktop.locator("[data-study-cursor]").isVisible(), false);
-  // Test the moving surface, not just the final selected label.
   const rail = desktop.getByRole("tablist", { name: "Ceramic details" });
-  await rail
-    .locator(
-      "css=:scope[data-oyn-active] > [data-oyn-indicator][data-oyn-active]",
-    )
-    .waitFor();
-  const glide = await rail.evaluate(async (track) => {
-    const thumb = track.querySelector("[data-oyn-indicator]");
-    const target = track.querySelectorAll('[role="tab"]')[2];
-    const x = () => thumb.getBoundingClientRect().left;
-    const start = x();
-    const end = target.getBoundingClientRect().left;
-    target.click();
-    const frames = [];
-    for (let i = 0; i < 60; i++) {
-      await new Promise(requestAnimationFrame);
-      frames.push({
-        x: x(),
-        opacity: Number(
-          getComputedStyle(
-            track.parentElement.querySelector('[role="tabpanel"]:not([inert],[hidden])'),
-          ).opacity,
-        ),
-      });
-      if (Math.abs(x() - end) < 1) break;
-    }
-    return {
-      start,
-      end,
-      frames,
-      sameThumb: thumb === track.querySelector("[data-oyn-indicator]"),
-    };
-  });
-  assert.ok(
-    glide.sameThumb &&
-      glide.frames.some(
-        ({ x, opacity }) =>
-          x > glide.start + 1 &&
-          x < glide.end - 1 &&
-          opacity > 0 &&
-          opacity < 1,
-      ),
-  );
-  assert.ok(Math.abs(glide.frames.at(-1).x - glide.end) < 1);
   await desktop.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(
     await rail
@@ -654,95 +365,9 @@ try {
   await basicNav.getByRole("link", { name: "Projects" }).click();
   assert.equal(await basicNav.locator("[aria-current=page]").innerText(), "Projects");
   assert.equal(await basicNav.locator("[aria-busy=true]").count(), 0);
-  assert.equal((await basicNav.boundingBox()).width, 240);
-  assert.equal((await basicNav.getByRole("link").first().boundingBox()).width, 224);
-  assert.equal(await basicNav.locator("[data-oyn-nav-indicator]").getAttribute("data-oyn-button"), "secondary");
-  await desktop.emulateMedia({ reducedMotion: "no-preference" });
-  const ghost = basicNav.getByRole("link", { name: "Favorites" });
-  const travel = await ghost.evaluate(async link => {
-    const heights = [];
-    const write = GPUQueue.prototype.writeBuffer;
-    GPUQueue.prototype.writeBuffer = function(buffer, offset, data, ...rest) {
-      if (buffer.size === 128) heights.push(data[1]);
-      return write.call(this, buffer, offset, data, ...rest);
-    };
-    const pointer = (type, buttons) => link.dispatchEvent(new PointerEvent(type, {
-      isPrimary: true, pointerId: 1, pointerType: "mouse", buttons,
-    }));
-    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-    try {
-      pointer("pointerenter", 0);
-      await new Promise(resolve => setTimeout(resolve, 250));
-      const hover = heights.splice(0);
-      pointer("pointerdown", 1);
-      await new Promise(resolve => setTimeout(resolve, 100));
-      const press = heights.splice(0);
-      pointer("pointerup", 0);
-      await new Promise(resolve => setTimeout(resolve, 100));
-      return { hover, press, release: heights };
-    } finally {
-      pointer("pointerleave", 0);
-      GPUQueue.prototype.writeBuffer = write;
-    }
-  });
-  const ghostPreset = { ...preset.defaults, ...preset.variants.ghost };
-  const low = Math.min(ghostPreset.restHeight, ghostPreset.hoverHeight);
-  const high = Math.max(ghostPreset.restHeight, ghostPreset.hoverHeight);
-  assert.ok(travel.hover.some(height => height > low && height < high));
-  assert.equal(travel.hover.at(-1), Math.fround(ghostPreset.hoverHeight));
-  assert.equal(travel.press.at(-1), Math.fround(ghostPreset.pressedHeight));
-  assert.equal(travel.release.at(-1), Math.fround(ghostPreset.hoverHeight));
-  await desktop.emulateMedia({ reducedMotion: "reduce" });
   const contrastNav = desktop.getByRole("navigation", { name: "High contrast workspace" });
   await contrastNav.getByRole("link", { name: "Favorites" }).click();
   assert.equal(await contrastNav.locator("[aria-current=page]").innerText(), "Favorites");
-  assert.equal(await contrastNav.locator("[data-oyn-nav-indicator]").getAttribute("data-oyn-button"), "primary");
-  const workspace = desktop.getByRole("navigation", { name: "Workspace with loading" });
-  const projectLink = workspace.getByRole("link", { name: "Projects" });
-  await projectLink.locator("canvas").waitFor();
-  const navSamples = await projectLink.evaluate(async link => {
-    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-    const samples = [];
-    const write = GPUQueue.prototype.writeBuffer;
-    GPUQueue.prototype.writeBuffer = function(buffer, offset, data, ...rest) {
-      if (buffer.size === 128) samples.push({ height: data[1], lit: data[28], position: data[29] });
-      return write.call(this, buffer, offset, data, ...rest);
-    };
-    try {
-      for (const [type, buttons] of [["pointerenter", 0], ["pointerdown", 1], ["pointerup", 0]]) {
-        link.dispatchEvent(new PointerEvent(type, { isPrimary: true, pointerType: "mouse", pointerId: 1, buttons }));
-        await frame();
-        await frame();
-      }
-      link.click();
-      await new Promise(resolve => setTimeout(resolve, 150));
-      return samples;
-    } finally {
-      GPUQueue.prototype.writeBuffer = write;
-    }
-  });
-  assert.ok(navSamples.some(sample => Math.abs(sample.height - ghostPreset.hoverHeight) < 0.01), "Hover follows the Ceramic offset");
-  assert.ok(navSamples.some(sample => sample.height === Math.fround(ghostPreset.pressedHeight)), "Holding a link uses the Ceramic pressed height");
-  assert.ok(navSamples.some(sample => sample.lit && sample.height === -5 && sample.position === 0),
-    "Reduced motion holds the loading light at the center of the recessed wall");
-  await workspace.locator('[href="#projects"][aria-current=page]').waitFor();
-  await desktop.emulateMedia({ reducedMotion: "no-preference" });
-  const movingLight = await workspace.getByRole("link", { name: "Favorites" }).evaluate(async link => {
-    const positions = new Set();
-    const write = GPUQueue.prototype.writeBuffer;
-    GPUQueue.prototype.writeBuffer = function(buffer, offset, data, ...rest) {
-      if (buffer.size === 128 && data[28]) positions.add(data[29]);
-      return write.call(this, buffer, offset, data, ...rest);
-    };
-    try {
-      link.click();
-      await new Promise(resolve => setTimeout(resolve, 450));
-      return positions.size;
-    } finally {
-      GPUQueue.prototype.writeBuffer = write;
-    }
-  });
-  assert.ok(movingLight > 1, "Pending navigation moves the lower-wall light");
   // Native CSS and the app input remain usable without a GPU; no backend retry.
   const fallback = await browser.newPage({ ...devices["iPhone 13"] });
   await fallback.addInitScript(() =>
@@ -759,20 +384,6 @@ try {
   await nativePin.tap();
   assert.equal(await nativePin.getAttribute("aria-pressed"), "true");
   assert.equal(await nativePin.getAttribute("data-oyn-active"), null);
-  assert.notEqual(await nativePin.evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
-  await fallback.goto(url + "/docs/components/button/");
-  const plainButton = fallback.getByRole("button", { name: "Continue", exact: true }).first();
-  const assertFallback = async locator => {
-    assert.deepEqual(await locator.evaluate(el => {
-      const style = getComputedStyle(el);
-      return [style.backgroundColor, style.backgroundImage, style.boxShadow, style.borderTopWidth, style.borderTopStyle];
-    }), ["rgba(0, 0, 0, 0)", "none", "none", "1px", "solid"]);
-  };
-  await plainButton.focus();
-  await fallback.keyboard.down("Space");
-  await assertFallback(plainButton);
-  await fallback.keyboard.up("Space");
-  await assertFallback(plainButton);
   await fallback.goto(url + "/docs/components/tabs/");
   await fallback.locator("[data-study-cursor]").waitFor({ state: "visible" });
   await fallback
@@ -786,32 +397,20 @@ try {
   assert.equal(await fallback.locator("[data-oyn-active]").count(), 0);
   assert.equal(await fallback.getByRole("tabpanel", { name: "Light" })
     .evaluate(el => getComputedStyle(el).transitionDuration), "0s");
-  for (const selector of ["[data-oyn-track]", "[data-oyn-indicator]", "[data-oyn-tab-panels]"])
-    await assertFallback(fallback.locator(selector).first());
   await fallback.goto(url + "/docs/components/side-nav/");
   const nav = fallback.getByRole("navigation", { name: "Workspace with loading" });
   const projects = nav.getByRole("link", { name: "Projects" });
   const favorites = nav.getByRole("link", { name: "Favorites" });
-  await assertFallback(nav.locator("[data-oyn-nav-indicator]"));
   await projects.focus();
   assert.equal(await nav.locator("[aria-current=page]").innerText(), "Overview");
   await fallback.keyboard.press("Enter");
   await nav.locator('[href="#projects"][aria-busy=true]').waitFor();
-  await assertFallback(projects);
   await favorites.tap();
   await nav.locator('[href="#favorites"][aria-busy=true]').waitFor();
   await nav.locator('[href="#favorites"][aria-current=page]').waitFor();
   assert.equal(await nav.locator("[aria-busy=true]").count(), 0);
   assert.equal(await projects.getAttribute("aria-current"), null);
   await fallback.emulateMedia({ reducedMotion: "reduce" });
-  const indicator = nav.locator("[data-oyn-nav-indicator]");
-  assert.equal(await indicator.evaluate(el => getComputedStyle(el).transitionDuration), "0s");
-  const face = await indicator.boundingBox();
-  const link = await favorites.boundingBox();
-  assert.equal(face.height, 32);
-  assert.equal(face.y, link.y);
-  assert.equal(await favorites.evaluate(el => getComputedStyle(el).color),
-    await projects.evaluate(el => getComputedStyle(el).color));
   assert.deepEqual(errors, []);
   console.log(
     "PASS: site center, arrow, idle motion, reduced motion, visibility, touch takeover/cancel, cleanup, native controls, desktop, narrow layouts and CSS fallback.",

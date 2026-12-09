@@ -1,13 +1,14 @@
 import { displayWaveWGSL, waveLanes, waveStart, waveWidth } from "./display-wave.js";
-import { ceramicBevelWGSL } from "../../packages/materials/src/ceramic/effects/ceramic-geometry.ts";
-import { gaussianCoverageWGSL } from "../../packages/materials/dist/ceramic/effects/shadow.js";
+import { ceramicBevelWGSL } from "../../../packages/materials/src/ceramic/effects/ceramic-geometry.ts";
+import { gaussianCoverageWGSL } from "../../../packages/materials/dist/ceramic/effects/shadow.js";
 import { createCeramicMaterial } from "@oyn/materials";
-import { glazeWGSL } from "../../packages/materials/src/ceramic/effects/glaze.ts";
+import { glazeWGSL } from "../../../packages/materials/src/ceramic/effects/glaze.ts";
 import engraved from "./engraving.json";
 import { caps as layout, drive, chassis } from "./recorder-parts.js";
 
-function ceramicOptics(options) {
+function ceramicOptics(options, pigment) {
   const values = createCeramicMaterial(options).parameters.snapshot();
+  if (pigment) values.set(pigment, 4);
   const vectors = Array.from({ length: values.length / 4 }, (_, index) =>
     `vec4f(${values.slice(index * 4, index * 4 + 4).join(",")})`,
   );
@@ -64,7 +65,7 @@ export const recorderStudio = {
   engraving: /* wgsl */ `
 ${glazeWGSL}
 const hardwareCeramic=${ceramicOptics({pointerGlow: true})};
-const displayCeramic=${ceramicOptics({ color: "#17191a", pointerGlow: true, pointerGlowRadius: 120 })};
+const displayCeramic=${ceramicOptics({ pointerGlow: true, pointerGlowRadius: 120 }, [23 / 255, 25 / 255, 26 / 255, 1])};
 ${ceramicBevelWGSL}
 // At depth z, return the inset and the normal slope of the same machined section.
 fn pocketSection(z:f32,drop:f32,lip:f32,foot:f32)->vec2f{
@@ -182,7 +183,7 @@ fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:
    let lamps=ceramicLamps(finish,toLight);
    if(sd < -polishWidth-footprint*.5){
      let up=vec3f(0,0,1);
-     return ceramicGlaze(finish,up,lamps,vec2f(1),0,vec4f(0)).a;
+     return filteredCeramicGlaze(finish,up,lamps,0,vec4f(0),0,false).a;
    }
    var strength=0.0;var covered=0.0;
    for(var i=0;i<6;i++){
@@ -193,7 +194,7 @@ fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:
      let edge=clamp(1.0+dist/polishWidth,0.0,1.0);
      let shoulder=ceramicShoulder(edge);
      let normal=normalize(vec3f(grad*shoulder.x,shoulder.y));
-     strength+=ceramicGlaze(finish,normal,lamps,vec2f(1),0,vec4f(0)).a;
+     strength+=filteredCeramicGlaze(finish,normal,lamps,0,vec4f(0),0,false).a;
    }
    return strength/max(1.0,covered);
 }

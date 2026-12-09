@@ -1,20 +1,3 @@
-.atelier-recorder {
-  background-image: linear-gradient(139deg, #ececeb, #d8d8d8 43%, #b2b1b0 88%, #bcbcbc);
-  margin: 0;
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  color: #494847;
-  font-family: var(--oyn-sans);
-}
-.atelier-recorder .field-recorder {
-  width: min(88.58vw, 1460px);
-}
-@media (max-width: 640px) {
-  .atelier-recorder .field-recorder {
-    width: 96vw;
-  }
-}
 .field-recorder { container-type: inline-size; }
 @scope (.field-recorder) {
 * {
@@ -316,27 +299,6 @@
 .display {
   transform: translateZ(0.1px);
 }
-/* The shoulder inspection is orthographic. Project the vertical skirt below
-   each elevated face by its height times tan(18deg). */
-:scope[data-view="shoulder"] .housing {
-  --pitch: 18deg;
-  transform: rotateX(var(--pitch)) rotateZ(-8deg);
-}
-:scope[data-view="shoulder"] .metal {
-  box-shadow:
-    -0.14cqw 1.18cqw 0.14cqw #a6a5a3,
-    -0.6cqw 2.65cqw 2.2cqw #49464252;
-}
-:scope[data-view="shoulder"] .bearing {
-  box-shadow:
-    -0.05cqw 0.32cqw 0.1cqw #b4b2ae,
-    -0.08cqw 0.54cqw 0.1cqw #464440,
-    -0.15cqw 0.8cqw 0.42cqw #3e3b386e;
-}
-:scope[data-view="shoulder"] .key {
-  box-shadow: -0.08cqw 0.58cqw 0.12cqw #afadaa;
-}
-
 @property --housing-shadow-focus {
   syntax: "<number>";
   inherits: false;
@@ -371,9 +333,6 @@
 }
 .rotor[data-oyn-active],
 .display[data-oyn-active] {
-  box-shadow: none;
-}
-:scope[data-view="shoulder"] .key[data-oyn-active] {
   box-shadow: none;
 }
 

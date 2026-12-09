@@ -1,6 +1,6 @@
 # Website
 
-The homepage renders the native controls from `apps/atelier/instrument.html`. The recorder and site materials read the same viewport pointer. In the recorder, turn off the material layer and point to a part to inspect its finish.
+The homepage renders the native controls from `apps/docs/recorder/instrument.html`. The recorder and site materials read the same viewport pointer. In the recorder, turn off the material layer and point to a part to inspect its finish.
 
 The Tabs example and Preview and Code switcher use the Ceramic track from the registry.
 UI SDK owns tab selection, keyboard behavior and indicator geometry. A single raised

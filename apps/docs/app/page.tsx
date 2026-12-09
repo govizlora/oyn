@@ -11,7 +11,7 @@ export const metadata = pageMeta(
   "/",
 );
 export default async function Home() {
-  const markup = await readFile(resolve(process.cwd(), "../atelier/instrument.html"), "utf8");
+  const markup = await readFile(resolve(process.cwd(), "recorder/instrument.html"), "utf8");
   return (
     <>
       <script

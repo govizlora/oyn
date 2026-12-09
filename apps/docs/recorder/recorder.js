@@ -7,7 +7,7 @@ import { recorderStudio } from "./recorder-studio.js";
 import { drive, chassis, caps } from "./recorder-parts.js";
 import { createTransport } from "./sound.js";
 import { createInspection } from "./inspection.js";
-export function mountRecorder(root, inputs, grainControl) {
+export function mountRecorder(root, inputs) {
   const $ = (selector) => root.querySelector(selector);
   root.style.setProperty("--mount-scale", String(recorderStudio.mountScale));
   const engine = createEngine(),
@@ -80,7 +80,7 @@ export function mountRecorder(root, inputs, grainControl) {
     $(".loop"),
     ["Ribbed satin finish", '<input type="checkbox">'],
   );
-  const deckFinish = attach(
+  attach(
     $(".deck .plate-face"),
     aluminum(drive),
     {
@@ -91,7 +91,7 @@ export function mountRecorder(root, inputs, grainControl) {
     $(".deck"),
     ["Aluminum", '<div>'],
   );
-  const panelFinish = attach(
+  attach(
     $(".panel .plate-face"),
     aluminum(chassis),
     {
@@ -102,10 +102,6 @@ export function mountRecorder(root, inputs, grainControl) {
     $(".panel"),
     ["Aluminum", '<div>'],
   );
-  grainControl?.((grain) => {
-    deckFinish({ grain });
-    panelFinish({ grain });
-  });
   const display = $(".display");
   root.querySelector(".housing").style.setProperty("--orange", orange);
   const updateDisplay = bind(
