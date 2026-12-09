@@ -39,3 +39,5 @@ screenshots/
 /apps/docs/next-env.d.ts
 
 /packages/*/LICENSE
+
+/apps/lab/
