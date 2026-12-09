@@ -1,9 +1,9 @@
-import { RecessedCode } from "../../../../code-block";
-import { Article } from "../../../../article";
+import { RecessedCode } from "../../../code-block";
+import { Article } from "../../../article";
 import { notFound } from "next/navigation";
-import { catalog } from "../../../../catalog";
-import { pageMeta } from "../../../../meta";
-import { ComponentExample, InstallCommand } from "../../../../component-example";
+import { catalog } from "../../../catalog";
+import { pageMeta } from "../../../meta";
+import { ComponentExample, InstallCommand } from "../../../component-example";
 export const dynamicParams = false;
 export function generateStaticParams() {
   return catalog.getPages().map((page) => ({ slug: page.slugs[0] }));
@@ -14,7 +14,7 @@ async function readPage(params: Promise<{ slug: string }>) {
 }
 export async function generateMetadata({
   params,
-}: PageProps<"/docs/components/[slug]">) {
+}: PageProps<"/components/[slug]">) {
   const page = await readPage(params);
   return pageMeta(
     page.data.title + " · oyn Components",
@@ -24,7 +24,7 @@ export async function generateMetadata({
 }
 export default async function ComponentPage({
   params,
-}: PageProps<"/docs/components/[slug]">) {
+}: PageProps<"/components/[slug]">) {
   const page = await readPage(params);
   const Content = page.data.body;
   return (

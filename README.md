@@ -6,7 +6,7 @@ OYN is a WebGPU UI library for React and native HTML. Its Ceramic Button lifts o
 
 ## Try the components
 
-Add [Button](https://oyn.dev/docs/components/button) or [Tabs](https://oyn.dev/docs/components/tabs) to a React 19 project with the shadcn CLI. Each guide includes a live preview, the installation command and the provider setup.
+Add [Button](https://oyn.dev/components/button) or [Tabs](https://oyn.dev/components/tabs) to a React 19 project with the shadcn CLI. Each guide includes a live preview, the installation command and the provider setup.
 
 To apply a material to an existing element, use [the React bindings or the plain DOM API](packages/react/README.md).
 

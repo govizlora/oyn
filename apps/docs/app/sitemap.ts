@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/",
     "/about/",
     "/docs/",
-    "/docs/components/",
+    "/components/",
     ...catalog.getPages().map((page) => page.url + "/"),
   ].map((path) => ({ url: new URL(path, origin).href }));
 }

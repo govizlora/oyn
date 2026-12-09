@@ -239,7 +239,7 @@ try {
   await reader.getByRole("link", { name: "Button", exact: true }).click();
   assert.equal(
     await reader.locator('link[rel="canonical"]').getAttribute("href"),
-    "https://oyn.dev/docs/components/button/",
+    "https://oyn.dev/components/button/",
   );
   assert.match(
     await reader.locator("pre").first().innerText(),
@@ -310,7 +310,7 @@ try {
   assert.equal(await desktop.getByRole("button", { name: "Pin ✓" }).getAttribute("aria-pressed"), "true");
   await desktop.getByText("npm install @oyn/react", { exact: true }).first().waitFor();
 
-  await desktop.goto(url + "/docs/components/button/");
+  await desktop.goto(url + "/components/button/");
   const save = desktop.getByRole("button", { name: "Save", exact: true });
   const saving = save.and(desktop.locator('[aria-busy="true"]'));
   await save.click();
@@ -318,7 +318,7 @@ try {
   assert.ok(await save.isDisabled());
   await saving.waitFor({ state: "detached" });
   assert.ok(await save.isEnabled());
-  await page.goto(url + "/docs/components/button-group/");
+  await page.goto(url + "/components/button-group/");
   const touchGroup = page.getByRole("group", { name: "Clipboard actions", exact: true });
   await touchGroup.locator("button[data-oyn-active]").last().waitFor();
   await touchGroup.scrollIntoViewIfNeeded();
@@ -344,7 +344,7 @@ try {
   await touchKey({ x: points[2].x + 45, y: points[2].y });
   assert.deepEqual(await clicked.jsonValue(), ["Cut", "Paste"]);
 
-  await desktop.goto(url + "/docs/components/tabs/");
+  await desktop.goto(url + "/components/tabs/");
   await desktop.locator("[data-study-cursor]").waitFor({ state: "attached" });
   assert.equal(await desktop.locator("[data-study-cursor]").isVisible(), false);
   await desktop.mouse.move(400, 300);
@@ -360,7 +360,7 @@ try {
   await rail.getByRole("tab", { name: "Motion" }).focus();
   await desktop.keyboard.press("ArrowLeft");
   assert.ok(await desktop.getByRole("tabpanel", { name: "Light" }).isVisible());
-  await desktop.goto(url + "/docs/components/side-nav/");
+  await desktop.goto(url + "/components/side-nav/");
   const basicNav = desktop.getByRole("navigation", { name: "Workspace", exact: true });
   await basicNav.getByRole("link", { name: "Projects" }).click();
   assert.equal(await basicNav.locator("[aria-current=page]").innerText(), "Projects");
@@ -384,7 +384,7 @@ try {
   await nativePin.tap();
   assert.equal(await nativePin.getAttribute("aria-pressed"), "true");
   assert.equal(await nativePin.getAttribute("data-oyn-active"), null);
-  await fallback.goto(url + "/docs/components/tabs/");
+  await fallback.goto(url + "/components/tabs/");
   await fallback.locator("[data-study-cursor]").waitFor({ state: "visible" });
   await fallback
     .getByLabel("Ceramic details")
@@ -397,7 +397,7 @@ try {
   assert.equal(await fallback.locator("[data-oyn-active]").count(), 0);
   assert.equal(await fallback.getByRole("tabpanel", { name: "Light" })
     .evaluate(el => getComputedStyle(el).transitionDuration), "0s");
-  await fallback.goto(url + "/docs/components/side-nav/");
+  await fallback.goto(url + "/components/side-nav/");
   const nav = fallback.getByRole("navigation", { name: "Workspace with loading" });
   const projects = nav.getByRole("link", { name: "Projects" });
   const favorites = nav.getByRole("link", { name: "Favorites" });

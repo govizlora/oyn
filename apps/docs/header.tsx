@@ -21,12 +21,12 @@ export function Header() {
         />
         {[
           ["Docs", "/docs/"],
-          ["Components", "/docs/components/"],
+          ["Components", "/components/"],
         ].map(([label, href]) => {
           const current =
             path === href
               ? "page"
-              : href === "/docs/components/" && path.startsWith(href)
+              : path.startsWith(href)
                 ? "location"
                 : undefined;
           return (

@@ -39,7 +39,7 @@ export default async function Docs() {
         <li>The button keeps its keyboard behavior. React tracks whether it’s pressed, and CSS sets its size and corners.</li>
       </ul>
       <p className="docs-links">
-        <a href="/docs/components/">Explore components →</a>
+        <a href="/components/">Explore components →</a>
         <a href="/about/">About <span className="brand-name">oyn</span></a>
       </p>
     </Article>

@@ -1,10 +1,10 @@
-import { Article } from "../../../article";
-import { catalog } from "../../../catalog";
-import { pageMeta } from "../../../meta";
+import { Article } from "../../article";
+import { catalog } from "../../catalog";
+import { pageMeta } from "../../meta";
 export const metadata = pageMeta(
   "Components · oyn",
   "Browse working Ceramic controls and their integration examples.",
-  "/docs/components/",
+  "/components/",
 );
 export default function Components() {
   return (
