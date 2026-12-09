@@ -1,5 +1,5 @@
-import { factoryTake } from "./factory-takes.js";
-import { barCount, samplePeaks } from "./display-wave.js";
+import { factoryTake } from "./factory-takes";
+import { barCount, samplePeaks } from "./display-wave";
 // Keep takes in memory. The microphone is requested only by the record key.
 export function createTransport({
   slider,
@@ -9,15 +9,20 @@ export function createTransport({
   record,
   onWave,
   onSelect,
+}: {
+  slider: HTMLInputElement; readout: HTMLElement; loop: HTMLInputElement; record: HTMLElement;
+  onPosition(position: number, seconds: number): void;
+  onWave(samples: Float32Array): void;
+  onSelect(slot: number): void;
 }) {
-  let ctx,
-    source,
-    recording,
-    micReady,
-    moduleReady, held = false, position = 0, version = 0,
-    take,
+  let ctx: AudioContext | undefined,
+    source: AudioWorkletNode | null = null,
+    recording: { stop(): void } | null = null,
+    micReady: Promise<void> | undefined,
+    moduleReady: Promise<void> | undefined, held = false, position = 0, version = 0,
+    take: number,
     pending = 0;
-  const takes = new Map(), flushing = new Map();
+  const takes = new Map<number, ReturnType<typeof factoryTake>>(), flushing = new Map<number, Promise<void>>();
   const context = () => (ctx ??= new AudioContext());
   function preparePlayback() {
     return moduleReady ??= context().audioWorklet.addModule(new URL("./disc-audio.js", import.meta.url)).catch(error => {
@@ -31,9 +36,9 @@ export function createTransport({
   }
   function buffer() {
     if (!takes.has(take)) takes.set(take, factoryTake(take));
-    return takes.get(take);
+    return takes.get(take)!;
   }
-  function move(f, seconds = f * buffer().samples.length / buffer().rate) {
+  function move(f: number, seconds = f * buffer().samples.length / buffer().rate) {
     position = f;
     slider.value = String(f * 360);
     onPosition(f, seconds);
@@ -43,7 +48,7 @@ export function createTransport({
         " seconds",
     );
   }
-  function command(type, args = {}) {
+  function command(type: string, args = {}) {
     source?.port.postMessage({ type, version: ++version, ...args });
   }
   function stopSource() {
@@ -89,42 +94,43 @@ export function createTransport({
     };
     node.connect(audio.destination);
   }
-  const revisions = new Map();
+  const revisions = new Map<number, number>();
   async function capture() {
     if (recording) { stop(); return; }
     stop();
     const id = ++pending, slot = take, audio = context();
-    let mic;
+    let mic: MediaStream | undefined;
     try {
       await Promise.all([audio.resume(), micReady ??= audio.audioWorklet.addModule(new URL("./mic-audio.js", import.meta.url))]);
       if (id !== pending) return;
       mic = await navigator.mediaDevices.getUserMedia({audio:true});
       if (id !== pending) { mic.getTracks().forEach(t=>t.stop()); return; }
-      const input = audio.createMediaStreamSource(mic);
+      const stream = mic;
+      const input = audio.createMediaStreamSource(stream);
       const node = new AudioWorkletNode(audio, "atelier-mic", {
         channelCount:1, channelCountMode:"explicit", outputChannelCount:[1],
       });
-      const rate = audio.sampleRate, pageSeconds = 6, pageSize = rate*pageSeconds, chunks = [];
+      const rate = audio.sampleRate, pageSeconds = 6, pageSize = rate*pageSeconds, chunks: Float32Array[] = [];
       const peaks = new Float32Array(barCount).fill(-1);
       let length = 0, page = 0, max = .0001;
-      let startedAt, frame = 0, waveDirty = false;
+      let startedAt: number | undefined, frame = 0, waveDirty = false;
       function paint() {
         if (waveDirty) {
           onWave(peaks.map(v => v < 0 ? -1 : v/max));
           waveDirty = false;
         }
-        const seconds = Math.max(0, audio.currentTime - startedAt);
+        const seconds = Math.max(0, audio.currentTime - startedAt!);
         move((seconds % pageSeconds) / pageSeconds, seconds);
         frame = requestAnimationFrame(paint);
       }
-      let flushed;
-      const finished = new Promise(resolve => { flushed = resolve; });
+      let flushed!: () => void;
+      const finished = new Promise<void>(resolve => { flushed = resolve; });
       const session = recording = {
         stop() {
           cancelAnimationFrame(frame);
           flushing.set(slot, finished);
           input.disconnect();
-          mic.getTracks().forEach(t=>t.stop());
+          stream.getTracks().forEach(t=>t.stop());
           node.port.postMessage("stop");
         },
       };
@@ -188,7 +194,7 @@ export function createTransport({
       held = true;
       command("hold", {position});
     },
-    turn(degrees) {
+    turn(degrees: number) {
       const delta = degrees / 360;
       const next = position + delta;
       const bounded = loop.checked ? next-Math.floor(next) : Math.max(0,Math.min(1,next));
@@ -200,13 +206,13 @@ export function createTransport({
       held = false;
       command("release");
     },
-    setLoop(enabled) {
+    setLoop(enabled: boolean) {
       command("loop",{enabled});
     },
     play,
     stop,
     capture,
-    select(n) {
+    select(n: number) {
       take = n;
       stop();
       readout.textContent = "TAKE 0" + n;

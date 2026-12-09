@@ -1,22 +1,23 @@
+import type { createTransport } from "./sound";
 // Pointer offsets are in the bearing's local plane, including in the tilted view.
-export function bindDisc(bearing, slider, transport) {
+export function bindDisc(bearing: HTMLElement, slider: HTMLInputElement, transport: ReturnType<typeof createTransport>) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  let pointer = null, previous = null;
-  function point(event) {
+  let pointer: number | null = null, previous: number | null = null;
+  function point(event: PointerEvent) {
     const radius = bearing.clientWidth / 2;
     const x = event.offsetX - radius, y = event.offsetY - bearing.clientHeight / 2;
     const r = Math.hypot(x, y);
     return { inside: r <= radius, angle: r < 1 ? null : Math.atan2(y, x) * 180 / Math.PI };
   }
-  function end(event) {
+  function end(event: Pick<PointerEvent, "pointerId">) {
     if (event.pointerId !== pointer) return;
     pointer = previous = null;
     transport.release();
     bearing.removeAttribute("data-held");
     if (bearing.hasPointerCapture(event.pointerId)) bearing.releasePointerCapture(event.pointerId);
   }
-  function turn(event) {
+  function turn(event: PointerEvent) {
     if (event.pointerId !== pointer) return;
     const { inside, angle } = point(event);
     if (!inside) { end(event); return; }
@@ -39,7 +40,7 @@ export function bindDisc(bearing, slider, transport) {
     bearing.setAttribute("data-held", "");
   }, options);
   bearing.addEventListener("pointermove", turn, options);
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const)
     bearing.addEventListener(type, end, options);
   return () => {
     if (pointer !== null) end({ pointerId: pointer });

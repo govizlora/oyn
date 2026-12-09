@@ -1,17 +1,19 @@
+import type { Material, SurfaceInputs } from "@oyn/core";
+import type { FinishProps } from "./finish";
 import { ceramic } from "@oyn/materials";
-import { bindDisc } from "./turn-disc.js";
-import { orange } from "./display-wave.js";
+import { bindDisc } from "./turn-disc";
+import { orange } from "./display-wave";
 import { createEngine, createSurface } from "@oyn/core";
-import { studioFinish, aluminum, porcelain } from "./finish.js";
-import { recorderStudio } from "./recorder-studio.js";
-import { drive, chassis, caps } from "./recorder-parts.js";
-import { createTransport } from "./sound.js";
-import { createInspection } from "./inspection.js";
-export function mountRecorder(root, inputs) {
-  const $ = (selector) => root.querySelector(selector);
+import { studioFinish, aluminum, porcelain } from "./finish";
+import { recorderStudio } from "./recorder-studio";
+import { drive, chassis, caps } from "./recorder-parts";
+import { createTransport } from "./sound";
+import { createInspection } from "./inspection";
+export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
+  const $ = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   root.style.setProperty("--mount-scale", String(recorderStudio.mountScale));
   const engine = createEngine(),
-    clean = [];
+    clean: Array<(() => void) | void> = [];
   const focusMode = new AbortController();
   const register = createInspection(root, focusMode.signal);
   const focusOptions = { capture: true, signal: focusMode.signal };
@@ -31,7 +33,7 @@ export function mountRecorder(root, inputs) {
   );
   clean.push(() => focusMode.abort());
   if (root.classList.contains("recorder-demo")) {
-    for (const [selector, elevation] of [[".mode-track", -3.2], [".mode-thumb", 3]]) {
+    for (const [selector, elevation] of [[".mode-track", -3.2], [".mode-thumb", 3]] as const) {
       clean.push(createSurface(engine, { material: ceramic, props: { elevation } }).bind($(selector)));
     }
   }
@@ -40,13 +42,14 @@ export function mountRecorder(root, inputs) {
       0) *
       Math.PI) /
     180;
-  function bind(el, kind, w, h, r, x, y, target, caption) {
+  function bind(el: HTMLElement, kind: number, w: number, h: number, r: number, x: number, y: number, target?: HTMLElement, caption?: [string, string]) {
     const props = { form: [kind, w, h, r], centre: [x, y], pitch };
     return attach(el, studioFinish, props, target, caption);
   }
-  function attach(el, material, props, target, caption) {
-    props = { ...props, scene: recorderStudio };
-    let surface, off;
+  function attach<P extends FinishProps>(el: HTMLElement, material: Material<P>, options: Omit<P, "scene">, target?: HTMLElement, caption?: [string, string]) {
+    const props = { ...options, scene: recorderStudio } as P;
+    let surface: ReturnType<typeof createSurface<P>>;
+    let off: (() => void) | void;
     register(
       (visible) => {
         if (visible && !off && !engine.failed) {
@@ -55,16 +58,16 @@ export function mountRecorder(root, inputs) {
           surface.update(props);
         } else if (!visible && off) {
           off();
-          off = null;
+          off = undefined;
         }
       },
       target,
       caption,
     );
     clean.push(() => off?.());
-    return (changes) => {
+    return (changes: Partial<FinishProps>) => {
       Object.assign(props, changes);
-      if (off) surface.update(changes);
+      if (off) surface.update(props);
     };
   }
   bind($(".cast"), 6, 912.4, 408, 0, 44, 0);
@@ -103,7 +106,7 @@ export function mountRecorder(root, inputs) {
     ["Aluminum", '<div>'],
   );
   const display = $(".display");
-  root.querySelector(".housing").style.setProperty("--orange", orange);
+  $(".housing").style.setProperty("--orange", orange);
   const updateDisplay = bind(
     display,
     5,
@@ -127,7 +130,7 @@ export function mountRecorder(root, inputs) {
       $(".bearing"),
       ["Satin ceramic", '<input type="range">'],
     );
-  const keys = [...root.querySelectorAll(".key")],
+  const keys = [...root.querySelectorAll<HTMLElement>(".key")],
     cues = keys.slice(0, 4);
   keys.forEach((k, i) => {
     const { shape, centre } = caps[i];
@@ -139,9 +142,9 @@ export function mountRecorder(root, inputs) {
       ["Porcelain", '<button>'],
     );
   });
-  const elapsed = $("#elapsed").firstChild;
-  const loop = $(".loop input");
-  const slider = $(".bearing input");
+  const elapsed = $("#elapsed").firstChild as Text;
+  const loop = $<HTMLInputElement>(".loop input");
+  const slider = $<HTMLInputElement>(".bearing input");
   const transport = createTransport({
     slider,
     readout: $("#take"),
@@ -162,7 +165,7 @@ export function mountRecorder(root, inputs) {
       updateDisplay({ samples });
     },
   });
-  clean.push(bindDisc(slider.parentElement, slider, transport));
+  clean.push(bindDisc(slider.parentElement!, slider, transport));
   cues.forEach((b, i) => (b.onclick = () => transport.select(i + 1)));
   $(".rec").onclick = transport.capture;
   $("[aria-label=Play]").onclick = transport.play;
@@ -172,7 +175,7 @@ export function mountRecorder(root, inputs) {
     engine.requestDraw();
   };
   // A drag lands at its detent. A tap or Space retains the checkbox's native activation.
-  let start = null,
+  let start: number | null = null,
     dragged = false;
   loop.onpointerdown = (e) => {
     start = e.clientX;

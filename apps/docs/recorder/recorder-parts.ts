@@ -1,6 +1,6 @@
 import sections from "./sections.json";
-import { bakeShape } from "./shapes.js";
-const cap = (width, height, opening, radius, barrel = 0) =>
+import { bakeShape } from "./shapes";
+const cap = (width: number, height: number, opening: number, radius: number, barrel = 0) =>
   bakeShape({
     size: [width, height, 16.45],
     corner: 11,

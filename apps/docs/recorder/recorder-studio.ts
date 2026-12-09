@@ -1,16 +1,23 @@
-import { displayWaveWGSL, waveLanes, waveStart, waveWidth } from "./display-wave.js";
-import { ceramicBevelWGSL } from "../../../packages/materials/src/ceramic/effects/ceramic-geometry.ts";
+import type { Parameters as SurfaceParameters, SurfaceBinding, SurfaceBindingContext } from "@oyn/core";
+import {
+  displayWaveWGSL,
+  waveLanes,
+  waveStart,
+  waveWidth,
+} from "./display-wave";
+import { ceramicBevelWGSL } from "../../../packages/materials/src/ceramic/effects/ceramic-geometry";
 import { gaussianCoverageWGSL } from "../../../packages/materials/dist/ceramic/effects/shadow.js";
 import { createCeramicMaterial } from "@oyn/materials";
-import { glazeWGSL } from "../../../packages/materials/src/ceramic/effects/glaze.ts";
+import { glazeWGSL } from "../../../packages/materials/src/ceramic/effects/glaze";
 import engraved from "./engraving.json";
-import { caps as layout, drive, chassis } from "./recorder-parts.js";
+import { caps as layout, drive, chassis } from "./recorder-parts";
 
-function ceramicOptics(options, pigment) {
+function ceramicOptics(options: Parameters<typeof createCeramicMaterial>[0], pigment?: number[]) {
   const values = createCeramicMaterial(options).parameters.snapshot();
   if (pigment) values.set(pigment, 4);
-  const vectors = Array.from({ length: values.length / 4 }, (_, index) =>
-    `vec4f(${values.slice(index * 4, index * 4 + 4).join(",")})`,
+  const vectors = Array.from(
+    { length: values.length / 4 },
+    (_, index) => `vec4f(${values.slice(index * 4, index * 4 + 4).join(",")})`,
   );
   return `CeramicOptics(${vectors.join(",")})`;
 }
@@ -20,14 +27,28 @@ const stampBytes = Uint8Array.from(atob(engraved.trim()), (c) =>
 
 // Radial distance and height: almost vertical below the crown; only the foot flares.
 const gripSection = [
-  [.698, 1], [.723, .989], [.737, .977], [.75, .944],
-  [.753, .88], [.773, .22], [.778, .18],
-  [.789, .14], [.811, .109], [.852, .082], [.922, .056],
-  [1.02, .034], [1.16, .016], [1.33, .005], [1.50, .0008], [1.65, 0],
+  [0.698, 1],
+  [0.723, 0.989],
+  [0.737, 0.977],
+  [0.75, 0.944],
+  [0.753, 0.88],
+  [0.773, 0.22],
+  [0.778, 0.18],
+  [0.789, 0.14],
+  [0.811, 0.109],
+  [0.852, 0.082],
+  [0.922, 0.056],
+  [1.02, 0.034],
+  [1.16, 0.016],
+  [1.33, 0.005],
+  [1.5, 0.0008],
+  [1.65, 0],
 ];
-const gripKnots = gripSection.map(([r,z], i, pts) => {
-  const secant = (j) => (pts[j+1][1]-pts[j][1])/(pts[j+1][0]-pts[j][0]);
-  const tangent = i && i < pts.length-1 ? 2/(1/secant(i-1)+1/secant(i)) : 0;
+const gripKnots = gripSection.map(([r, z], i, pts) => {
+  const secant = (j: number) =>
+    (pts[j + 1][1] - pts[j][1]) / (pts[j + 1][0] - pts[j][0]);
+  const tangent =
+    i && i < pts.length - 1 ? 2 / (1 / secant(i - 1) + 1 / secant(i)) : 0;
   return `vec3f(${r.toFixed(7)},${z.toFixed(7)},${tangent.toFixed(7)})`;
 });
 
@@ -38,7 +59,7 @@ const gaussianExtent = 4;
 const deckZ = 39;
 const keyTopZ = deckZ + layout[0].shape.size[2];
 const groundSpread = 2.8;
-const restingLight = [-230, -350];
+const restingLight = [-230, -350] as const;
 const bodySize = [912.4, 408];
 const bodyCentreX = 44;
 
@@ -46,25 +67,41 @@ export const recorderStudio = {
   waveLanes,
   lampHeight,
   mountScale,
-  discPadding(width, height, pitch) {
-    const extent = (drive.size[0] - 386.8) / 2 + Math.tan(pitch) * mountScale * 19;
-    return { x: Math.ceil(extent * width / 386.8) + 2, y: Math.ceil(extent * height / 386.8) + 2 };
+  discPadding(width: number, height: number, pitch: number) {
+    const extent =
+      (drive.size[0] - 386.8) / 2 + Math.tan(pitch) * mountScale * 19;
+    return {
+      x: Math.ceil((extent * width) / 386.8) + 2,
+      y: Math.ceil((extent * height) / 386.8) + 2,
+    };
   },
-  groundPadding(width, height, pitch) {
+  groundPadding(width: number, height: number, pitch: number) {
     // Bound the bitmap, not the light. Allow the housing to be partially offscreen.
     const heightZ = deckZ * mountScale;
     const t = heightZ / (lampHeight - heightZ);
-    const span = pitch ? Math.hypot(innerWidth, innerHeight) / Math.cos(pitch) : 0;
-    const margin = (px, size, viewport, rest) => Math.ceil(t * (
-      gaussianExtent * softboxRadius * groundSpread * px / size + Math.max(viewport + px, px * (.5 + Math.abs(rest) / size))
-    )) + 2;
-    return { x: margin(width, bodySize[0], span || innerWidth, restingLight[0] - bodyCentreX),
-      y: margin(height, bodySize[1], span || innerHeight, restingLight[1]) };
+    const span = pitch
+      ? Math.hypot(innerWidth, innerHeight) / Math.cos(pitch)
+      : 0;
+    const margin = (px: number, size: number, viewport: number, rest: number) =>
+      Math.ceil(
+        t *
+          ((gaussianExtent * softboxRadius * groundSpread * px) / size +
+            Math.max(viewport + px, px * (0.5 + Math.abs(rest) / size))),
+      ) + 2;
+    return {
+      x: margin(
+        width,
+        bodySize[0],
+        span || innerWidth,
+        restingLight[0] - bodyCentreX,
+      ),
+      y: margin(height, bodySize[1], span || innerHeight, restingLight[1]),
+    };
   },
   stampBytes,
   engraving: /* wgsl */ `
 ${glazeWGSL}
-const hardwareCeramic=${ceramicOptics({pointerGlow: true})};
+const hardwareCeramic=${ceramicOptics({ pointerGlow: true })};
 const displayCeramic=${ceramicOptics({ pointerGlow: true }, [23 / 255, 25 / 255, 26 / 255, 1])};
 ${ceramicBevelWGSL}
 // At depth z, return the inset and the normal slope of the same machined section.
@@ -241,10 +278,17 @@ fn meanCoverage(a:f32,b:f32)->f32{
  return clamp((fb-fa)/(b-a),0.0,1.0);
 }
 fn groundEdge(p:vec2f,ray:vec2f,u:f32,spread:f32)->f32{
- let height=mountScale*(${(deckZ-chassis.size[2]).toFixed(1)}+u*${chassis.size[2].toFixed(1)});
+ let height=mountScale*(${(deckZ - chassis.size[2]).toFixed(1)}+u*${chassis.size[2].toFixed(1)});
  let q=p+ray*height;
- let d=min(${[[drive,-208.2],[chassis,252.2]].map(([part,x]) =>
-   `box(q-vec2f(${x},0),vec2f(${part.size[0]/2},${part.size[1]/2}),${part.corner}.0)`).join(",")});
+ let d=min(${([
+   [drive, -208.2],
+   [chassis, 252.2],
+ ] as const)
+   .map(
+     ([part, x]) =>
+       `box(q-vec2f(${x},0),vec2f(${part.size[0] / 2},${part.size[1] / 2}),${part.corner}.0)`,
+   )
+   .join(",")});
  let sigma=max(.5,height*spread);
  return -d/sigma;
 }
@@ -270,7 +314,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
 `,
   ground: /* wgsl */ ` if(k==6.0){
   var blocked=0.0;
-  let spread=${(softboxRadius*groundSpread).toFixed(1)}/lamp.z*mix(.85,1.0,f.geo.x);
+  let spread=${(softboxRadius * groundSpread).toFixed(1)}/lamp.z*mix(.85,1.0,f.geo.x);
   var prev=groundEdge(world,ray,0.0,spread);
   for(var i=1;i<=8;i++){
    let next=groundEdge(world,ray,f32(i)*.125,spread);
@@ -305,7 +349,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
  if(k==1.0){
   let radius=h.x*.08;let rise=radius*1.28;
   var q=p;
-  if(r.pose.w>0.0 && length(gripOffset(p,h.x))<radius*${gripSection.at(-1)[0].toFixed(5)}+length(eye)*rise){
+  if(r.pose.w>0.0 && length(gripOffset(p,h.x))<radius*${gripSection.at(-1)![0].toFixed(5)}+length(eye)*rise){
    // Walk from the crown toward the disc to see the near wall at a grazing angle.
    var upper=1.0;
    for(var j=0;j<=16;j++){
@@ -334,7 +378,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
   let elevation=atan2(lightZ,max(.001,length(lightXY)));
   let halfAngle=atan2(${softboxRadius.toFixed(1)},length(vec3f(lightXY,lightZ)));
   let reach=(1.0-section.x)*rise/tan(max(.04,elevation-halfAngle));
-  if(reach>.001 && length(delta)<radius*${gripSection.at(-1)[0].toFixed(5)}+reach){
+  if(reach>.001 && length(delta)<radius*${gripSection.at(-1)![0].toFixed(5)}+reach){
    let dir=unit(lightXY);var horizon=0.0;var peak=0.0;
    for(var j=1;j<=24;j++){
     let u=f32(j)/24.0;let run=reach*u*u;
@@ -360,7 +404,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
   capShade: /* wgsl */ `  if(r.cut.w>0.0){occlusion*=1.0-.27*keyShade(world,lamp,${keyTopZ.toFixed(2)}-travel);}`,
   hardwareShadow: /* wgsl */ `if(k==1.0 && cover<1.0){
     let receiver=v.p-rot(eye,a)*mountScale*19.0;
-    let deck=box(receiver,vec2f(${drive.size[0]/2},${drive.size[1]/2}),${drive.corner}.0);
+    let deck=box(receiver,vec2f(${drive.size[0] / 2},${drive.size[1] / 2}),${drive.corner}.0);
     let above=lamp.z-mountScale*${deckZ.toFixed(1)};
     shadow=.32*clamp(.5-deck/aa,0.0,1.0)*solidShade(receiver,h,h.x,(lamp.xy-r.pose.xy-receiver)/above,0.0,19.0,above);
   }
@@ -411,13 +455,13 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
  }
 `,
   bind(
-    { element, inputs, signal, requestDraw },
-    { form, centre, pitch, mount, parameters },
-  ) {
+    { element, inputs, signal, requestDraw }: SurfaceBindingContext,
+    { form, centre, pitch, mount, parameters }: { form: number[]; centre: number[]; pitch: number; mount: number; parameters: SurfaceParameters },
+  ): SurfaceBinding {
     const off = inputs.pointer.subscribe(requestDraw);
     signal.addEventListener("abort", off, { once: true });
     const toggle =
-      form[0] === 9 ? element.closest("label").querySelector("input") : null;
+      form[0] === 9 ? element.closest("label")?.querySelector("input") : null;
     const key = element.matches(".key") ? element : null;
     const lit = key || form[0] === 1 || form[0] === 8;
     const ground = form[0] === 6;
@@ -433,35 +477,46 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
       ])
         element.addEventListener(event, requestDraw, { signal });
     const control =
-      key || (lit && element.closest(".bearing, .loop").querySelector("input"));
+      key || (lit && element.closest(".bearing, .loop")?.querySelector("input"));
     if (control)
       for (const event of ["focus", "blur"])
         control.addEventListener(event, requestDraw, { signal });
-    const stage = element.closest(".housing");
+    const stage = element.closest<HTMLElement>(".housing")!;
     const receivers = key || mount === 2;
     const caps = receivers ? [...stage.querySelectorAll(".key")] : [];
     const display = form[0] === 5;
-    const reduced = display && matchMedia("(prefers-reduced-motion: reduce)");
-    let focus = 0, last = 0, lastTarget = 0, departing = 0, departingWeight = 0;
-    function displayFocus(x, y) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let focus = 0,
+      last = 0,
+      lastTarget = 0,
+      departing = 0,
+      departingWeight = 0;
+    function displayFocus(x: number, y: number): [number, number, number] {
       const needle = parameters.get(25);
-      const localX = x - centre[0], localY = y - centre[1];
-      const over = Math.abs(localX) < form[1]/2 && Math.abs(localY) < form[2]/2;
-      const target = over ? Math.min(1, Math.max(0, (localX/form[1]+.5-waveStart)/waveWidth)) : needle;
+      const localX = x - centre[0],
+        localY = y - centre[1];
+      const over =
+        Math.abs(localX) < form[1] / 2 && Math.abs(localY) < form[2] / 2;
+      const target = over
+        ? Math.min(
+            1,
+            Math.max(0, (localX / form[1] + 0.5 - waveStart) / waveWidth),
+          )
+        : needle;
       const now = performance.now();
-      const step = Math.min(45, now-last);
+      const step = Math.min(45, now - last);
       last = now;
-      if (Math.abs(target-lastTarget) > .5) {
+      if (Math.abs(target - lastTarget) > 0.5) {
         departing = focus;
-        departingWeight = 1-departingWeight;
+        departingWeight = 1 - departingWeight;
         focus = target;
       }
       lastTarget = target;
-      const decay = reduced.matches ? 0 : Math.exp(-step/62);
-      focus = target+(focus-target)*decay;
+      const decay = reduced.matches ? 0 : Math.exp(-step / 62);
+      focus = target + (focus - target) * decay;
       departingWeight *= decay;
-      if (departingWeight < .001) departingWeight = 0;
-      if (Math.abs(target-focus) < .0004) focus = target;
+      if (departingWeight < 0.001) departingWeight = 0;
+      if (Math.abs(target - focus) < 0.0004) focus = target;
       if (focus !== target || departingWeight) requestDraw();
       return [focus, departing, departingWeight];
     }
@@ -469,7 +524,13 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
       frame() {
         const state = key
           ? parseFloat(getComputedStyle(key).getPropertyValue("--travel"))
-          : ground ? Number(getComputedStyle(element).getPropertyValue("--housing-shadow-focus")) : Number(toggle?.checked ?? false);
+          : ground
+            ? Number(
+                getComputedStyle(element).getPropertyValue(
+                  "--housing-shadow-focus",
+                ),
+              )
+            : Number(toggle?.checked ?? false);
         const fill = lit
           ? Number(getComputedStyle(element).getPropertyValue("--hover-fill"))
           : 0;
@@ -478,19 +539,26 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
           element.getAnimations().some((a) => a.playState === "running")
         )
           requestDraw();
-        const lanes = [0, 0];
+        const lanes: [number, number] = [0, 0];
         caps.forEach((cap, i) => {
           const depth =
             cap === key
               ? state
               : parseFloat(getComputedStyle(cap).getPropertyValue("--travel"));
-          lanes[i >> 2] += (cap.hasAttribute("data-oyn-active") ? Math.round(depth * 4) : 63) * 2 ** (6 * (i % 4));
+          lanes[i >> 2] +=
+            (cap.hasAttribute("data-oyn-active") ? Math.round(depth * 4) : 63) *
+            2 ** (6 * (i % 4));
         });
         const s = inputs.pointer.getSnapshot();
         if (!s.position)
-          return [...restingLight, ...(display ? displayFocus(Infinity, Infinity) : [state, ...lanes]), fill];
+          return [
+            ...restingLight,
+            ...(display ? displayFocus(Infinity, Infinity) : [state, ...lanes] as const),
+            fill,
+          ];
         const rect = stage.getBoundingClientRect();
-        const scale = bodySize[0] / Math.max(1, pitch ? stage.offsetWidth : rect.width);
+        const scale =
+          bodySize[0] / Math.max(1, pitch ? stage.offsetWidth : rect.width);
         let x = (s.position.x - rect.left - rect.width / 2) * scale,
           y =
             ((s.position.y - rect.top - rect.height / 2) * scale) /
@@ -505,7 +573,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
         return [
           bodyCentreX + x,
           y,
-          ...(display ? displayFocus(bodyCentreX+x, y) : [state, ...lanes]),
+          ...(display ? displayFocus(bodyCentreX + x, y) : [state, ...lanes] as const),
           fill,
         ];
       },

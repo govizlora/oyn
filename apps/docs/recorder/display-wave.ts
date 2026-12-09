@@ -3,9 +3,9 @@ export const waveStart = .302;
 export const waveWidth = .623;
 export const orange = "#e47742";
 export const waveLanes = Math.ceil(barCount / 4);
-const rgb = orange.slice(1).match(/../g).map(hex => (parseInt(hex, 16) / 255).toFixed(6));
+const rgb = orange.slice(1).match(/../g)!.map(hex => (parseInt(hex, 16) / 255).toFixed(6));
 
-export function samplePeaks(samples) {
+export function samplePeaks(samples: Float32Array) {
   const peaks = new Float32Array(barCount);
   for (let j = 0; j < samples.length; j++) {
     const i = Math.floor(j * barCount / samples.length);

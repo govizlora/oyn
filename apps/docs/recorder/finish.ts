@@ -1,9 +1,20 @@
+import type { MaterialInstance, StaticData } from "@oyn/core";
+import type { bakeShape } from "./shapes";
+import type { recorderStudio } from "./recorder-studio";
+
+type Shape = ReturnType<typeof bakeShape>;
+type Scene = typeof recorderStudio;
+export type FinishProps = {
+  scene: Scene; form?: number[]; centre?: number[]; pitch?: number; angle?: number;
+  shape?: Shape; stock?: number[]; grain?: number; pixelGrain?: boolean;
+  mount?: number; keyShadow?: boolean; position?: number; samples?: Float32Array;
+};
 // Plan coordinates are Blender units; positive Y points down the face.
 import { createParameters } from "@oyn/core";
 // Static binding 2: optional assembly engraving, then this shape's edge and dish.
-const geometryBytes = new WeakMap();
+const geometryBytes = new WeakMap<Shape, Map<Uint8Array | undefined, StaticData>>();
 const emptyField = { bytes: new Uint8Array(4) };
-function withShape(shape, stampBytes) {
+function withShape(shape: Shape, stampBytes?: Uint8Array) {
   let variants = geometryBytes.get(shape);
   if (!variants) geometryBytes.set(shape, (variants = new Map()));
   if (!variants.has(stampBytes)) {
@@ -14,9 +25,9 @@ function withShape(shape, stampBytes) {
     bytes.set(new Uint8Array(samples.buffer), start);
     variants.set(stampBytes, { bytes });
   }
-  return variants.get(stampBytes);
+  return variants.get(stampBytes)!;
 }
-const makeShader = (scene) => /* wgsl */ `
+const makeShader = (scene: Scene) => /* wgsl */ `
 struct Frame { viewport:vec4f, rect:vec4f, geo:vec4f, extra:vec4f }
 struct Recipe {form:vec4f,pose:vec4f,shape:vec4f,cut:vec4f,color:vec4f,optics:vec4f,textureMode:vec4f${scene.waveLanes ? `,peaks:array<vec4f,${scene.waveLanes}>` : ""}}
 @group(0) @binding(0) var<uniform> f:Frame;
@@ -152,22 +163,22 @@ ${scene.reflections ?? ""}
 ${scene.hardwareShadow ?? ""}
  return vec4f(clamp(c*occlusion,vec3f(0),vec3f(1))*cover,cover+(1.0-cover)*shadow);
 }`;
-const standalone = {};
-const programs = new WeakMap();
+
+const programs = new WeakMap<Scene, string>();
 export const studioFinish = {
   create({
     form,
     centre = [0, 0],
     angle = 0,
     pitch = 0,
-    scene = standalone,
+    scene,
     shape,
     stock,
     grain = stock?.[4] ?? 0,
     pixelGrain = false,
     mount = 0,
     keyShadow = false,
-  }) {
+  }: FinishProps & { form: number[] }): MaterialInstance<FinishProps> {
     if (!programs.has(scene)) programs.set(scene, makeShader(scene));
     const stamp = mount === 2 ? scene.stampBytes : undefined;
     const parameters = createParameters([
@@ -187,14 +198,14 @@ export const studioFinish = {
       Number(pixelGrain), 0, 0, 0,
       ...Array((scene.waveLanes ?? 0) * 4).fill(0),
     ]);
-    function setGrain(value) {
+    function setGrain(value: number) {
       if (!Number.isFinite(value) || value < 0 || value > 1) throw Error("Invalid grain intensity");
       parameters.set(20, value);
     }
     setGrain(grain);
-    const thisMaterial = {
+    const thisMaterial: MaterialInstance<FinishProps> = {
       parameters,
-      shader: programs.get(scene),
+      shader: programs.get(scene)!,
       data: shape ? withShape(shape, stamp) : emptyField,
       passes: ["finish"],
       measurePadding(w, h) {
@@ -207,7 +218,6 @@ export const studioFinish = {
                 : 0;
         return { x: margin, y: margin };
       },
-      /** @param {{angle?: number, grain?: number, position?: number, samples?: number[] | Float32Array}} changes */
       update({ angle = 0, grain = stock?.[4] ?? 0, position, samples }) {
         setGrain(grain);
         parameters.set(6, angle);
@@ -247,7 +257,7 @@ export function defineFinish({
   pixelGrain = false,
   roughnessVariation = 0,
   skyResponse = 0,
-}) {
+}: { color: number[]; gloss: number; roughness: number; grain?: number; pixelGrain?: boolean; roughnessVariation?: number; skyResponse?: number }) {
   if (
     color.length !== 3 ||
     ![...color, gloss, roughness, grain, roughnessVariation, skyResponse].every(
@@ -264,8 +274,8 @@ export function defineFinish({
     roughnessVariation,
     skyResponse,
   ];
-  return (shape) => ({
-    create(props = {}) {
+  return (shape: Shape) => ({
+    create(props: FinishProps) {
       return studioFinish.create({
         ...props,
         shape,

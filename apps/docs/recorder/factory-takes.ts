@@ -4,14 +4,14 @@ const tau = 2 * Math.PI;
 const duration = 16;
 const ambienceFloor = 0.025;
 
-function noiseSource(seed) {
+function noiseSource(seed: number) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
 }
 
-function event(out, start, length, voice) {
+function event(out: Float32Array, start: number, length: number, voice: (time: number) => number) {
   let j = Math.floor(start * rate) % out.length;
   for (let i = 0; i < length * rate; i++) {
     out[j] += voice(i / rate);
@@ -19,7 +19,7 @@ function event(out, start, length, voice) {
   }
 }
 
-function air(out, rng, ocean) {
+function air(out: Float32Array, rng: () => number, ocean: boolean) {
   let low = 0,
     mid = 0,
     mist = 0;
@@ -50,7 +50,7 @@ function air(out, rng, ocean) {
   }
 }
 
-function rain(out, rng) {
+function rain(out: Float32Array, rng: () => number) {
   air(out, rng, false);
   for (
     let at = 0.04;
@@ -74,7 +74,7 @@ function rain(out, rng) {
   }
 }
 
-function piano(out) {
+function piano(out: Float32Array) {
   // Two open voicings; the upper notes arrive after the bass has begun to decay.
   const score = [
     [0.12, 48, 0.64],
@@ -117,7 +117,7 @@ function piano(out) {
   }
 }
 
-function grove(out, rng) {
+function grove(out: Float32Array, rng: () => number) {
   air(out, rng, false);
   for (let i = 0; i < out.length; i++)
     out[i] *= 0.55 + 0.36 * Math.sin((tau * i) / out.length) ** 2;
@@ -207,7 +207,7 @@ function grove(out, rng) {
   }
 }
 
-export function factoryTake(slot) {
+export function factoryTake(slot: number) {
   const samples = new Float32Array(rate * duration);
   const rng = noiseSource(0x5a17 + slot);
   switch (slot) {

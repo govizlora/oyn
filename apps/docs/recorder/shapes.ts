@@ -1,5 +1,5 @@
 // Dimensions are in one local coordinate system. No lights, colors or DOM roles.
-export function bakeShape({ size, corner = 0, lip = 1, section, dish }) {
+export function bakeShape({ size, corner = 0, lip = 1, section, dish }: { size: number[]; corner?: number; lip?: number; section?: number[][]; dish?: { opening: number; radius: number; barrel: number } }) {
   const [w, h, thickness] = size;
   if (
     size.length !== 3 ||
@@ -13,7 +13,7 @@ export function bakeShape({ size, corner = 0, lip = 1, section, dish }) {
   )
     throw Error("Invalid plate dimensions");
   // Optional measured meridian: 65 [drop, normal angle] samples at 1/8 unit.
-  let edge = [];
+  let edge: number[] = [];
   if (section) {
     if (
       section.length !== 65 ||
@@ -27,7 +27,7 @@ export function bakeShape({ size, corner = 0, lip = 1, section, dish }) {
           (!i || v[0] <= section[i - 1][0]),
       ) ||
       section[0][0] <= 0 ||
-      section.at(-1)[0] !== 0
+      section[section.length - 1][0] !== 0
     )
       throw Error("Invalid edge section");
     const inverse = Array.from({ length: 257 }, (_, i) => {
