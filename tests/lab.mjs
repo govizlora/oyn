@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { existsSync } from "node:fs";
+import preset from "../registry/ceramic/button-preset.ts";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
@@ -65,7 +66,7 @@ try {
   const surfacePalette = lab.getByRole("group", { name: "Surface", exact: true });
   await surfacePalette.getByRole("button", { name: "White" }).click();
   const material = JSON.parse(await readFile(new URL("../packages/materials/src/ceramic/defaults.json", import.meta.url), "utf8"));
-  const { variants: overrides, defaults: heights } = JSON.parse(await readFile(new URL("../registry/ceramic/button-overrides.json", import.meta.url), "utf8"));
+  const { variants: overrides, defaults: heights } = preset;
   assert.equal(await lab.getByLabel("Custom surface color").inputValue(), await lab.evaluate(() => {
     const ctx = document.createElement("canvas").getContext("2d");
     ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--oyn-ceramic-white").trim();
@@ -74,22 +75,29 @@ try {
   assert.deepEqual(await tuning.locator("summary").allTextContents(), ["Surface colors", "Lighting", "Raised surfaces", "Recessed surfaces", "Button heights"]);
   assert.equal(await tuning.locator("details[open]").count(), 0);
   const sliders = tuning.getByRole("slider", { includeHidden: true });
-  assert.equal(await sliders.count(), Object.keys(material).filter(key => key !== "elevation").length + Object.keys(heights).length);
+  const surfaceKeys = Object.keys(material).filter(key => key !== "elevation");
+  assert.equal(await sliders.count(), surfaceKeys.length + Object.keys(heights).length);
+  for (const key of surfaceKeys) {
+    const field = tuning.locator('.tuner-field').filter({ has: lab.getByText(key, { exact: true }) });
+    assert.equal(await field.locator('input[type="range"]').getAttribute("aria-label"), key);
+    assert.equal(await field.locator('input[type="number"]').getAttribute("aria-label"), key);
+  }
   const raisedSection = tuning.locator("details").filter({ has: lab.getByText("Raised surfaces", { exact: true }) });
   const recess = tuning.locator("details").filter({ has: lab.getByText("Recessed surfaces", { exact: true }) });
   await raisedSection.locator("summary").click();
-  const shading = { name: "Directional shading", exact: true };
-  const raisedInput = raisedSection.getByRole("spinbutton", shading);
+  const raised = { name: "raisedDirectionalShading", exact: true };
+  const recessed = { name: "recessedDirectionalShading", exact: true };
+  const raisedInput = raisedSection.getByRole("spinbutton", raised);
   assert.equal(Number(await raisedInput.inputValue()), material.raisedDirectionalShading);
   await raisedInput.fill("0.25");
   await raisedInput.press("Enter");
   await recess.locator("summary").click();
-  const recessedInput = recess.getByRole("spinbutton", shading);
+  const recessedInput = recess.getByRole("spinbutton", recessed);
   assert.equal(Number(await recessedInput.inputValue()), material.recessedDirectionalShading);
   await recessedInput.fill("2.5");
   await recessedInput.press("Enter");
-  assert.equal(await raisedSection.getByRole("slider", shading).inputValue(), "0.25");
-  assert.equal(await recess.getByRole("slider", shading).inputValue(), "2.5");
+  assert.equal(await raisedSection.getByRole("slider", raised).inputValue(), "0.25");
+  assert.equal(await recess.getByRole("slider", recessed).inputValue(), "2.5");
   await tuning.getByText("Surface colors", { exact: true }).click();
   for (const [name, color] of [["White", "#d6e0cf"], ["Black", "#20282d"]]) {
     await surfacePalette.getByRole("button", { name }).click();
@@ -191,9 +199,10 @@ try {
   await cardPanel.getByRole("button", { name: "Reset card" }).click();
   assert.equal(await cardHeight.inputValue(), originalHeight);
   const cardInherit = label => cardPanel.getByRole("checkbox", { name: "Use default for " + label, exact: true });
-  const reflections = cardPanel.getByRole("checkbox", { name: "Pointer reflections", exact: true });
-  await cardInherit("Pointer reflections").uncheck();
-  await reflections.check();
+  const reflections = cardPanel.getByRole("spinbutton", { name: "Pointer brightness", exact: true });
+  await cardInherit("Pointer brightness").uncheck();
+  await reflections.fill("0");
+  await reflections.press("Enter");
   await cardInherit("Raised face contrast").uncheck();
   const contrast = cardPanel.getByRole("spinbutton", { name: "Raised face contrast" });
   for (const toggle of await cardPanel.getByRole("checkbox", { name: /^Use default for / }).all())
