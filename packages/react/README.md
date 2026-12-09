@@ -8,10 +8,7 @@ React bindings and standard oyn materials. In a React 19 app, install `@oyn/reac
 import { OynProvider, ceramic, useMaterial } from "@oyn/react";
 
 function Key({ selected }: { selected: boolean }) {
-  const ref = useMaterial({
-    material: ceramic,
-    props: { elevation: 8 },
-  });
+  const ref = useMaterial({ material: ceramic });
   return (
     <button ref={ref} className="key" type="button" aria-pressed={selected}>
       Key
@@ -28,7 +25,7 @@ export function Example() {
 }
 ```
 
-`material` is a stable factory; its type determines the accepted `props`.
+`material` is a stable factory; its type determines the accepted `props`. When all fields are optional, omit `props` or pass `undefined` to use the material defaults.
 `useMaterial` returns a ref and forwards committed configuration to Core.
 Ordinary updates reuse the host's instance and canvas; changing the factory or
 host replaces the instance. Do not create material definitions during render.

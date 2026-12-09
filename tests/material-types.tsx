@@ -53,14 +53,18 @@ function Check() {
   useMaterial({ material: ceramic, props: { elevation: "high" } });
   // @ts-expect-error Material props are not interchangeable.
   useMaterial({ material: alternate, props: { elevation: 3 } });
-  // @ts-expect-error Required material prop is missing.
-  useMaterial({ material: alternate, props: {} });
+  useMaterial({ material: ceramic });
+  useMaterial({ material: ceramic, props: undefined });
+  // @ts-expect-error A phase is required.
+  useMaterial({ material: alternate });
+  // @ts-expect-error A phase is required.
+  useMaterial({ material: alternate, props: undefined });
   // @ts-expect-error Legacy material-only hook has been removed.
   useMaterial({ material: {} });
   // @ts-expect-error Ref composition belongs to the consumer, not useMaterial.
-  useMaterial({ material: ceramic, props: {} }, () => {});
+  useMaterial({ material: ceramic }, () => {});
   // @ts-expect-error Surface lifetime is controlled by DOM binding, not an enabled option.
-  useMaterial({ material: ceramic, props: {}, enabled: false });
+  useMaterial({ material: ceramic, enabled: false });
   const provider = (
     // @ts-expect-error Theme is a material prop, not a provider responsibility.
     <OynProvider mode="dark">

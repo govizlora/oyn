@@ -11,7 +11,7 @@ import { ThemeSwitch } from "../theme-switch";
 const numbers = ["01", "02", "03"];
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
-  const ref = useMaterial({ material: ceramic, props: {} });
+  const ref = useMaterial({ material: ceramic });
   return (
     <article ref={ref} className="sample-card">
       <h2 className="sample-title">{title}</h2>

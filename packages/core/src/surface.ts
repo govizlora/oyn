@@ -4,15 +4,23 @@ import type { Material, MaterialInstance } from "./types/material.js";
 
 export type SurfaceOptions<P> = {
   material: Material<P>;
-  props: NoInfer<P>;
-};
+} & (
+  | { props: NoInfer<P> }
+  | ({} extends P ? { props?: NoInfer<P> | undefined } : never)
+);
+
+const emptyProps = Object.freeze({});
+
+function resolveProps<P>(props: P | undefined): P {
+  return props === undefined ? emptyProps as P : props;
+}
 
 /** Side-effect-free handle. Core owns every host's instance and binding lifetime. */
 export function createSurface<P>(
   engine: Engine,
   { material, props }: SurfaceOptions<P>,
 ) {
-  let configuration = props;
+  let configuration = resolveProps<P>(props);
   const active = new Map<
     HTMLElement,
     { mesh: Mesh; instance: MaterialInstance<P> }
@@ -55,12 +63,12 @@ export function createSurface<P>(
       }
       return dispose;
     },
-    update(next: P) {
-      configuration = next;
+    update(next: P | ({} extends P ? undefined : never)) {
+      configuration = resolveProps<P>(next);
       if (engine.failed) return;
       try {
         for (const { instance } of active.values()) {
-          const change = instance.update?.(next);
+          const change = instance.update?.(configuration);
           if (change === "layout") engine.requestMeasure();
           else if (change === "draw") engine.requestDraw();
         }

@@ -67,6 +67,17 @@ detachSecond();
 assert.equal(engine.entries.size, 0);
 assert.equal(records.creates, records.disposes);
 
+const recessed = createSurface(engine, { material: ceramic });
+const host = {};
+const release = recessed.bind(host);
+const bound = engine.entries.get(host).material;
+const defaults = bound.parameters.snapshot();
+recessed.update({ elevation: -6 });
+assert.notDeepEqual(bound.parameters.snapshot(), defaults);
+recessed.update(undefined);
+assert.deepEqual(bound.parameters.snapshot(), defaults);
+release();
+
 // All fatal paths dispose Core-owned instances, not just their GPU bindings.
 for (const reason of ["duplicate", "create", "update", "renderer"]) {
   const runtime = createEngine();
@@ -84,7 +95,7 @@ for (const reason of ["duplicate", "create", "update", "renderer"]) {
       };
     },
   };
-  const handle = createSurface(runtime, { material, props: {} });
+  const handle = createSurface(runtime, { material });
   const host = {},
     otherHost = {};
   const off = handle.bind(host),
@@ -101,7 +112,6 @@ for (const reason of ["duplicate", "create", "update", "renderer"]) {
             throw Error("create failure");
           },
         },
-        props: {},
       }).bind({});
     if (reason === "update") handle.update({});
     if (reason === "renderer") runtime.fail(Error("renderer failure"));

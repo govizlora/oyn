@@ -259,7 +259,7 @@ export function useCeramicControl(
     () => createControl({ restHeight, hoverHeight, pressedHeight, duration, pressDuration, surface, interactionTarget }),
     [restHeight, hoverHeight, pressedHeight, duration, pressDuration, surface, interactionTarget],
   );
-  const bind = useMaterial({ material: control, props: {} });
+  const bind = useMaterial({ material: control });
   return {
     ...useMemo(() => mergeProps({ ref: bind }, { ref }), [bind, ref]),
     "data-oyn-control": "",
