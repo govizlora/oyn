@@ -129,7 +129,7 @@ assert.equal(
 assert.equal(typeof instance.shader, "string");
 assert.equal(typeof instance.update, "function");
 const setElevation = instance.setElevation;
-instance.update({ elevation: 8, maxElevation: 24, color: "#123456" });
+instance.update({ elevation: 8, maxElevation: 24, rim: 3 });
 setElevation(-3);
 assert.equal(
   instance.parameters.get(1),
@@ -137,7 +137,7 @@ assert.equal(
   "Captured setters survive configuration changes",
 );
 const before = instance.parameters.snapshot();
-assert.throws(() => instance.update({ elevation: Infinity, color: "#654321" }));
+assert.throws(() => instance.update({ elevation: Infinity, rim: 4 }));
 assert.deepEqual(
   instance.parameters.snapshot(),
   before,

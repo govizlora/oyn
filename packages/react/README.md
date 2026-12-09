@@ -32,7 +32,7 @@ export function Example() {
 `useMaterial` returns a ref and forwards committed configuration to Core.
 Ordinary updates reuse the host's instance and canvas; changing the factory or
 host replaces the instance. Do not create material definitions during render.
-Prefer one provider per document. It owns the engine, not theme or animation.
+Prefer one provider per document so surfaces share the engine and its system theme listener.
 
 Keep semantics, native props, focus and state in HTML or your UI SDK. Compose refs
 onto the same DOM host, with only one material binding. Hosts must accept children;
@@ -53,7 +53,6 @@ consumer, not a rule Ceramic infers from CSS or events.
 | --- | --- |
 | A part reads darker than its surroundings, like a slider groove, a darkened checkbox well or a text input field | Recess it: use negative elevation. |
 | A white face needs a border to distinguish it from the surrounding white surface, like a slider thumb | Raise it: use positive elevation. |
-| A clear button has no visible face at rest, then gains a darker fill on hover or press | Omit `color`, start flat, and increase the recess depth on hover and press. |
 
 Focus lifts; pressure lowers. These are **directions**, not fixed signs: a focused
 input can be less recessed and still below zero. A pressed raised button can sink
@@ -77,7 +76,7 @@ appearance without WebGPU.
 
 ### CSS fallback
 
-Without WebGPU, the registry components keep their layout, labels, keyboard focus and native interactions. Tabs indicate selection with a text underline. Material effects and transitions run only while Ceramic is active.
+Without WebGPU, the registry components keep their layout, labels, keyboard focus and native interactions. Each surface has a transparent background and a 1px solid border. The bordered tab indicator marks the selection. Material effects and transitions run only while Ceramic is active.
 
 For an app-specific fallback, target the host with `:not([data-oyn-active])`. Core adds the attribute after drawing the surface and removes it if rendering fails.
 
@@ -109,13 +108,16 @@ surfaces rather than allocating one per element.
 
 ## Ceramic controls
 
+Set `--oyn-surface-color` on the host to choose the pigment. Each host defaults to transparent, including surfaces nested inside a colored surface. For example, `.save { --oyn-surface-color: oklch(55% 0.16 245); }`. For a system-aware pair, set `color-scheme: light dark` on the page and use `light-dark()` for the token. The registry stylesheet includes this color scheme.
+
+The provider samples this CSS on binding, system color scheme changes and root theme changes (`.dark`, `data-theme` or inline `color-scheme`). After a custom palette edit, call the function returned by `useRefreshColors()`, or `engine.refreshColors()` with the DOM API.
+
 | Input          | Meaning                                                                                              |
 | -------------- | ---------------------------------------------------------------------------------------------------- |
 | `elevation`    | Instantaneous signed relief: positive raised, zero flat, negative recessed; default 16               |
 | `maxElevation` | Nonnegative exterior-space budget, not a clamp or animation target; omission reserves initial height |
-| `color`        | Optional HEX or numeric `rgb()` pigment, or a `light-dark()` pair. Defaults to transparent |
 | `surfaceContactShade` | Fraction of pigment brightness lost as the face lowers to the ground, from 0 to 1. Defaults to 0 |
-| `coreRadius`, `sideDiffuserRadius` | Key light and Edge light radii in CSS pixels. |
+| `coreRadius`, `mainDiffuserRadius`, `sideDiffuserRadius` | Key light core, Key light halo and Edge light radii in CSS pixels. |
 | `sideLightHeight` | Height of the Edge light above the raised face or recess opening, in CSS pixels. |
 | `light`        | Pointer/fixed source, viewport position, and independent leave/blur/hidden policies                  |
 

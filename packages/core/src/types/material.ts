@@ -26,10 +26,15 @@ export type SurfaceBinding = Readonly<{
   frame?(frame: SurfaceFrame): FrameExtras;
   dispose?(): void;
 }>;
+export type SurfaceColors = Readonly<{
+  scheme: "light" | "dark";
+  rgba: readonly [number, number, number, number];
+}>;
 export type SurfaceBindingContext = Readonly<{
   element: HTMLElement;
   signal: AbortSignal;
   inputs: SurfaceInputs;
+  readColors(): SurfaceColors;
   requestDraw(): void;
   requestMeasure(): void;
 }>;

@@ -30,7 +30,7 @@ try{
  assert.equal(await page.evaluate(()=>api.records.updatedElevations.includes(77)),false,'Suspended render must not publish uncommitted configuration');
  assert.equal((await state()).creates,initial.creates,'Suspended render must not recreate the active binding');
  await page.evaluate(()=>api.cancel());await settle();
- await page.evaluate(()=>api.setProps({elevation:8,color:'#cc8844'}));await settle();current=await state();
+ await page.evaluate(()=>api.setProps({elevation:8,rim:5}));await settle();current=await state();
  assert.equal(current.creates,initial.creates);assert.equal(current.stats.buffers,initial.stats.buffers);assert.equal(current.stats.pipelines,initial.stats.pipelines);assert.ok(current.stats.parameterWrites>initial.stats.parameterWrites);
  assert.equal(await page.evaluate(()=>window.firstCanvas===document.querySelector('canvas')),true);
  assert.deepEqual(await size(),initialSize,'Omitted maxElevation keeps initial budget when lowering');

@@ -9,6 +9,8 @@ import type {
 import { createRenderer, type Renderer, type Target } from "./renderer.js";
 import { createPresentation } from "./presentation.js";
 
+import { readSurfaceColors } from "./surfaceColors.js";
+
 type Entry = {
   mesh: Mesh;
   material: MaterialInstance;
@@ -69,6 +71,9 @@ export function createEngine() {
       running = undefined;
       current?.dispose();
     },
+    refreshColors() {
+      running?.refreshColors();
+    },
     requestMeasure() {
       running?.requestMeasure();
     },
@@ -97,6 +102,20 @@ function startEngine(
   const input = suppliedInputs ? undefined : createInputs(window);
   const inputs = suppliedInputs ?? input!.inputs;
   const entries = new Map<HTMLElement, Entry>();
+  const preference = matchMedia("(prefers-color-scheme: dark)");
+  let colors = new WeakMap<HTMLElement, ReturnType<typeof readSurfaceColors>>();
+  function refreshColors() {
+    colors = new WeakMap();
+    invalidateLayout();
+  }
+  function readColors(element: HTMLElement) {
+    let value = colors.get(element);
+    if (!value) {
+      value = readSurfaceColors(element, preference.matches);
+      colors.set(element, value);
+    }
+    return value;
+  }
   function invalidate() {
     if (!disposed && renderer && !raf) raf = requestAnimationFrame(draw);
   }
@@ -116,6 +135,7 @@ function startEngine(
     entry.output = undefined;
   }
   function drop(entry: Entry) {
+    colors.delete(entry.mesh.element);
     detach(entry);
     const binding = entry.binding;
     entry.binding = undefined;
@@ -159,6 +179,7 @@ function startEngine(
               element,
               signal: controller.signal,
               inputs,
+              readColors: () => readColors(element),
               requestDraw: invalidatePosition,
               requestMeasure: invalidateLayout,
             });
@@ -192,6 +213,7 @@ function startEngine(
               element,
               signal: entry.controller.signal,
               inputs,
+              readColors: () => readColors(element),
               requestDraw: invalidatePosition,
               requestMeasure: invalidateLayout,
             });
@@ -256,6 +278,18 @@ function startEngine(
       fail(error);
     }
   }
+  const root = document.documentElement;
+  const themeKey = () => JSON.stringify([root.dataset.theme, root.classList.contains("dark"), root.style.colorScheme]);
+  let theme = themeKey();
+  const themeChanges = new MutationObserver(() => {
+    const next = themeKey();
+    if (next !== theme) {
+      theme = next;
+      refreshColors();
+    }
+  });
+  themeChanges.observe(root, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+  preference.addEventListener("change", refreshColors);
   const resize = new ResizeObserver(invalidateLayout);
   const mutations = new MutationObserver(invalidateLayout);
   mutations.observe(document.body, {
@@ -285,6 +319,8 @@ function startEngine(
     disposed = true;
     cancelAnimationFrame(raf);
     mutations.disconnect();
+    themeChanges.disconnect();
+    preference.removeEventListener("change", refreshColors);
     resize.disconnect();
     window.removeEventListener("scroll", invalidatePosition, true);
     window.removeEventListener("resize", invalidateLayout);
@@ -318,6 +354,7 @@ function startEngine(
     })
     .catch(failed);
   return {
+    refreshColors,
     requestMeasure: invalidateLayout,
     requestDraw: invalidate,
     release,
