@@ -303,12 +303,23 @@ try {
   await recorder.getByRole("button", { name: "Stop" }).click();
   await recorder.getByRole("switch", { name: "Material layer" }).click();
   await recorder.locator(".cast[data-oyn-active]").waitFor({ state: "attached" });
+  const theme = desktop.getByRole("tablist", { name: "Color scheme" });
+  for (const name of ["Dark", "Light"]) {
+    await theme.getByRole("tab", { name, exact: true }).click();
+    const dimensions = await theme.getByRole("tab").evaluateAll(tabs =>
+      tabs.map(tab => [tab.offsetWidth, tab.offsetHeight]),
+    );
+    assert.deepEqual(dimensions, [[26, 26], [26, 26]]);
+  }
   await desktop.goto(url + "/docs/");
-  const pin = desktop.getByRole("button", { name: "Pin", exact: true });
-  await pin.focus();
-  await pin.press("Space");
-  assert.equal(await desktop.getByRole("button", { name: "Pin ✓" }).getAttribute("aria-pressed"), "true");
-  await desktop.getByText("npm install @oyn/react", { exact: true }).first().waitFor();
+  const picker = desktop.getByRole("tablist", { name: "Time range" });
+  assert.equal(await picker.getByRole("tab", { selected: true }).innerText(), "Week");
+  await picker.getByRole("tab", { name: "Day" }).click();
+  assert.equal(await picker.getByRole("tab", { selected: true }).innerText(), "Day");
+  await desktop.keyboard.press("ArrowLeft");
+  assert.equal(await picker.getByRole("tab", { selected: true }).innerText(), "Month");
+  assert.equal(await desktop.getByRole("tabpanel", { includeHidden: true }).count(), 0);
+  assert.match(await desktop.locator("pre").first().innerText(), /shadcn@latest add .*\/r\/tabs\.json/);
 
   await desktop.goto(url + "/components/button/");
   const save = desktop.getByRole("button", { name: "Save", exact: true });
@@ -357,13 +368,39 @@ try {
       .evaluate((el) => getComputedStyle(el).transitionDuration),
     "0s",
   );
+  const transparent = "rgba(0, 0, 0, 0)";
+  assert.equal(await rail.evaluate(el => getComputedStyle(el).backgroundColor), transparent);
+  assert.ok(await rail.getByRole("tab").evaluateAll(
+    (tabs, clear) => tabs.every(tab => getComputedStyle(tab).backgroundColor === clear),
+    transparent,
+  ));
+  assert.notEqual(await rail.locator("[data-oyn-indicator]").evaluate(
+    el => getComputedStyle(el).backgroundColor,
+  ), transparent);
+  const ghostTabs = rail.locator('[role="tab"][data-oyn-control]');
+  assert.deepEqual(await ghostTabs.allTextContents(), ["Light", "Motion"]);
   await rail.getByRole("tab", { name: "Motion" }).focus();
   await desktop.keyboard.press("ArrowLeft");
   assert.ok(await desktop.getByRole("tabpanel", { name: "Light" }).isVisible());
+  assert.deepEqual(await ghostTabs.allTextContents(), ["Surface", "Motion"]);
   await desktop.goto(url + "/components/side-nav/");
   const basicNav = desktop.getByRole("navigation", { name: "Workspace", exact: true });
+  const indicator = basicNav.locator("[data-oyn-nav-indicator]");
+  assert.equal(await indicator.evaluate(el => getComputedStyle(el).transitionDuration), "0s");
+  await desktop.emulateMedia({ reducedMotion: "no-preference" });
+  await indicator.evaluate(el => {
+    el.addEventListener("transitionend", event => {
+      if (event.target === el && event.propertyName === "transform") el.dataset.slideFinished = "";
+    }, { once: true });
+  });
   await basicNav.getByRole("link", { name: "Projects" }).click();
   assert.equal(await basicNav.locator("[aria-current=page]").innerText(), "Projects");
+  await basicNav.locator("[data-oyn-nav-indicator][data-slide-finished]").waitFor();
+  assert.ok(await basicNav.evaluate(nav => {
+    const indicator = nav.querySelector("[data-oyn-nav-indicator]");
+    const current = nav.querySelector("[aria-current=page]");
+    return Math.abs(indicator.getBoundingClientRect().top - current.getBoundingClientRect().top) < 1;
+  }));
   assert.equal(await basicNav.locator("[aria-busy=true]").count(), 0);
   const contrastNav = desktop.getByRole("navigation", { name: "High contrast workspace" });
   await contrastNav.getByRole("link", { name: "Favorites" }).click();
@@ -380,10 +417,10 @@ try {
   assert.equal(await nativeRecorder.locator("#take").innerText(), "TAKE 04");
   assert.equal(await nativeRecorder.locator("canvas").count(), 0);
   await fallback.goto(url + "/docs/");
-  const nativePin = fallback.locator(".pin-button");
-  await nativePin.tap();
-  assert.equal(await nativePin.getAttribute("aria-pressed"), "true");
-  assert.equal(await nativePin.getAttribute("data-oyn-active"), null);
+  const nativePicker = fallback.getByRole("tablist", { name: "Time range" });
+  await nativePicker.getByRole("tab", { name: "Month" }).tap();
+  assert.equal(await nativePicker.getByRole("tab", { selected: true }).innerText(), "Month");
+  assert.equal(await nativePicker.locator("canvas").count(), 0);
   await fallback.goto(url + "/components/tabs/");
   await fallback.locator("[data-study-cursor]").waitFor({ state: "visible" });
   await fallback

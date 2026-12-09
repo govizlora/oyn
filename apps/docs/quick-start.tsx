@@ -1,31 +1,24 @@
-import "./quick-start.css";
-import { useState } from "react";
-import { OynProvider, ceramic, useMaterial } from "@oyn/react";
+"use client";
 
-export function CeramicButton() {
-  const [pressed, setPressed] = useState(false);
-  const ref = useMaterial({
-    material: ceramic,
-    props: { elevation: 8 },
-  });
+import { OynProvider } from "@oyn/react";
+import { Tabs, TabsList, TabsTab } from "@/components/ui/oyn/tabs";
 
+export function TimeRangeTabs() {
   return (
-    <button
-      type="button"
-      ref={ref}
-      aria-pressed={pressed}
-      onClick={() => setPressed(!pressed)}
-      className="pin-button"
-    >
-      Pin{pressed ? " ✓" : ""}
-    </button>
+    <Tabs defaultValue="week">
+      <TabsList aria-label="Time range">
+        <TabsTab value="day">Day</TabsTab>
+        <TabsTab value="week">Week</TabsTab>
+        <TabsTab value="month">Month</TabsTab>
+      </TabsList>
+    </Tabs>
   );
 }
 
 export default function App() {
   return (
     <OynProvider>
-      <CeramicButton />
+      <TimeRangeTabs />
     </OynProvider>
   );
 }

@@ -85,7 +85,6 @@
   font-size: 11px;
   line-height: 1.25;
 }
-.sample-card:not([data-oyn-active]) { background: color-mix(in srgb, currentColor 6%, transparent); }
 @container (max-width: 9rem) {
   .sample-tab { padding: .4em .2em; }
 }
@@ -147,7 +146,7 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .component-link:hover { text-decoration: underline; }
 .component-description { margin: .25rem 0 0; color: light-dark(#525252, #a3a3a3); }
 
-[data-oyn-recess] { min-width: 0; border-radius: var(--oyn-surface-radius); }
+[data-oyn-recess] { min-width: 0; border-radius: var(--oyn-radius, 16px); }
 [data-oyn-recess]:not([data-oyn-active]) { background: color-mix(in srgb, currentColor 5%, transparent); }
 .code-recess, .source-code { padding: 1rem; }
 .code-block { margin: 0; overflow: auto; background: transparent !important; font-size: .875rem; line-height: 1.25rem; }

@@ -28,7 +28,7 @@ export async function ComponentExample({
   );
 }
 
-export function InstallCommand({ item }: { item: "button" | "tabs" | "side-nav" }) {
+export function InstallCommand({ item }: { item: "button" | "button-group" | "tabs" | "side-nav" }) {
   const runners = {
     npm: "npx",
     pnpm: "pnpm dlx",
