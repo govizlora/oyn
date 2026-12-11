@@ -1,6 +1,6 @@
 # @oyn/react
 
-React bindings and standard oyn materials. In a React 19 app, install `@oyn/react`. For plain DOM, use `@oyn/core` and `@oyn/materials`. Version `0.0.0` is a local workspace build.
+React bindings and standard oyn materials. In a React 19 app, install `@oyn/react`. For plain DOM, use `@oyn/core` and `@oyn/materials`.
 
 ## React
 

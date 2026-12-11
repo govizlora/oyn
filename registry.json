@@ -57,7 +57,7 @@
       "type": "registry:ui",
       "title": "Ceramic Card",
       "dependencies": [
-        "@oyn/react@0.0.0"
+        "@oyn/react@0.1.0"
       ],
       "registryDependencies": [
         "https://oyn.dev/r/colors.json",
@@ -130,8 +130,8 @@
       "type": "registry:lib",
       "title": "Ceramic button surface",
       "dependencies": [
-        "@oyn/core@0.0.0",
-        "@oyn/react@0.0.0"
+        "@oyn/core@0.1.0",
+        "@oyn/react@0.1.0"
       ],
       "registryDependencies": [
         "https://oyn.dev/r/colors.json",
