@@ -18,8 +18,8 @@
 }
 .mode { position: relative; white-space: nowrap; cursor: pointer; }
 .mode input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.mode-track { display: inline-block; vertical-align: middle; position: relative; width: 2.5rem; height: 1.45rem; border-radius: 1rem; pointer-events: none; }
-.mode-thumb { position: absolute; inset: 3px auto 3px 3px; aspect-ratio: 1; border-radius: 50%; }
+.mode-track { --oyn-elevation: -3.2px; display: inline-block; vertical-align: middle; position: relative; width: 2.5rem; height: 1.45rem; border-radius: 1rem; pointer-events: none; }
+.mode-thumb { --oyn-elevation: 3px; position: absolute; inset: 3px auto 3px 3px; aspect-ratio: 1; border-radius: 50%; }
 .mode-track:not([data-oyn-active]) { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent); }
 .mode input:checked + .mode-track { background-color: var(--oyn-orange); }
 .mode-thumb { background-color: Canvas; }

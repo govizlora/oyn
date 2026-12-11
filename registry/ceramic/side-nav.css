@@ -41,9 +41,6 @@
     color: Canvas;
     font-weight: var(--oyn-copy-weight, 600);
   }
-  [data-oyn-nav-link][data-oyn-active]:focus-visible {
-    outline: none;
-  }
   [data-oyn-nav-icon] {
     display: grid;
     flex: none;
@@ -60,8 +57,10 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     [data-oyn-nav-indicator] {
-      transition: transform var(--oyn-slide-duration, 250ms)
-        var(--oyn-slide-easing, cubic-bezier(0.333333, 0.666667, 0.666667, 1));
+      transition:
+        var(--oyn-height-transition),
+        transform var(--oyn-slide-duration, 250ms)
+          var(--oyn-slide-easing, cubic-bezier(0.333333, 0.666667, 0.666667, 1));
     }
   }
 }

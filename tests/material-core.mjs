@@ -72,7 +72,7 @@ const host = {};
 const release = recessed.bind(host);
 const bound = engine.entries.get(host).material;
 const defaults = bound.parameters.snapshot();
-recessed.update({ elevation: -6 });
+recessed.update({ rim: 3 });
 assert.notDeepEqual(bound.parameters.snapshot(), defaults);
 recessed.update(undefined);
 assert.deepEqual(bound.parameters.snapshot(), defaults);
@@ -130,30 +130,17 @@ for (const reason of ["duplicate", "create", "update", "renderer"]) {
   }
 }
 
-const instance = ceramic.create({ elevation: 8, maxElevation: 24 });
-assert.equal(
-  "material" in instance,
-  false,
-  "The drawing object is the instance",
-);
+const instance = ceramic.create({ maxElevation: 24 });
+assert.equal("material" in instance, false);
 assert.equal(typeof instance.shader, "string");
-assert.equal(typeof instance.update, "function");
-const setElevation = instance.setElevation;
-instance.update({ elevation: 8, maxElevation: 24, rim: 3 });
-setElevation(-3);
-assert.equal(
-  instance.parameters.get(1),
-  -3,
-  "Captured setters survive configuration changes",
-);
+const writeLight = instance.setWallLightPosition;
+instance.update({ maxElevation: 24, rim: 3 });
+writeLight(-1);
+assert.equal(instance.parameters.get(29), -1, "Captured light control survives reconfiguration");
 const before = instance.parameters.snapshot();
-assert.throws(() => instance.update({ elevation: Infinity, rim: 4 }));
-assert.deepEqual(
-  instance.parameters.snapshot(),
-  before,
-  "Invalid configuration is atomic",
-);
-assert.equal(createCeramicMaterial({ elevation: 5 }).parameters.get(1), 5);
+assert.throws(() => instance.update({ maxElevation: Infinity, rim: 4 }));
+assert.deepEqual(instance.parameters.snapshot(), before, "Invalid configuration is atomic");
+assert.equal(createCeramicMaterial({ rim: 5 }).parameters.get(2), 5);
 console.log(
   "PASS: React-free Core lifecycle, independent hosts, committed configuration, failure cleanup and unified material instances.",
 );

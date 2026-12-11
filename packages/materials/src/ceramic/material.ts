@@ -5,8 +5,13 @@ import type {
   MaterialInstance,
   MaterialUpdate,
   SurfaceBindingContext,
+  SurfaceBinding,
 } from "@oyn/core";
-import { ceramicBinding, type CeramicJoins } from "./interaction.js";
+import {
+  ceramicBinding,
+  validateLight,
+  type CeramicJoins,
+} from "./interaction.js";
 import { ceramicWGSL } from "./shaders.js";
 import { receiverBounds } from "./bounds.js";
 import {
@@ -17,7 +22,6 @@ import {
 
 export type CeramicProps = CeramicOptions;
 export type CeramicMaterial = MaterialInstance<CeramicProps> & {
-  setElevation(value: number): void;
   setWallLightPosition(value: number): void;
   update(props: Readonly<CeramicProps>): MaterialUpdate;
 };
@@ -26,126 +30,126 @@ export const ceramic = {
   create: createCeramicMaterial,
 } satisfies Material<CeramicProps>;
 
-/** The same instance serves declarative updates and caller-owned numeric sources. */
+const property = "--oyn-elevation";
+const registered = new WeakSet<Document>();
+
+function elevationStyle(element: HTMLElement) {
+  const doc = element.ownerDocument;
+  const view = doc.defaultView!;
+  if (!registered.has(doc)) {
+    try {
+      view.CSS.registerProperty({
+        name: property,
+        syntax: "<length>",
+        inherits: false,
+        initialValue: ceramicDefaults.initialElevation + "px",
+      });
+    } catch (error) {
+      if ((error as DOMException).name !== "InvalidModificationError")
+        throw error;
+    }
+    registered.add(doc);
+  }
+  return view.getComputedStyle(element);
+}
+
 export function createCeramicMaterial(
   options: CeramicOptions = {},
 ): CeramicMaterial {
-  let config = snapshotCeramicOptions(options);
-  let key = JSON.stringify(config);
-  const finishKey = ({ elevation, ...finish }: CeramicProps) =>
-    JSON.stringify(finish);
-  let finish = finishKey(config);
-  let elevation = config.elevation;
-  const reservation = Math.max(0, elevation ?? ceramicDefaults.elevation);
+  const initial = snapshotCeramicOptions(options);
+  let key = JSON.stringify(initial);
   let wallLightPosition = 0;
-  const targets = new Set<ReturnType<typeof createResolvedMaterial>>();
-  const create = (joins?: CeramicJoins) => {
-    const resolved = createResolvedMaterial(
-      { ...config, elevation },
-      reservation,
-      joins,
-    );
-    resolved.parameters.set(29, wallLightPosition);
-    return resolved;
-  };
-  const initial = create();
-  let writeElevation = initial.setElevation;
-  const bind = () => (context: SurfaceBindingContext) => {
-    const joins = { start: false, end: false, vertical: false };
-    const target = create(joins);
-    const input = target.bind?.(context);
-    const frost = config.darkFrost ?? ceramicDefaults.darkFrost;
-    let previous: ReturnType<typeof context.readColors> | undefined;
-    const syncColors = () => {
-      const colors = context.readColors();
-      if (colors === previous) return;
-      previous = colors;
-      colors.rgba.forEach((channel, i) => target.parameters.set(4 + i, channel));
-      const dark = colors.scheme === "dark";
-      target.parameters.set(18, Number(dark));
-      target.parameters.set(19, dark ? frost : 0);
-    };
-    syncColors();
-    targets.add(target);
-    context.signal.addEventListener("abort", () => targets.delete(target), { once: true });
-    return {
-      ...input,
-      material: target,
-      measure() {
-        syncColors();
-        input?.measure?.();
-      },
-    };
-  };
-  const material: CeramicMaterial = Object.assign(initial, {
-    bind: bind(),
-    setElevation(value: number) {
-      writeElevation(value);
-      elevation = value;
-      targets.forEach(target => target.setElevation(value));
-    },
-    setWallLightPosition(value: number) {
-      if (!Number.isFinite(value) || Math.abs(value) > 1)
-        throw Error("Ceramic wall light position must be in [-1, 1].");
-      wallLightPosition = value;
-      material.parameters.set(29, value);
-      targets.forEach(target => target.parameters.set(29, value));
-    },
-    update(next: Readonly<CeramicProps>): MaterialUpdate {
-      const nextConfig = snapshotCeramicOptions(next);
-      const nextKey = JSON.stringify(nextConfig);
-      if (key === nextKey) return;
-      const nextFinish = finishKey(nextConfig);
-      if (finish === nextFinish) {
-        material.setElevation(
-          nextConfig.elevation ?? ceramicDefaults.elevation,
+  const targets = new Set<MaterialInstance>();
+  // Keep each host's original shadow reservation when its finish is reconfigured.
+  const reservations = new WeakMap<HTMLElement, number>();
+  const bindFinish =
+    (finish: CeramicOptions) =>
+    (context: SurfaceBindingContext): SurfaceBinding => {
+      const { element } = context;
+      const style = elevationStyle(element);
+      const readHeight = () => parseFloat(style.getPropertyValue(property));
+      const reservation =
+        reservations.get(element) ?? Math.max(0, readHeight());
+      reservations.set(element, reservation);
+      const joins = { start: false, end: false, vertical: false };
+      const target = createResolvedMaterial(finish, reservation, joins);
+      target.parameters.set(29, wallLightPosition);
+      const input = ceramicBinding(context, style, joins, finish.light);
+      const frost = finish.darkFrost ?? ceramicDefaults.darkFrost;
+      let previous: ReturnType<typeof context.readColors> | undefined;
+      const syncColors = () => {
+        const colors = context.readColors();
+        if (colors === previous) return;
+        previous = colors;
+        colors.rgba.forEach((channel, i) =>
+          target.parameters.set(4 + i, channel),
         );
-        config = nextConfig;
+        const dark = colors.scheme === "dark";
+        target.parameters.set(18, Number(dark));
+        target.parameters.set(19, dark ? frost : 0);
+      };
+      syncColors();
+      targets.add(target);
+      context.signal.addEventListener("abort", () => targets.delete(target), {
+        once: true,
+      });
+      return {
+        material: target,
+        frame(frame) {
+          target.parameters.set(1, readHeight());
+          return input.frame(frame);
+        },
+        measure() {
+          syncColors();
+          input.measure();
+        },
+      };
+    };
+  const material: CeramicMaterial = Object.assign(
+    createResolvedMaterial(initial),
+    {
+      bind: bindFinish(initial),
+      setWallLightPosition(value: number) {
+        if (!Number.isFinite(value) || Math.abs(value) > 1)
+          throw Error("Ceramic wall light position must be in [-1, 1].");
+        wallLightPosition = value;
+        material.parameters.set(29, value);
+        targets.forEach((target) => target.parameters.set(29, value));
+      },
+      update(next: Readonly<CeramicProps>): MaterialUpdate {
+        const nextConfig = snapshotCeramicOptions(next);
+        const nextKey = JSON.stringify(nextConfig);
+        if (key === nextKey) return;
+        const resolved = createResolvedMaterial(nextConfig);
         key = nextKey;
-        return "draw";
-      }
-      // Validate the complete configuration before publishing any changed state.
-      const resolved = createResolvedMaterial(
-        nextConfig,
-        reservation,
-      );
-      config = nextConfig;
-      elevation = config.elevation;
-      key = nextKey;
-      finish = nextFinish;
-      writeElevation = resolved.setElevation;
-      resolved.parameters.set(29, wallLightPosition);
-      material.parameters = resolved.parameters;
-      material.measurePadding = resolved.measurePadding;
-      material.bind = bind();
-      return "layout";
+        resolved.parameters.set(29, wallLightPosition);
+        material.parameters = resolved.parameters;
+        material.measurePadding = resolved.measurePadding;
+        material.bind = bindFinish(nextConfig);
+        return "layout";
+      },
     },
-  });
+  );
   return material;
 }
 
 /** Internal factory shared by imperative and declarative entry points. */
 function createResolvedMaterial(
   options: CeramicOptions,
-  reservedElevation?: number,
+  reservedElevation: number = ceramicDefaults.initialElevation,
   joins: CeramicJoins = { start: false, end: false, vertical: false },
-): MaterialInstance & { setElevation(value: number): void } {
-  const {
-    values,
-    elevation: initialElevation,
-    validateSignedElevation,
-    frostReachPerHeight,
-  } = resolveCeramicParameters(options);
+): MaterialInstance {
+  validateLight(options.light);
+  const { values, frostReachPerHeight } = resolveCeramicParameters(options);
   const paddingElevation = Math.max(
     0,
-    reservedElevation ?? initialElevation,
+    reservedElevation,
     options.maxElevation ?? 0,
   );
   const parameters = createParameters(values);
   // Bounds and GPU consume the same f32 optical parameters.
   const shadow = parameters.snapshot().slice(12, 16);
   return {
-    bind: ceramicBinding(options.light, true, joins),
     shader: ceramicWGSL,
     parameters,
     // The signed surface composites its own shadow, avoiding an empty draw pass
@@ -173,10 +177,6 @@ function createResolvedMaterial(
             y: pad.y,
             right: joins.end ? 0 : pad.x,
           };
-    },
-    setElevation(value: number) {
-      validateSignedElevation(value);
-      parameters.set(1, value);
     },
   };
 }

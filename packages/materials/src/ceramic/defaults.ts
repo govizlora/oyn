@@ -4,5 +4,6 @@ import defaults from "./defaults.json" with { type: "json" };
 /** Tuned defaults based on the GPU Surfaces story. */
 export const ceramicDefaults = Object.freeze({
   ...defaults,
+  initialElevation: 8,
   light: ceramicLightDefaults,
 });

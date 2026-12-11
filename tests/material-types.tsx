@@ -11,7 +11,7 @@ function Generic<P>(material: Material<P>, props: P) {
 function Check() {
   const ref = useMaterial({
     material: ceramic,
-    props: { elevation: 12, light: { onBlur: "return" } },
+    props: { maxElevation: 24, light: { onBlur: "return" } },
   });
   useMaterial({ material: alternate, props: { phase: 2 } });
   useMaterial({
@@ -30,16 +30,11 @@ function Check() {
   useMaterial({ material: ceramic, props: { colorScheme: "dark" } });
   // @ts-expect-error Removed parallel base-color control.
   useMaterial({ material: ceramic, props: { lightSurface: 192 } });
-  Generic(ceramic, { elevation: 3 } satisfies CeramicProps);
+  Generic(ceramic, { rim: 3 } satisfies CeramicProps);
   useMaterial({
     material: ceramic,
     // @ts-expect-error Animation curves belong to the consumer, not Ceramic.
-    props: { elevation: 8, transition: "spring" },
-  });
-  useMaterial({
-    material: ceramic,
-    // @ts-expect-error External MotionNumber values use bindMotion, not numeric props.
-    props: { elevation: { get: () => 8, on: () => () => {} } },
+    props: { transition: "spring" },
   });
   const errors = (
     // @ts-expect-error GPU failure handling is not a Provider callback API.
@@ -49,10 +44,8 @@ function Check() {
   );
   // @ts-expect-error Unknown Ceramic prop.
   useMaterial({ material: ceramic, props: { phase: 1 } });
-  // @ts-expect-error Numeric elevation required.
-  useMaterial({ material: ceramic, props: { elevation: "high" } });
   // @ts-expect-error Material props are not interchangeable.
-  useMaterial({ material: alternate, props: { elevation: 3 } });
+  useMaterial({ material: alternate, props: { rim: 3 } });
   useMaterial({ material: ceramic });
   useMaterial({ material: ceramic, props: undefined });
   // @ts-expect-error A phase is required.
@@ -84,7 +77,6 @@ import type { Appearance } from "@oyn/core";
 ceramic.create({}).material;
 
 // Definitions preserve their concrete instance controls, not just the renderer shape.
-ceramic.create({ elevation: 8 }).setElevation(-3);
-
+ceramic.create({}).setWallLightPosition(-1);
 // @ts-expect-error A material no longer exposes a second GPU backend.
 ceramic.create({}).loadWebGL2;

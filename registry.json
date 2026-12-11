@@ -8,11 +8,11 @@
       "type": "registry:ui",
       "title": "Ceramic Button",
       "dependencies": [
-        "@oyn/core@0.0.0",
-        "@oyn/materials@0.0.0",
-        "@oyn/react@0.0.0",
         "@ui-sdk/react@0.1.0-beta.17",
         "@ui-sdk/core@0.1.0-beta.17"
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/button-surface.json"
       ],
       "files": [
         {
@@ -26,38 +26,10 @@
           "target": "@ui/oyn/button.css"
         },
         {
-          "path": "registry/ceramic/ceramic-control.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/ceramic-control.ts"
-        },
-        {
-          "path": "registry/ceramic/animated-elevation.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/animated-elevation.ts"
-        },
-        {
-          "path": "registry/ceramic/control-motion.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/control-motion.ts"
-        },
-        {
-          "path": "registry/ceramic/button-preset.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/button-preset.ts"
-        },
-        {
-          "path": "registry/ceramic/use-button-preset.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/use-button-preset.ts"
-        },
-        {
           "path": "registry/ceramic/button-group-context.ts",
           "type": "registry:ui",
           "target": "@ui/oyn/button-group-context.ts"
         }
-      ],
-      "registryDependencies": [
-        "https://oyn.dev/r/colors.json"
       ]
     },
     {
@@ -87,6 +59,10 @@
       "dependencies": [
         "@oyn/react@0.0.0"
       ],
+      "registryDependencies": [
+        "https://oyn.dev/r/colors.json",
+        "https://oyn.dev/r/host-ref.json"
+      ],
       "files": [
         {
           "path": "registry/ceramic/card.tsx",
@@ -102,15 +78,7 @@
           "path": "registry/ceramic/card-preset.ts",
           "type": "registry:ui",
           "target": "@ui/oyn/card-preset.ts"
-        },
-        {
-          "path": "registry/ceramic/use-host-ref.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/use-host-ref.ts"
         }
-      ],
-      "registryDependencies": [
-        "https://oyn.dev/r/colors.json"
       ]
     },
     {
@@ -118,11 +86,11 @@
       "type": "registry:ui",
       "title": "Ceramic Tabs",
       "dependencies": [
-        "@oyn/core@0.0.0",
-        "@oyn/materials@0.0.0",
-        "@oyn/react@0.0.0",
         "@ui-sdk/react@0.1.0-beta.17",
         "@ui-sdk/core@0.1.0-beta.17"
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/button-surface.json"
       ],
       "files": [
         {
@@ -131,23 +99,10 @@
           "target": "@ui/oyn/tabs.tsx"
         },
         {
-          "path": "registry/ceramic/use-selection-track.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/use-selection-track.ts"
-        },
-        {
           "path": "registry/ceramic/tabs.css",
           "type": "registry:ui",
           "target": "@ui/oyn/tabs.css"
-        },
-        {
-          "path": "registry/ceramic/use-host-ref.ts",
-          "type": "registry:ui",
-          "target": "@ui/oyn/use-host-ref.ts"
         }
-      ],
-      "registryDependencies": [
-        "https://oyn.dev/r/button.json"
       ]
     },
     {
@@ -155,7 +110,7 @@
       "type": "registry:ui",
       "title": "Ceramic Side Nav",
       "registryDependencies": [
-        "https://oyn.dev/r/button.json"
+        "https://oyn.dev/r/button-surface.json"
       ],
       "files": [
         {
@@ -167,6 +122,53 @@
           "path": "registry/ceramic/side-nav.css",
           "type": "registry:ui",
           "target": "@ui/oyn/side-nav.css"
+        }
+      ]
+    },
+    {
+      "name": "button-surface",
+      "type": "registry:lib",
+      "title": "Ceramic button surface",
+      "dependencies": [
+        "@oyn/core@0.0.0",
+        "@oyn/react@0.0.0"
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/colors.json",
+        "https://oyn.dev/r/host-ref.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/button-surface.ts",
+          "type": "registry:lib",
+          "target": "@ui/oyn/button-surface.ts"
+        },
+        {
+          "path": "registry/ceramic/button-preset.ts",
+          "type": "registry:lib",
+          "target": "@ui/oyn/button-preset.ts"
+        },
+        {
+          "path": "registry/ceramic/loading-ceramic.ts",
+          "type": "registry:lib",
+          "target": "@ui/oyn/loading-ceramic.ts"
+        },
+        {
+          "path": "registry/ceramic/button-surface.css",
+          "type": "registry:file",
+          "target": "@ui/oyn/button-surface.css"
+        }
+      ]
+    },
+    {
+      "name": "host-ref",
+      "type": "registry:hook",
+      "title": "Surface host ref",
+      "files": [
+        {
+          "path": "registry/ceramic/use-host-ref.ts",
+          "type": "registry:hook",
+          "target": "@ui/oyn/use-host-ref.ts"
         }
       ]
     },

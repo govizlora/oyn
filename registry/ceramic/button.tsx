@@ -2,46 +2,14 @@
 
 import "./colors.css";
 import "./button.css";
-import {
-  useContext,
-  useMemo,
-  type Ref,
-  type ComponentProps,
-} from "react";
-import { ButtonGroupContext, type TextSize } from "./button-group-context";
+import { useContext, type ComponentProps } from "react";
+import { mergeProps } from "@ui-sdk/react/primitive";
 import { Button as Action } from "@ui-sdk/react/button";
-import { useCeramicControl } from "./ceramic-control";
-
-import { useButtonPreset, type ButtonVariant } from "./use-button-preset";
+import { ButtonGroupContext, type TextSize } from "./button-group-context";
+import { useButtonSurface, type ButtonVariant } from "./button-surface";
 
 export * from "@ui-sdk/react/button";
-
-export function useButtonSurface(
-  variant: ButtonVariant,
-  ref?: Ref<HTMLElement>,
-  {
-    loading = false,
-    interactionTarget,
-  }: {
-    loading?: boolean;
-    interactionTarget?: (host: HTMLElement) => HTMLElement;
-  } = {},
-) {
-  const preset = useButtonPreset(variant);
-  const surface = useMemo(() => ({
-    ...preset.surface,
-    wallLight: loading,
-  }), [preset.surface, loading]);
-  return useCeramicControl({
-    restHeight: loading ? -5 : preset.restHeight,
-    hoverHeight: preset.hoverHeight,
-    pressedHeight: preset.pressedHeight,
-    interactionTarget,
-    duration: preset.duration,
-    pressDuration: preset.pressDuration,
-    surface,
-  }, ref);
-}
+export { useButtonSurface };
 
 export function Button({
   variant = "secondary",
@@ -58,10 +26,11 @@ export function Button({
     <Action
       {...props}
       disabled={group.disabled || props.disabled}
-      {...("data-oyn-face" in props
+      {...("data-oyn-control" in props
         ? undefined
         : {
             ...face,
+            ...mergeProps({ style: face.style }, { style: props.style }),
             "data-oyn-button": variant,
             "data-oyn-size": size ?? group.size ?? "default",
           })}

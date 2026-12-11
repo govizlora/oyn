@@ -7,7 +7,7 @@ import type {
   SurfaceBinding,
 } from "./types/material.js";
 import { createRenderer, type Renderer, type Target } from "./renderer.js";
-import { createPresentation } from "./presentation.js";
+import { createPresentation, viewportBounds } from "./presentation.js";
 
 import { readSurfaceColors } from "./surfaceColors.js";
 
@@ -16,13 +16,15 @@ type Entry = {
   material: MaterialInstance;
   output?: {
     presentation: ReturnType<typeof createPresentation>;
-    target: Target;
+    target?: Target;
+    visible: boolean;
   };
   unsubscribe: () => void;
   parameters: Parameters;
   binding?: SurfaceBinding;
   controller: AbortController;
   binder: MaterialInstance["bind"];
+  animations: Animation[];
 };
 export type Engine = ReturnType<typeof createEngine>;
 
@@ -87,7 +89,7 @@ export function createEngine() {
   return engine;
 }
 
-/** Sole GPU draw scheduler. Consumer animation clocks only publish parameters. */
+/** One frame request serves all surfaces and all playback. */
 function startEngine(
   meshes: Map<HTMLElement, Mesh>,
   fail: (error: unknown) => void,
@@ -102,6 +104,14 @@ function startEngine(
   const input = suppliedInputs ? undefined : createInputs(window);
   const inputs = suppliedInputs ?? input!.inputs;
   const entries = new Map<HTMLElement, Entry>();
+  function playbackChanged(event: TransitionEvent | AnimationEvent) {
+    const host = event.target;
+    if (event.pseudoElement || !(host instanceof HTMLElement)) return;
+    const entry = entries.get(host);
+    if (!entry) return;
+    entry.animations = host.getAnimations();
+    invalidatePosition();
+  }
   const preference = matchMedia("(prefers-color-scheme: dark)");
   let colors = new WeakMap<HTMLElement, ReturnType<typeof readSurfaceColors>>();
   function refreshColors() {
@@ -130,8 +140,9 @@ function startEngine(
   }
   function detach(entry: Entry) {
     if (!entry.output) return;
+    crossings.unobserve(entry.output.presentation.canvas);
     entry.output.presentation.dispose();
-    renderer?.release(entry.output.target);
+    if (entry.output.target) renderer?.release(entry.output.target);
     entry.output = undefined;
   }
   function drop(entry: Entry) {
@@ -180,7 +191,7 @@ function startEngine(
               signal: controller.signal,
               inputs,
               readColors: () => readColors(element),
-              requestDraw: invalidatePosition,
+              requestDraw: invalidate,
               requestMeasure: invalidateLayout,
             });
             binding?.measure?.();
@@ -189,6 +200,7 @@ function startEngine(
               controller,
               binding,
               binder: mesh.material.bind,
+              animations: element.getAnimations(),
               mesh,
               material,
               parameters: material.parameters,
@@ -214,7 +226,7 @@ function startEngine(
               signal: entry.controller.signal,
               inputs,
               readColors: () => readColors(element),
-              requestDraw: invalidatePosition,
+              requestDraw: invalidate,
               requestMeasure: invalidateLayout,
             });
             rebound = true;
@@ -248,13 +260,8 @@ function startEngine(
           });
           try {
             presentation.measure(renderer.limit);
-            entry.output = {
-              presentation,
-              target: renderer.createTarget(
-                presentation.canvas,
-                entry.material,
-              ),
-            };
+            crossings.observe(presentation.canvas);
+            entry.output = { presentation, visible: false };
           } catch (error) {
             presentation.dispose();
             throw error;
@@ -264,44 +271,116 @@ function startEngine(
       layoutDirty = false;
       mutations.takeRecords();
       const items = [];
+      const viewport = viewportBounds();
+      let playing = false;
       for (const entry of entries.values()) {
         if (!entry.output) continue;
-        const { target, presentation } = entry.output;
-        const frame = presentation.frame(entry.binding, positionDirty);
-        if (frame)
-          items.push({ target, material: entry.material, frame, presentation });
+        const output = entry.output;
+        const { presentation } = output;
+        const moving = entry.animations.some(
+          (a) => a.pending || a.playState === "running",
+        );
+        const frame = presentation.frame(
+          entry.binding,
+          // Pointer motion leaves offscreen bounds alone. Scrolling rechecks every box.
+          positionDirty || output.visible || moving,
+          viewport,
+        );
+        if (frame) {
+          const target = (output.target ??= renderer.createTarget(
+            presentation.canvas,
+            entry.material,
+          ));
+          items.push({
+            target,
+            material: entry.material,
+            frame,
+            presentation,
+            repaint: !output.visible,
+          });
+          playing ||= moving;
+        }
+        output.visible = !!frame;
       }
       positionDirty = false;
       renderer.draw(items);
       for (const item of items) item.presentation.activate();
+      if (playing) invalidate();
     } catch (error) {
       fail(error);
     }
   }
   const root = document.documentElement;
-  const themeKey = () => JSON.stringify([root.dataset.theme, root.classList.contains("dark"), root.style.colorScheme]);
+  const themeKey = () =>
+    JSON.stringify([
+      root.dataset.theme,
+      root.classList.contains("dark"),
+      root.style.colorScheme,
+    ]);
   let theme = themeKey();
-  const themeChanges = new MutationObserver(() => {
-    const next = themeKey();
-    if (next !== theme) {
-      theme = next;
-      refreshColors();
-    }
-  });
-  themeChanges.observe(root, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
   preference.addEventListener("change", refreshColors);
   const resize = new ResizeObserver(invalidateLayout);
-  const mutations = new MutationObserver(invalidateLayout);
-  mutations.observe(document.body, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    attributeFilter: ["style", "class", "open", "hidden", "dir"],
+  // A CSS transform can bring a sleeping canvas back without scrolling.
+  // This only wakes Core; the frame uses current bounds for both culling and light.
+  const crossings = new IntersectionObserver(invalidatePosition);
+  const mutations = new MutationObserver((records) => {
+    if (records.some((record) => record.target === root)) {
+      const next = themeKey();
+      if (next !== theme) {
+        theme = next;
+        refreshColors();
+        return;
+      }
+    }
+    // An inline animation can write a CSS variable every frame. Actual size
+    // changes are reported by ResizeObserver; an inline write needs a draw.
+    if (
+      records.some((r) => r.type === "childList" || r.attributeName !== "style")
+    )
+      invalidateLayout();
+    else invalidatePosition();
   });
-  window.addEventListener("scroll", invalidatePosition, true);
-  window.addEventListener("resize", invalidateLayout);
-  window.addEventListener("transitionend", invalidateLayout, true);
-  window.addEventListener("animationend", invalidateLayout, true);
+  mutations.observe(root, { subtree: true, childList: true, attributes: true });
+  const events = new AbortController();
+  const capture = { capture: true, signal: events.signal };
+  for (const name of [
+    "transitionstart",
+    "transitionend",
+    "transitioncancel",
+    "animationstart",
+    "animationend",
+    "animationcancel",
+  ] as const)
+    window.addEventListener(name, playbackChanged, capture);
+  // Instant CSS states (including reduced motion) emit no transition events.
+  for (const name of [
+    "pointerover",
+    "pointerout",
+    "pointerdown",
+    "pointerup",
+    "pointercancel",
+    "focusin",
+    "focusout",
+    "keydown",
+    "keyup",
+    "blur",
+  ] as const)
+    window.addEventListener(name, invalidatePosition, capture);
+  matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
+    "change",
+    invalidate,
+    { signal: events.signal },
+  );
+  window.addEventListener("scroll", invalidatePosition, capture);
+  window.visualViewport?.addEventListener("scroll", invalidatePosition, {
+    signal: events.signal,
+  });
+  window.visualViewport?.addEventListener("resize", invalidatePosition, {
+    signal: events.signal,
+  });
+  window.addEventListener("resize", invalidateLayout, {
+    signal: events.signal,
+  });
   // A DPR-only change need not emit an element resize.
   let resolution: MediaQueryList;
   function watchResolution() {
@@ -319,13 +398,10 @@ function startEngine(
     disposed = true;
     cancelAnimationFrame(raf);
     mutations.disconnect();
-    themeChanges.disconnect();
     preference.removeEventListener("change", refreshColors);
     resize.disconnect();
-    window.removeEventListener("scroll", invalidatePosition, true);
-    window.removeEventListener("resize", invalidateLayout);
-    window.removeEventListener("transitionend", invalidateLayout, true);
-    window.removeEventListener("animationend", invalidateLayout, true);
+    crossings.disconnect();
+    events.abort();
     resolution.removeEventListener("change", resolutionChanged);
     const errors: unknown[] = [];
     entries.forEach((entry) => {

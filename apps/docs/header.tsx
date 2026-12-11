@@ -1,13 +1,30 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/oyn/button";
 import { ThemeSwitch } from "../theme-switch";
 
-import { profiles } from "./project-profiles";
+import { profiles, repository } from "./project-profiles";
 
 export function Header() {
   const path = usePathname();
+  const [stars, setStars] = useState<number | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadStars() {
+      try {
+        const response = await fetch(`https://api.github.com/repos/${repository}`, { signal: controller.signal });
+        if (!response.ok) return;
+        const { stargazers_count: count } = await response.json();
+        if (Number.isSafeInteger(count) && count >= 0) setStars(count);
+      } catch {
+        // Keep the repository link available when GitHub is unreachable.
+      }
+    }
+    void loadStars();
+    return () => controller.abort();
+  }, []);
   return (
     <header className="site-header">
       <nav
@@ -50,13 +67,15 @@ export function Header() {
               key={name}
               variant="ghost"
               render={<a href={href} />}
-              aria-label={label}
+              aria-label={name === "GitHub"
+                ? `Star oyn on GitHub${stars === null ? "" : `, ${stars} stars`}`
+                : label}
               className="project-link"
             >
               <svg viewBox="0 0 24 24" fill="currentColor" className="project-icon" aria-hidden="true">
                 <path d={path} />
               </svg>
-              <span className="project-name">{name}</span>
+              {name === "GitHub" && stars !== null && stars.toLocaleString("en", { notation: "compact", maximumFractionDigits: 1 })}
             </Button>
           ))}
         </nav>

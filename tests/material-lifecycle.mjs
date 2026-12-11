@@ -27,26 +27,26 @@ try{
  const initial=await state();await page.evaluate(()=>{window.firstCanvas=document.querySelector('canvas');api.rerender();});await settle();
  let current=await state();assert.equal(current.creates,initial.creates);assert.equal(current.stats.buffers,initial.stats.buffers);assert.equal(current.stats.submits,initial.stats.submits);
  await page.evaluate(()=>api.prepare());await settle();
- assert.equal(await page.evaluate(()=>api.records.updatedElevations.includes(77)),false,'Suspended render must not publish uncommitted configuration');
+ assert.equal(await page.evaluate(()=>api.records.updatedRims.includes(77)),false,'Suspended render must not publish uncommitted configuration');
  assert.equal((await state()).creates,initial.creates,'Suspended render must not recreate the active binding');
  await page.evaluate(()=>api.cancel());await settle();
- await page.evaluate(()=>api.setProps({elevation:8,rim:5}));await settle();current=await state();
+ await page.evaluate(()=>{document.querySelector("#sample").style.setProperty("--oyn-elevation","8px");api.setProps({rim:5});});await settle();current=await state();
  assert.equal(current.creates,initial.creates);assert.equal(current.stats.buffers,initial.stats.buffers);assert.equal(current.stats.pipelines,initial.stats.pipelines);assert.ok(current.stats.parameterWrites>initial.stats.parameterWrites);
  assert.equal(await page.evaluate(()=>window.firstCanvas===document.querySelector('canvas')),true);
  assert.deepEqual(await size(),initialSize,'Omitted maxElevation keeps initial budget when lowering');
- await page.evaluate(()=>api.setProps({elevation:32}));await settle();
+ await page.evaluate(()=>document.querySelector("#sample").style.setProperty("--oyn-elevation","32px"));await settle();
  assert.deepEqual(await size(),initialSize,'Omitted maxElevation does not follow later elevation increases');
- await page.evaluate(()=>api.setProps({elevation:8,maxElevation:40}));await settle();
+ await page.evaluate(()=>api.setProps({rim:5,maxElevation:40}));await settle();
  assert.ok((await size())[0]>initialSize[0],'Explicit maximum can expand reserved space');
 
  const beforePointer=await state();await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointermove',{clientX:700,clientY:70})));await settle();current=await state();assert.equal(current.stats.parameterWrites,beforePointer.stats.parameterWrites);assert.ok(current.stats.frameWrites>beforePointer.stats.frameWrites);
  const hold=current.last;await page.evaluate(()=>{document.dispatchEvent(new PointerEvent('pointerout',{relatedTarget:null}));window.dispatchEvent(new Event('blur'));});await settle();assert.deepEqual((await state()).last,hold,'Default holds last position after leave/blur');
- await page.evaluate(()=>api.setProps({elevation:8,maxElevation:40,light:{position:{x:90,y:80},onLeave:'return',onBlur:'return'}}));await settle();
+ await page.evaluate(()=>api.setProps({rim:5,maxElevation:40,light:{position:{x:90,y:80},onLeave:'return',onBlur:'return'}}));await settle();
  await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new PointerEvent('pointermove',{clientX:650,clientY:100}));});await settle();const pointed=(await state()).last;
  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await settle();const returned=(await state()).last;assert.notDeepEqual(returned,pointed);
  const expected=await page.locator('canvas').evaluate(c=>{const r=c.getBoundingClientRect();return [90-r.left,80-r.top];});assert.ok(Math.abs(returned[0]-expected[0])<.01&&Math.abs(returned[1]-expected[1])<.01);
  await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new PointerEvent('pointermove',{clientX:650,clientY:100}));document.dispatchEvent(new PointerEvent('pointerout',{relatedTarget:null}));});await settle();assert.deepEqual((await state()).last,returned,'Leave return is independent of focus');
- await page.evaluate(()=>api.setProps({elevation:8,maxElevation:40,light:{source:'fixed',position:{x:90,y:80}}}));await settle();assert.equal((await state()).stats.pointerListeners,1,'Fixed main light retains the independent receiver pointer subscription');
+ await page.evaluate(()=>api.setProps({rim:5,maxElevation:40,light:{source:'fixed',position:{x:90,y:80}}}));await settle();assert.equal((await state()).stats.pointerListeners,1,'Fixed main light retains the independent receiver pointer subscription');
  const fixed=await state();await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointermove',{clientX:500,clientY:400})));await settle();assert.equal((await state()).stats.submits,fixed.stats.submits);
  await page.evaluate(()=>document.documentElement.style.colorScheme='dark');await settle();assert.equal((await state()).creates,initial.creates,'Theme updates existing material');
  await page.evaluate(()=>api.setAlternate(true));await settle();assert.ok((await state()).creates>initial.creates);
@@ -55,10 +55,10 @@ try{
  assert.equal(await page.locator('canvas').count(),0,'Ref detachment releases the surface');
  assert.equal(await page.locator('#sample').getAttribute('data-oyn-active'),null);
  assert.equal(await page.evaluate(()=>document.getElementById('sample')===window.boundNode),true,'Ref detachment preserves the DOM');
- await page.evaluate(()=>api.setProps({elevation:23}));await settle();
+ await page.evaluate(()=>api.setProps({rim:23}));await settle();
  await page.evaluate(()=>api.setAttached(true));await page.locator('canvas').waitFor();await settle();
  assert.equal(await page.locator('canvas').count(),1,'Ref reattachment recreates the surface');
- assert.equal(await page.evaluate(()=>api.records.createdElevations.at(-1)),23,'Ref reattachment uses the latest committed configuration');
+ assert.equal(await page.evaluate(()=>api.records.createdRims.at(-1)),23,'Ref reattachment uses the latest committed configuration');
  await page.evaluate(()=>api.setQuiet(true));await settle();assert.equal((await state()).stats.pointerListeners,0,'No-input material has no implicit pointer subscription');const quiet=await state();await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointermove',{clientX:10,clientY:10})));await settle();assert.equal((await state()).stats.submits,quiet.stats.submits);
  await page.evaluate(()=>api.setMounted(false));await settle();assert.equal(await page.locator('canvas').count(),0);
  const final=await state();assert.equal(final.creates,final.disposes,'All instrumented instances disposed');assert.deepEqual(final.errors,[]);assert.deepEqual(errors,[]);
@@ -85,12 +85,12 @@ try{
  // Hook failures latch the engine: no future material updates or creations.
  await page.evaluate(()=>{api.setQuiet(false);api.setMounted(true);});
  await page.locator('#sample[data-oyn-active]').waitFor();
- await page.evaluate(()=>{api.records.failUpdate=true;api.setProps({elevation:12});});
+ await page.evaluate(()=>{api.records.failUpdate=true;api.setProps({rim:12});});
  await settle();
  assert.equal(await page.locator('[data-oyn-active]').count(),0);
  assert.equal(await page.locator('canvas').count(),0);
  const failedCreates=(await state()).creates;
- await page.evaluate(()=>{api.setProps({elevation:13});api.setAttached(false);});await settle();
+ await page.evaluate(()=>{api.setProps({rim:13});api.setAttached(false);});await settle();
  await page.evaluate(()=>api.setAttached(true));await settle();
  assert.equal((await state()).creates,failedCreates);
  assert.equal(await page.locator('canvas').count(),0);
@@ -100,14 +100,14 @@ try{
  const emptyProgram = await page.evaluate(async () => {
   const {createEngine} = await import('/packages/core/src/engine.ts');
   const {createCeramicMaterial} = await import('/packages/materials/src/ceramic/index.ts');
-  const source = createCeramicMaterial({elevation:0,maxElevation:8,light:{source:'fixed'}});
+  const source = createCeramicMaterial({maxElevation:8,light:{source:'fixed'}});
   const element = document.createElement('div');
   element.style.cssText = 'width:100px;height:60px';
   document.body.append(element);
   const counts = {bindings:0,aborts:0,disposals:0,frames:0};
   const material = {
    ...source,
-   get passes(){return source.parameters.snapshot()[1] === 0 ? [] : source.passes;},
+   get passes(){return source.parameters.get(29) === 0 ? [] : source.passes;},
    bind({signal}) {
     counts.bindings++;
     signal.addEventListener('abort',()=>counts.aborts++);
@@ -130,10 +130,10 @@ try{
    const initial = {canvases:element.querySelectorAll('canvas').length,buffers:window.stats.buffers-buffers,frames:counts.frames};
    const cycles = [];
    for(let i=0;i<2;i++) {
-    source.setElevation(8);
+    source.setWallLightPosition(1);
     await wait(()=>element.hasAttribute('data-oyn-active'));
     const canvas = element.querySelector('canvas');
-    source.setElevation(0);
+    source.setWallLightPosition(0);
     await wait(()=>!element.querySelector('canvas'));
     const submits = window.stats.submits;
     engine.requestDraw();

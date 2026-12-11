@@ -73,7 +73,7 @@ appearance without WebGPU.
 
 ### CSS fallback
 
-Without WebGPU, the registry components keep their layout, labels, keyboard focus and native interactions. Each surface has a transparent background and a 1px solid border. The bordered tab indicator marks the selection. Material effects and transitions run only while Ceramic is active.
+Without WebGPU, the registry components keep their CSS appearance, layout, labels, keyboard focus and native interactions. CSS still positions the selected tab and navigation indicator.
 
 For an app-specific fallback, target the host with `:not([data-oyn-active])`. Core adds the attribute after drawing the surface and removes it if rendering fails.
 
@@ -87,11 +87,12 @@ export function mount(element: HTMLElement) {
   const engine = createEngine();
   const surface = createSurface(engine, {
     material: ceramic,
-    props: { elevation: 8, maxElevation: 24 },
+    props: { maxElevation: 24 },
   });
+  element.style.setProperty("--oyn-elevation", "8px");
   const unbind = surface.bind(element);
   engine.start();
-  surface.update({ elevation: 16, maxElevation: 24 });
+  element.style.setProperty("--oyn-elevation", "16px");
   return () => {
     unbind?.();
     engine.stop();
@@ -111,7 +112,7 @@ The provider samples this CSS on binding, system color scheme changes and root t
 
 | Input          | Meaning                                                                                              |
 | -------------- | ---------------------------------------------------------------------------------------------------- |
-| `elevation`    | Instantaneous signed relief: positive raised, zero flat, negative recessed; default 16               |
+| `--oyn-elevation` (CSS) | Signed relief on this host: positive raised, zero flat, negative recessed. Defaults to 8px. |
 | `maxElevation` | Nonnegative exterior-space budget, not a clamp or animation target; omission reserves initial height |
 | `coreRadius`, `mainDiffuserRadius`, `sideDiffuserRadius` | Key light core, Key light halo and Edge light radii in CSS pixels. |
 | `sideLightHeight` | Height of the Edge light above the raised face or recess opening, in CSS pixels. |
@@ -119,19 +120,20 @@ The provider samples this CSS on binding, system color scheme changes and root t
 
 Reserve animation overshoot with `maxElevation`; elevation changes alone do not
 grow the budget. Updating `maxElevation` recalculates bounds, but cannot shrink
-below the initial reserved height. Raised elevation and the explicit maximum must
-stay below `shadowLightHeight`. Values must fit finite f32 numbers.
+below the initial reserved height. Use a uniform CSS corner radius; it is read when the host is measured.
 
 `light` defaults to pointer, fallback position `(100, 100)`, and `hold` on leave,
 blur and hidden. `return` jumps immediately to the fallback; it is not animation.
 `source: "fixed"` fixes the position used by the Key light, Edge light and Shadow light. Ground glow still follows the pointer.
 
 The full typed option reference is [CeramicOptions](https://github.com/govizlora/oyn/blob/main/packages/materials/src/ceramic/parameters.ts);
-[ceramicDefaults](https://github.com/govizlora/oyn/blob/main/packages/materials/src/ceramic/defaults.ts) exposes the preset. Numeric
-setters and props use the same instance, but choose only one writer per parameter.
-For external animation, use `bindMotion(source, instance.setElevation)` inside a
-consumer material definition and unsubscribe on disposal. The consumer owns
-curves, interruption and reduced motion; Ceramic only receives current numbers.
+[ceramicDefaults](https://github.com/govizlora/oyn/blob/main/packages/materials/src/ceramic/defaults.ts) exposes the preset.
+The browser interpolates the registered, non-inherited CSS length. Core keeps its
+existing draw loop awake during CSS transitions and keyframe animations on bound
+hosts. Instant state changes request one frame. After a silent stylesheet edit,
+call `engine.requestDraw()`. For a script that plays an animation without changing
+the host's style attribute (such as `element.animate()`), request a draw on each
+active frame or publish its values to the host as shown below.
 
 `OynProvider` requests HDR on supported displays by default. Use `hdr={false}` to keep surfaces in SDR. The provider also accepts a stable `inputs` object.
 Supplied `SurfaceInputs` replace default browser listeners; the caller owns their
@@ -143,44 +145,26 @@ For module boundaries and runtime ownership, see the
 
 ### External animation
 
-Bind the source when the instance is created, reconnect when the source changes,
-and unsubscribe when the host is released.
+For a MotionValue or another numeric source, publish its value to the same CSS property.
+Do not also apply a CSS transition if the library already interpolates the height.
 
-```tsx
-import type { Material } from "@oyn/core";
-import { useMaterial } from "@oyn/react";
+```ts
 import { bindMotion, type MotionNumber } from "@oyn/core";
-import { ceramic } from "@oyn/materials";
 
-const animatedCeramic: Material<{ height: MotionNumber }> = {
-  create({ height }) {
-    const instance = ceramic.create({
-      elevation: height.get(),
-      maxElevation: 24,
-    });
-    let source = height;
-    let disconnect = bindMotion(source, instance.setElevation);
-    return Object.assign(instance, {
-      update({ height }: { height: MotionNumber }) {
-        if (height === source) return;
-        disconnect();
-        source = height;
-        disconnect = bindMotion(source, instance.setElevation);
-      },
-      dispose() {
-        disconnect();
-      },
-    });
-  },
-};
+export function driveHeight(host: HTMLElement, height: MotionNumber) {
+  return bindMotion(height, px => host.style.setProperty("--oyn-elevation", px + "px"));
+}
+```
 
-export function AnimatedKey({ height }: { height: MotionNumber }) {
-  const ref = useMaterial({ material: animatedCeramic, props: { height } });
-  return (
-    <button ref={ref} type="button">
-      Animated key
-    </button>
-  );
+An inline style write wakes the engine. Unsubscribe when the host is released.
+For native CSS transitions, write the state in CSS instead:
+
+```css
+.key { --oyn-elevation: 8px; }
+.key:focus-visible { --oyn-elevation: 24px; }
+.key:active { --oyn-elevation: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .key { transition: --oyn-elevation 100ms ease-out; }
 }
 ```
 

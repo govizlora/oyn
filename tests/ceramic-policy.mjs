@@ -51,7 +51,7 @@ try {
     const { createEngine } = await import("/packages/core/src/engine.ts");
     const { createCeramicMaterial } = await import("/packages/materials/src/ceramic/material.ts");
     const engine = createEngine();
-    const source = createCeramicMaterial({ elevation: 8 });
+    const source = createCeramicMaterial();
     const hosts = ["light dark", "only dark"].map(colorScheme => {
       const element = document.createElement("div");
       element.style.cssText = "width:40px;height:40px;--brand:oklch(1 0 0);--oyn-surface-color:light-dark(var(--brand), #123)";
@@ -82,9 +82,9 @@ try {
     try { return policy.read().every(host => host.reads === 1); } catch { return false; }
   });
   assert.deepEqual((await states()).map(host => host.color), [[255,255,255,255], [17,34,51,255]]);
-  await page.evaluate(() => { policy.source.setElevation(-4); policy.engine.requestMeasure(); });
+  await page.evaluate(() => { document.querySelector(".policy-surface").style.setProperty("--oyn-elevation", "-4px"); });
   await page.waitForTimeout(80);
-  assert.deepEqual((await states()).map(host => [host.height, host.reads]), [[-4,1], [-4,1]]);
+  assert.deepEqual((await states()).map(host => [host.height, host.reads]), [[-4,1], [8,1]]);
   await page.emulateMedia({ colorScheme: "dark" });
   await page.waitForFunction(() => policy.read()[0].reads === 2);
   assert.deepEqual((await states()).map(host => host.color), [[17,34,51,255], [17,34,51,255]]);

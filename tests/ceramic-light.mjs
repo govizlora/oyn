@@ -3,7 +3,7 @@ import { ceramic, createCeramicMaterial } from '../packages/materials/dist/ceram
 
 const light = { source: 'fixed', position: { x: 24, y: 36 } };
 const context = {
-  element: { ownerDocument: {}, matches: () => true },
+  element: { ownerDocument: { defaultView: { CSS: { registerProperty() {} }, getComputedStyle: () => ({ getPropertyValue: () => "8px" }) } }, matches: () => true },
   readColors: () => ({ scheme: "light", rgba: [0, 0, 0, 0] }),
   signal: new AbortController().signal,
   inputs: { pointer: {

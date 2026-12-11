@@ -4,7 +4,6 @@ import {
   Children,
   createContext,
   isValidElement,
-  useCallback,
   useContext,
   useRef,
   useState,
@@ -13,7 +12,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { useButtonSurface } from "./button";
+import { useButtonSurface } from "./button-surface";
+import "./colors.css";
 import "./side-nav.css";
 
 type Navigation = {
@@ -42,7 +42,9 @@ export function SideNavItem({
   return (
     <a
       {...props}
-      {...(current ? { ref } : face)}
+      {...(current
+        ? { ref }
+        : { ...face, style: { ...face.style, ...props.style } })}
       href={href}
       onClick={(event) => {
         onClick?.(event);
@@ -77,16 +79,7 @@ export function SideNav({
   const [pendingHref, setPendingHref] = useState<string>();
   const latest = useRef(0);
   const currentHref = controlledHref ?? selected;
-  const interactionTarget = useCallback(
-    (host: HTMLElement) =>
-      host.parentElement!.querySelector<HTMLElement>(
-        ':scope > a[aria-current="page"]',
-      ) ?? host,
-    // The material attaches its gesture listeners to the current link.
-    [currentHref],
-  );
   const surface = useButtonSurface(selectionVariant, undefined, {
-    interactionTarget,
     loading: pendingHref !== undefined && pendingHref === currentHref,
   });
   const index = Children.toArray(children).findIndex(
@@ -136,7 +129,9 @@ export function SideNav({
             aria-hidden="true"
             data-oyn-button={selectionVariant}
             data-oyn-nav-indicator=""
-            style={{ "--oyn-nav-index": index } as CSSProperties}
+            style={
+              { ...surface.style, "--oyn-nav-index": index } as CSSProperties
+            }
           />
         )}
         {children}

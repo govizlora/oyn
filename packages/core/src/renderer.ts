@@ -109,12 +109,13 @@ export async function createRenderer(
       target: Target;
       material: MaterialInstance;
       frame: Float32Array<ArrayBuffer>;
+      repaint: boolean;
     }[],
   ) {
     if (!items.length || disposed) return;
     let encoder: GPUCommandEncoder | undefined;
-    for (const { target, material, frame } of items) {
-      let changed = false;
+    for (const { target, material, frame, repaint } of items) {
+      let changed = repaint;
       if (
         target.shader !== material.shader ||
         target.passes !== material.passes ||

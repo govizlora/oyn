@@ -1,0 +1,76 @@
+@layer oyn {
+  :where([data-oyn-control]) {
+    --oyn-elevation: var(--oyn-rest);
+    --oyn-height-transition: --oyn-elevation var(--oyn-state-duration)
+      cubic-bezier(0.333333, 0.666667, 0.666667, 1);
+    --oyn-state-duration: var(--oyn-duration);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-oyn-control]) {
+      transition: var(--oyn-height-transition);
+    }
+  }
+  @media (hover: hover) {
+    :where(
+      [data-oyn-control]:hover,
+      [data-oyn-nav-indicator]:has(~ [aria-current="page"]:hover)
+    ) {
+      --oyn-elevation: var(--oyn-hover);
+    }
+  }
+  :where(
+    [data-oyn-control]:focus-visible,
+    [data-oyn-nav-indicator]:has(~ [aria-current="page"]:focus-visible)
+  ) {
+    --oyn-elevation: var(--oyn-hover);
+  }
+  :where(
+    [data-oyn-control]:active,
+    [data-oyn-nav-indicator]:has(~ [aria-current="page"]:active)
+  ) {
+    --oyn-elevation: var(--oyn-press);
+    --oyn-state-duration: var(--oyn-press-duration);
+  }
+  :where(
+    [data-oyn-control]:is(
+      :disabled,
+      [aria-disabled="true"],
+      [data-disabled],
+      [aria-busy="true"],
+      [data-pending],
+      [inert]
+    ),
+    [inert] [data-oyn-control]
+  ) {
+    --oyn-elevation: var(--oyn-rest);
+  }
+  :where([data-oyn-control][data-oyn-loading]) {
+    --oyn-elevation: -5px;
+  }
+
+  [data-oyn-button="ghost"] {
+    --oyn-surface-color: transparent;
+  }
+  [data-oyn-button="primary"] {
+    --oyn-surface-color: var(--oyn-primary);
+    color: Canvas;
+    font-weight: var(--oyn-copy-weight, 600);
+  }
+  [data-oyn-button="secondary"] {
+    --oyn-surface-color: var(--oyn-secondary);
+  }
+  [data-oyn-button="destructive"] {
+    --oyn-surface-color: var(--oyn-destructive);
+    color: var(--oyn-white);
+  }
+  :where([data-oyn-button]) {
+    box-sizing: border-box;
+    --oyn-surface-radius: var(--oyn-radius, 0.5rem);
+    border: 1px solid currentColor;
+    border-radius: var(--oyn-surface-radius);
+    background-color: var(--oyn-surface-color, transparent);
+  }
+  [data-oyn-button][data-oyn-active] {
+    border: 0;
+  }
+}

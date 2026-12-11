@@ -149,7 +149,18 @@ try {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  await page.route("https://api.github.com/repos/govizlora/oyn", route =>
+    route.fulfill({ json: { stargazers_count: 1250 } }),
+  );
   await page.goto(url);
+  const links = page.getByRole("navigation", { name: "Project links" });
+  const github = links.getByRole("link", { name: "Star oyn on GitHub, 1250 stars" });
+  assert.equal(await github.innerText(), "1.3K");
+  assert.equal(await github.getAttribute("href"), "https://github.com/govizlora/oyn");
+  assert.equal(await links.getByRole("link", { name: "X profile" }).innerText(), "");
+  assert.equal(await links.getByRole("link").count(), 2);
+  const footerLinks = page.locator("footer nav a");
+  assert.deepEqual(await footerLinks.allTextContents(), ["", ""]);
   assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).overscrollBehavior), "none");
   assert.equal(await page.getByText("UI you can feel.", { exact: true }).isVisible(), true);
   const cursor = page.locator("[data-study-cursor]");
@@ -213,6 +224,7 @@ try {
   assert.equal(await favorite.getAttribute("aria-pressed"), "true");
   await favorite.tap();
   assert.equal(await favorite.getAttribute("aria-pressed"), "false");
+  await samples.locator(".sample-card").scrollIntoViewIfNeeded();
   await samples.locator(".sample-card[data-oyn-active]").waitFor();
   assert.ok(await samples.locator("code span").count() > 1);
   await samples.getByRole("tab", { name: "03" }).tap();
@@ -331,8 +343,8 @@ try {
   assert.ok(await save.isEnabled());
   await page.goto(url + "/components/button-group/");
   const touchGroup = page.getByRole("group", { name: "Clipboard actions", exact: true });
-  await touchGroup.locator("button[data-oyn-active]").last().waitFor();
   await touchGroup.scrollIntoViewIfNeeded();
+  await touchGroup.locator("button[data-oyn-active]").last().waitFor();
   const points = await touchGroup.getByRole("button").evaluateAll(buttons => buttons.map(button => {
     const r = button.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -391,7 +403,7 @@ try {
   await indicator.evaluate(el => {
     el.addEventListener("transitionend", event => {
       if (event.target === el && event.propertyName === "transform") el.dataset.slideFinished = "";
-    }, { once: true });
+    });
   });
   await basicNav.getByRole("link", { name: "Projects" }).click();
   assert.equal(await basicNav.locator("[aria-current=page]").innerText(), "Projects");

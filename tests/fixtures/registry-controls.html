@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Registry controls</title>
+<div id="root"></div>
+<script type="module">
+  import { createElement as h, StrictMode } from "react";
+  import { createRoot } from "react-dom/client";
+  import { OynProvider } from "@oyn/react";
+  import { Button, useButtonSurface } from "../../registry/ceramic/button";
+  import { SideNav, SideNavItem } from "../../registry/ceramic/side-nav";
+  let attached = 0;
+  const ref = () => {
+    attached++;
+    return () => { attached--; };
+  };
+  function Trigger({ label }) {
+    const face = useButtonSurface("ghost", ref);
+    return h(Button, { ...face, id: "composed" }, label);
+  }
+  const root = createRoot(document.querySelector("#root"));
+  function render(label) {
+    root.render(h(StrictMode, {}, h(OynProvider, {},
+      h(Trigger, { label }),
+      h(SideNav, { defaultHref: "#first", style: { "--oyn-nav-height": "1rem" } },
+        h(SideNavItem, { href: "#first", icon: "1" }, "First page"),
+        h(SideNavItem, { href: "#next", icon: "2" }, "Next page"),
+      ),
+    )));
+  }
+  window.fixture = { render, unmount: () => root.unmount(), get attached() { return attached; } };
+  render("First");
+</script>

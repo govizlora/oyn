@@ -1,7 +1,7 @@
-import type { CeramicOptions } from "@oyn/react";
+import type { CardSettings } from "./card";
 
 export const cardPreset = {
-  "elevation": 6,
+  "restHeight": 6,
   "darkFrost": 0.1,
   "hoverKeyLightScale": 0.6
-} satisfies CeramicOptions;
+} satisfies CardSettings;

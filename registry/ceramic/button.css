@@ -1,21 +1,5 @@
 @layer oyn {
-  [data-oyn-button="ghost"] {
-    --oyn-surface-color: transparent;
-  }
-  [data-oyn-button="primary"] {
-    --oyn-surface-color: var(--oyn-primary);
-    color: Canvas;
-    font-weight: var(--oyn-copy-weight, 600);
-  }
-  [data-oyn-button="secondary"] {
-    --oyn-surface-color: var(--oyn-secondary);
-  }
-  [data-oyn-button="destructive"] {
-    --oyn-surface-color: var(--oyn-destructive);
-    color: var(--oyn-white);
-  }
-  :where([data-oyn-button]) {
-    box-sizing: border-box;
+  :where([data-oyn-button][data-oyn-size]) {
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -24,17 +8,10 @@
     min-block-size: var(--oyn-button-height);
     gap: 0.375rem;
     padding: 0 0.75rem;
-    --oyn-surface-radius: var(--oyn-radius, 0.5rem);
-    border: 1px solid currentColor;
-    border-radius: var(--oyn-surface-radius);
-    background-color: var(--oyn-surface-color, transparent);
     color: inherit;
     font: inherit;
     font-size: 0.875rem;
     line-height: 1.25;
-  }
-  [data-oyn-button][data-oyn-active] {
-    border: 0;
   }
   [data-oyn-button] > svg {
     inline-size: 1em;

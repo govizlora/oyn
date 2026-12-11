@@ -3,7 +3,7 @@ export default {
     "restHeight": 8,
     "hoverHeight": 24,
     "pressedHeight": 2,
-    "duration": 150,
+    "duration": 100,
     "pressDuration": 40
   },
   "variants": {

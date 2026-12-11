@@ -12,9 +12,9 @@ To apply a material to an existing element, use [the React bindings or the plain
 
 ## Architecture
 
-- **Your app** owns semantics, layout, interaction and animation.
-- **Material** defines how a surface looks.
-- **Core** binds materials to DOM elements and renders them with WebGPU.
+- **Your app** owns semantics, layout, interaction and animation. HTML and UI SDK handle activation; CSS selectors and transitions set the host’s signed relief in `--oyn-elevation`.
+- **Material** defines how a surface looks. Ceramic samples that one CSS length before a draw and uses its lighting settings to calculate reflections and shadows. It measures the corner radius separately.
+- **Core** binds materials to DOM elements and renders them with WebGPU. Each surface carries its canvas inside its host. Core follows input and CSS playback on demand. It skips canvases entirely outside the viewport, including their shadow padding. The first frame back uses the current position and inputs.
 
 ## Develop
 
@@ -29,4 +29,4 @@ The [oyn website](https://oyn.dev/) lives in `apps/docs/`. Its Next.js App Route
 pages use the public oyn packages. Run `npm run build:site` to export the homepage,
 guides and component examples to `apps/docs/out/` for Vercel.
 
-Run `npm run dev:lab` in a second terminal to open the internal [Surface Lab](http://127.0.0.1:7457/) in `apps/lab/`. Use [Component Lab](http://127.0.0.1:7457/component-lab/) to tune Button variants and preview Card at two sizes. **Save as defaults** writes the selected component’s settings to the registry. Surface Lab saves the shared button heights, material and palette. The registry reads its button heights from `registry/ceramic/button-overrides.json`. Commit the changes and deploy the website to publish them.
+Run `npm run dev:lab` in a second terminal to open the internal [Surface Lab](http://127.0.0.1:7457/) in `apps/lab/`. Use [Component Lab](http://127.0.0.1:7457/component-lab/) to tune Button variants and preview Card at two sizes. **Save as defaults** writes the selected component’s settings to the registry. Surface Lab saves the shared button heights, material and palette. The registry reads its button heights from `registry/ceramic/button-preset.ts`. Commit the changes and deploy the website to publish them.

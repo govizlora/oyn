@@ -1,6 +1,16 @@
 import type { Mesh } from './types/scene.js';
 import type { Insets, SurfaceBinding } from './types/material.js';
 
+export function viewportBounds() {
+  const view = window.visualViewport;
+  const left = view?.offsetLeft ?? 0, top = view?.offsetTop ?? 0;
+  return {
+    left, top,
+    right: left + (view?.width ?? document.documentElement.clientWidth),
+    bottom: top + (view?.height ?? document.documentElement.clientHeight),
+  };
+}
+
 /** A canvas belongs only to its own element. Native DOM owns clipping and stacking. */
 export function createPresentation(mesh: Mesh) {
   const host = mesh.element;
@@ -57,7 +67,11 @@ export function createPresentation(mesh: Mesh) {
     canvas.style.left = `${-pad.x - host.clientLeft}px`;
     canvas.style.top = `${-pad.y - host.clientTop}px`;
   }
-  function frame(binding: SurfaceBinding | undefined, positionDirty: boolean) {
+  function frame(
+    binding: SurfaceBinding | undefined,
+    positionDirty: boolean,
+    viewport: ReturnType<typeof viewportBounds>,
+  ) {
     if (!cachedBounds || positionDirty)
       cachedBounds = canvas.getBoundingClientRect();
     const bounds = cachedBounds;
@@ -66,7 +80,9 @@ export function createPresentation(mesh: Mesh) {
       !width ||
       !height ||
       !bounds.width ||
-      !bounds.height
+      !bounds.height ||
+      bounds.right <= viewport.left || bounds.left >= viewport.right ||
+      bounds.bottom <= viewport.top || bounds.top >= viewport.bottom
     )
       return null;
     const cssW = width + pad.x + (pad.right ?? pad.x),

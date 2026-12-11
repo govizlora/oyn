@@ -14,15 +14,15 @@ const records = {
   failUpdate: false,
   creates: 0,
   disposes: 0,
-  createdElevations: [] as (number | undefined)[],
-  updatedElevations: [] as (number | undefined)[],
+  createdRims: [] as (number | undefined)[],
+  updatedRims: [] as (number | undefined)[],
   frames: [] as number[][],
   errors: [] as string[],
 };
 const probe: Material<CeramicProps> = {
   create(props) {
     records.creates++;
-    records.createdElevations.push(props.elevation);
+    records.createdRims.push(props.rim);
     const instance = ceramic.create(props);
     const cache = new Map<
       NonNullable<typeof instance.bind>,
@@ -56,7 +56,7 @@ const probe: Material<CeramicProps> = {
     });
     instance.update = (next) => {
       if (records.failUpdate) throw Error("test material failure");
-      records.updatedElevations.push(next.elevation);
+      records.updatedRims.push(next.rim);
       return update(next);
     };
     instance.dispose = () => {
@@ -81,7 +81,7 @@ function App() {
   const [hdr, setHdr] = useState<boolean>();
   const [suspended, setSuspended] = useState(false);
   const [attached, setAttached] = useState(true);
-  const [props, setProps] = useState<CeramicProps>({ elevation: 16 });
+  const [props, setProps] = useState<CeramicProps>({ rim: 16 });
   const [mounted, setMounted] = useState(true),
     [alternate, setAlternate] = useState(false),
     [tag, setTag] = useState(false);
@@ -93,11 +93,11 @@ function App() {
         records,
         prepare: () =>
           startTransition(() => {
-            setProps({ elevation: 77 });
+            setProps({ rim: 77 });
             setSuspended(true);
           }),
         cancel: () => {
-          setProps({ elevation: 16 });
+          setProps({ rim: 16 });
           setSuspended(false);
         },
         setHdr,

@@ -33,8 +33,8 @@ export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
   );
   clean.push(() => focusMode.abort());
   if (root.classList.contains("recorder-demo")) {
-    for (const [selector, elevation] of [[".mode-track", -3.2], [".mode-thumb", 3]] as const) {
-      clean.push(createSurface(engine, { material: ceramic, props: { elevation } }).bind($(selector)));
+    for (const selector of [".mode-track", ".mode-thumb"]) {
+      clean.push(createSurface(engine, { material: ceramic }).bind($(selector)));
     }
   }
   const pitch =

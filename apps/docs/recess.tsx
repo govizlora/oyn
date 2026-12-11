@@ -9,7 +9,7 @@ export function Recess({
   children: ReactNode;
   className?: string;
 }) {
-  const ref = useMaterial({ material: ceramic, props: { elevation: -3 } });
+  const ref = useMaterial({ material: ceramic });
   return (
     <div
       ref={ref}

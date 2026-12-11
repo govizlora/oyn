@@ -75,7 +75,7 @@ try {
   assert.deepEqual(await tuning.locator("summary").allTextContents(), ["Surface colors", "Lighting", "Raised surfaces", "Recessed surfaces", "Button heights"]);
   assert.equal(await tuning.locator("details[open]").count(), 0);
   const sliders = tuning.getByRole("slider", { includeHidden: true });
-  const surfaceKeys = Object.keys(material).filter(key => key !== "elevation");
+  const surfaceKeys = Object.keys(material);
   assert.equal(await sliders.count(), surfaceKeys.length + Object.keys(heights).length);
   for (const key of surfaceKeys) {
     const field = tuning.locator('.tuner-field').filter({ has: lab.getByText(key, { exact: true }) });

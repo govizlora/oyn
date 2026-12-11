@@ -58,10 +58,10 @@ try {
     assert.equal(grains.parameters.get(5), 0);
     assert.equal(grains.parameters.get(4), 1);
     const { ceramic } = await import('@oyn/materials');
-    const instance = ceramic.create({ elevation: 8 });
-    assert.equal(instance.parameters.get(1), 8);
-    instance.update({ elevation: -3 });
-    assert.equal(instance.parameters.get(1), -3);
+    const instance = ceramic.create({ rim: 8 });
+    assert.equal(instance.parameters.get(2), 8);
+    instance.update({ rim: 3 });
+    assert.equal(instance.parameters.get(2), 3);
     assert.equal('material' in instance, false);
     assert.equal("loadWebGL2" in instance, false);
     for (const entry of ['baked', 'card', 'flip-disc', 'sculpted'])
@@ -80,8 +80,8 @@ try {
     import { createEngine, createSurface, type Material } from "@oyn/core";
     import { ceramic, type CeramicProps } from "@oyn/materials";
     const definition: Material<CeramicProps> = ceramic;
-    const surface = createSurface(createEngine(), { material: definition, props: { elevation: 8 } });
-    surface.update({ elevation: -3 });
+    const surface = createSurface(createEngine(), { material: definition, props: { maxElevation: 8 } });
+    surface.update({ maxElevation: 12 });
     surface.bind(document.createElement("button"))?.();
   `,
   );

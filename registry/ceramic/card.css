@@ -1,5 +1,6 @@
 @layer oyn {
   [data-oyn-card] {
+    --oyn-elevation: var(--oyn-card-rest);
     --oyn-surface-color: light-dark(var(--oyn-ceramic-white), var(--oyn-ceramic-black));
     box-sizing: border-box;
     border-radius: var(--oyn-radius, 24px);

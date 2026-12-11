@@ -1,12 +1,9 @@
 import type { CeramicLight } from "./interaction.js";
+import { ceramicDefaults } from "./defaults.js";
 import { validateElevation } from "./bounds.js";
 import defaults from "./defaults.json" with { type: "json" };
 
 export type CeramicOptions = {
-  /**
-   * Analytic relief: positive raised, negative recessed, zero flat.
-   */
-  elevation?: number;
   /** Fraction toward white or black per pixel of signed elevation, in [0, 1]. */
   elevationBrightness?: number;
   /** Enable a white light along the lower wall of a recessed surface. */
@@ -88,7 +85,7 @@ export function snapshotCeramicOptions<T extends CeramicOptions>(
 
 export function resolveCeramicParameters(options: CeramicOptions = {}) {
   const settings = { ...defaults };
-  for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
+  for (const key of Object.keys(settings) as (keyof typeof settings)[]) {
     const value = options[key];
     if (value !== undefined) settings[key] = value;
   }
@@ -96,7 +93,7 @@ export function resolveCeramicParameters(options: CeramicOptions = {}) {
     if (
       !Number.isFinite(value) ||
       !Number.isFinite(Math.fround(value)) ||
-      (value < 0 && name !== "elevation")
+      value < 0
     )
       throw Error(`Invalid Ceramic ${name}.`);
   }
@@ -108,26 +105,26 @@ export function resolveCeramicParameters(options: CeramicOptions = {}) {
   ] as const) {
     if (settings[key] > 1) throw Error(`Ceramic ${key} must be in [0, 1].`);
   }
-  for (const key of ["raisedDirectionalShading", "recessedDirectionalShading"] as const) {
+  for (const key of [
+    "raisedDirectionalShading",
+    "recessedDirectionalShading",
+  ] as const) {
     if (settings[key] > 4) throw Error(`Ceramic ${key} must be in [0, 4].`);
   }
   const lightHeight = Math.fround(settings.shadowLightHeight);
-  const validateSignedElevation = (value: number) => {
-    if (!Number.isFinite(value) || !Number.isFinite(Math.fround(value)))
-      throw Error("Ceramic elevation must be a finite f32.");
-  };
-  validateSignedElevation(settings.elevation);
-  const elevation = settings.elevation;
   if (options.maxElevation !== undefined)
     validateElevation(options.maxElevation);
   if (options.wallLight !== undefined && typeof options.wallLight !== "boolean")
     throw Error("Ceramic wallLight must be a boolean.");
   const values = [
     0,
-    elevation,
+    ceramicDefaults.initialElevation,
     settings.rim,
     settings.raisedDirectionalShading,
-    0, 0, 0, 0,
+    0,
+    0,
+    0,
+    0,
     settings.shadowDistanceLimit,
     settings.recessedDirectionalShading,
     settings.frostSpread,
@@ -140,19 +137,21 @@ export function resolveCeramicParameters(options: CeramicOptions = {}) {
     settings.roomLightStrength,
     0,
     0,
-    settings.sideLightHeight, 0, 0,
+    settings.sideLightHeight,
+    0,
+    0,
     settings.pointerGlowStrength,
     settings.sideDiffuserRadius,
     settings.mainDiffuserRadius,
     settings.coreRadius,
     settings.hoverKeyLightScale,
-    Number(options.wallLight ?? false), 0, settings.insetWallWidth, 0,
+    Number(options.wallLight ?? false),
+    0,
+    settings.insetWallWidth,
+    0,
   ];
   return {
     values,
-    elevation,
-    validateSignedElevation,
-    frostReachPerHeight:
-      settings.darkFrost > 0 ? settings.frostSpread : 0,
+    frostReachPerHeight: settings.darkFrost > 0 ? settings.frostSpread : 0,
   };
 }

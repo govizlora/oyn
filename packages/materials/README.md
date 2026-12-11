@@ -2,7 +2,7 @@
 
 ### Shape and interaction
 
-Measure elevation from the surrounding surface in CSS pixels. Positive values raise the face, zero sits flush and negative values form a recess. Scale corner radius with the control and subtract the inset for nested corners.
+Set `--oyn-elevation` on the host to a CSS length. Ceramic registers it as a non-inherited property and reads the current value on each draw. Measure elevation from the surrounding surface in CSS pixels. Positive values raise the face, zero sits flush and negative values form a recess. Scale corner radius with the control and subtract the inset for nested corners.
 
 On a recessed surface, `insetWallWidth` sets the horizontal distance in CSS pixels from the opening to the flat floor. Deeper presses steepen the wall within that width. The wall is steepest at the opening and follows a rational curve into the flat floor. Set `pointerGlowStrength` to 0 to turn off all three moving reflections. Increasing recess depth changes the wall normals and lamp distance. The flat floor keeps its pigment color.
 
@@ -12,7 +12,7 @@ On a recessed surface, `insetWallWidth` sets the horizontal distance in CSS pixe
 | Ghost Button and unselected Side Nav item | Flush | Uses the hover height | Uses the pressed height |
 | Selected Side Nav item | Raised Secondary or Primary face | Lifts | Uses the pressed height |
 
-Show interaction through relief and light. Avoid painted borders, outlines and text underlines. A quick press should reach its pressed height before release.
+The browser’s `:active` state sets the pressed height. Releasing the button redirects the transition immediately, even during a quick click. Keep keyboard focus visible.
 
 ### Finish and light
 
