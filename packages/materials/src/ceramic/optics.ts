@@ -15,9 +15,9 @@ fn ceramicRelief(height:f32)->f32 {
 // The finish supplies the same reach multiplier to the GPU and padding calculation.
 export const groundFrostWGSL = /* wgsl */ `
 fn groundFrost(p:vec2f,distance:f32,height:f32,strength:f32,spread:f32)->f32 {
-  if(height<=0 || strength<=0 || spread<=0 || frame.geometry.w==0){return 0;}
+  if(height<=0 || strength<=0 || spread<=0 || material.hovered==0){return 0;}
   let halfSize=frame.rect.zw*0.5;
-  let lamp=frame.backlight.xy-frame.rect.xy-halfSize;
+  let lamp=material.ground-frame.rect.xy-halfSize;
   // Fade in with the source footprint captured by the actual silhouette. The
   // slope vanishes at the boundary, including when entering a rounded corner.
   let depth=-geometryShadowDistance(lamp);

@@ -1,5 +1,5 @@
 import type { Mesh } from './types/scene.js';
-import type { Insets, SurfaceBinding } from './types/material.js';
+import type { SurfaceBinding } from './types/material.js';
 
 export function viewportBounds() {
   const view = window.visualViewport;
@@ -37,10 +37,9 @@ export function createPresentation(mesh: Mesh) {
     host.toggleAttribute('data-oyn-active', true);
   }
   let cachedBounds: DOMRect | undefined;
-  let width = 0,
-    height = 0,
-    pad: Insets = { x: 0, y: 0 };
-  function measure(limit: number) {
+  let width = 0, height = 0;
+  let layout: Float32Array<ArrayBuffer>;
+  function measure(limit: number, hdr: boolean) {
     // React may replace a text label or append new content after the bitmap.
     // Keep the original layer last so content retains its DOM order.
     if (host.lastChild !== layer) host.append(layer);
@@ -51,7 +50,7 @@ export function createPresentation(mesh: Mesh) {
     width = (borderBox && parseFloat(style.width)) || host.offsetWidth;
     height = (borderBox && parseFloat(style.height)) || host.offsetHeight;
     cachedBounds = undefined;
-    pad = mesh.material.measurePadding(width, height);
+    const pad = mesh.material.measurePadding(width, height);
     if (![pad.x, pad.y, pad.right ?? pad.x, pad.bottom ?? pad.y].every((v) => Number.isFinite(v) && v >= 0))
       throw Error('Invalid material padding.');
     const cssW = width + pad.x + (pad.right ?? pad.x),
@@ -60,6 +59,12 @@ export function createPresentation(mesh: Mesh) {
       h = Math.max(1, Math.ceil(cssH * devicePixelRatio));
     if (Math.max(w, h) > limit)
       throw Error(`Surface canvas ${w} × ${h} exceeds GPU limit ${limit}.`);
+    const next = new Float32Array([
+      cssW, cssH, w / cssW, h / cssH,
+      pad.x, pad.y, width, height,
+      Number(hdr), 0, 0, 0,
+    ]);
+    if (!layout || next.some((v, i) => v !== layout[i])) layout = next;
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     canvas.style.width = `${cssW}px`;
@@ -85,39 +90,16 @@ export function createPresentation(mesh: Mesh) {
       bounds.bottom <= viewport.top || bounds.top >= viewport.bottom
     )
       return null;
-    const cssW = width + pad.x + (pad.right ?? pad.x),
-      cssH = height + pad.y + (pad.bottom ?? pad.y);
-    const extras = binding?.frame?.({
+    binding?.frame?.({
       element: host,
       width,
       height,
       toLocal: (point) => ({
-        x: ((point.x - bounds.left) * cssW) / bounds.width,
-        y: ((point.y - bounds.top) * cssH) / bounds.height,
+        x: ((point.x - bounds.left) * layout[0]) / bounds.width,
+        y: ((point.y - bounds.top) * layout[1]) / bounds.height,
       }),
-    }) ?? [0, 0, 0];
-    if (
-      (extras.length !== 3 && extras.length !== 4 && extras.length !== 6 && extras.length !== 8) ||
-      !extras.every(
-        (v) => Number.isFinite(v) && Number.isFinite(Math.fround(v)),
-      )
-    )
-      throw Error('Invalid material frame inputs.');
-    return new Float32Array([
-      cssW,
-      cssH,
-      extras[0],
-      extras[1],
-      pad.x,
-      pad.y,
-      width,
-      height,
-      extras[2],
-      canvas.width / cssW,
-      canvas.height / cssH,
-      extras[3] ?? 0,
-      extras[4] ?? 0, extras[5] ?? 0, extras[6] ?? 0, extras[7] ?? 0,
-    ]);
+    });
+    return layout;
   }
   function dispose() {
     host.removeAttribute('data-oyn-active');

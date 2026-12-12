@@ -22,10 +22,10 @@ const shader = /* wgsl */ `
 ${frameWGSL}
 ${roundedRectWGSL}
 struct Block {rect:vec4f, profile:vec4f}
-struct Bed {color:vec4f, count:vec4f, blocks:array<Block,${capacity}>}
+struct Bed {color:vec4f, count:vec4f, blocks:array<Block,${capacity}>, lamp:vec3f, radius:f32}
 @group(0) @binding(1) var<uniform> bed:Bed;
 fn sampleBed(p:vec2f,size:vec2f)->vec4f{
- let lamp=(frame.viewportLight.zw-p)/frame.geometry.w;
+ let lamp=(bed.lamp.xy-p)/bed.lamp.z;
  var receiverZ=0.0;
  var receiverNormal=vec3f(0,0,1);
  var wallID=33u;
@@ -65,7 +65,7 @@ fn sampleBed(p:vec2f,size:vec2f)->vec4f{
  for(var j=0u;j<8u;j++){sky+=0.125/(1.0+horizons[j]*horizons[j]);}
  let lambert=max(0.0,dot(receiverNormal,normalize(vec3f(lamp,1.0))));
  let lit=0.09+0.51*sky*(0.48+0.52*receiverNormal.z)+0.40*sun*lambert;
- let outer=roundedRect(p-size*0.5,size*0.5,min(frame.geometry.x,min(size.x,size.y)*0.5));
+ let outer=roundedRect(p-size*0.5,size*0.5,min(bed.radius,min(size.x,size.y)*0.5));
  let alpha=(1.0-smoothstep(-0.5,0.5,outer))*bed.color.a;
  return vec4f(bed.color.rgb*lit*alpha,alpha);
 }
@@ -76,7 +76,8 @@ fn sampleBed(p:vec2f,size:vec2f)->vec4f{
 }`;
 export const keybed: Material<KeybedProps> = {
   create(initial) {
-    const parameters = createParameters(Array(8 + 8 * capacity).fill(0));
+    const lamp = 8 + 8 * capacity;
+    const parameters = createParameters(Array(lamp + 4).fill(0));
     function update({ color = "#d6d7d9", blocks }: KeybedProps) {
       const pigment = parseColor(color);
       if (
@@ -107,27 +108,24 @@ export const keybed: Material<KeybedProps> = {
     }
     update(initial);
     return {
-      parameters,
+      parameters: parameters.view,
       update,
       shader,
       passes: ["recess"],
       measurePadding: () => ({ x: 0, y: 0 }),
       bind(context) {
         let radius = "0";
-        const light = pointerLight(context);
+        const light = pointerLight(context, parameters, lamp);
         return {
           measure() {
             radius = getComputedStyle(context.element).borderTopLeftRadius;
           },
           frame(f) {
-            const [x, y, z] = light(f, 0);
-            return [
-              x,
-              y,
+            light(f, 0);
+            const r =
               parseFloat(radius) *
-                (radius.endsWith("%") ? Math.min(f.width, f.height) / 100 : 1),
-              z,
-            ];
+                (radius.endsWith("%") ? Math.min(f.width, f.height) / 100 : 1);
+            parameters.writeSample(lamp + 3, r);
           },
         };
       },

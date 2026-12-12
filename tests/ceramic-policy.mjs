@@ -2,14 +2,13 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import { createCeramicMaterial } from "../packages/materials/dist/ceramic/index.js";
-import { resolveCeramicParameters } from "../packages/materials/dist/ceramic/parameters.js";
 
 const options = { shadowStrength: 1, darkFrost: 0.25 };
-const finish = resolveCeramicParameters(options);
-assert.ok(finish.values[23] > 0, "Ceramic lights the face by default");
-assert.equal(resolveCeramicParameters({ pointerGlowStrength: 0 }).values[23], 0);
-assert.equal(finish.values[19], 0);
-assert.deepEqual(finish.values.slice(4, 8), [0, 0, 0, 0]);
+const finish = createCeramicMaterial(options).parameters;
+assert.ok(finish.get(30) > 0, "Ceramic lights the face by default");
+assert.equal(createCeramicMaterial({ pointerGlowStrength: 0 }).parameters.get(30), 0);
+assert.equal(finish.get(14), 0);
+assert.deepEqual([...finish.snapshot().slice(8, 12)], [0, 0, 0, 0]);
 for (const [key, value] of [
   ["pointerGlowStrength", -0.01],
   ["coreRadius", -1],
@@ -19,9 +18,9 @@ for (const [key, value] of [
 ]) {
   assert.throws(() => createCeramicMaterial({ [key]: value }), new RegExp(key));
 }
-const independent = resolveCeramicParameters({ sideLightHeight: 24, coreRadius: 3.04, mainDiffuserRadius: 0, sideDiffuserRadius: 100 });
-assert.equal(independent.values[20], 24);
-assert.deepEqual(independent.values.slice(24, 27), [100, 0, 3.04]);
+const independent = createCeramicMaterial({ sideLightHeight: 24, coreRadius: 3.04, mainDiffuserRadius: 0, sideDiffuserRadius: 100 });
+assert.equal(independent.parameters.get(29), 24);
+assert.deepEqual([...independent.parameters.snapshot().slice(20, 23)], [100, 0, Math.fround(3.04)]);
 const fixtureUrl =
   "http://127.0.0.1:5199/tests/fixtures/material-lifecycle.html";
 const server = spawn(
@@ -51,30 +50,30 @@ try {
     const { createEngine } = await import("/packages/core/src/engine.ts");
     const { createCeramicMaterial } = await import("/packages/materials/src/ceramic/material.ts");
     const engine = createEngine();
-    const source = createCeramicMaterial();
     const hosts = ["light dark", "only dark"].map(colorScheme => {
       const element = document.createElement("div");
       element.style.cssText = "width:40px;height:40px;--brand:oklch(1 0 0);--oyn-surface-color:light-dark(var(--brand), #123)";
       element.style.colorScheme = colorScheme;
       element.className = "policy-surface";
       document.body.append(element);
-      let binding, snapshot, reads = 0;
-      const material = Object.create(source);
+      let snapshot, reads = 0;
+      const material = createCeramicMaterial();
+      const bind = material.bind;
       material.bind = context => {
         const readColors = () => {
           const next = context.readColors();
           if (next !== snapshot) reads++;
           return snapshot = next;
         };
-        return binding = source.bind({ ...context, readColors });
+        return bind({ ...context, readColors });
       };
       engine.entries.set(element, { element, material });
       return () => ({
-        reads, color: [...binding.material.parameters.snapshot().slice(4, 8)].map(x => Math.round(x * 255)),
-        height: binding.material.parameters.get(1),
+        reads, color: [...material.parameters.snapshot().slice(8, 12)].map(x => Math.round(x * 255)),
+        height: material.parameters.get(4),
       });
     });
-    window.policy = { engine, source, read: () => hosts.map(host => host()) };
+    window.policy = { engine, read: () => hosts.map(host => host()) };
     engine.start();
   });
   const states = () => page.evaluate(() => policy.read());
@@ -115,7 +114,7 @@ try {
   await page.waitForFunction(() => policy.read()[0].reads === 5);
   assert.deepEqual((await states())[0].color, [0, 0, 0, 0], "An uncolored host inside a colored parent has transparent pigment");
   await page.evaluate(() => policy.engine.stop());
-  console.log("PASS Ceramic CSS colors, shared targets, system theme changes and cached reads.");
+  console.log("PASS Ceramic CSS colors, independent hosts, system theme changes and cached reads.");
 } finally {
   await browser?.close();
   server.kill();

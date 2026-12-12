@@ -3,15 +3,14 @@ export type {
   Material,
   MaterialInstance,
   MaterialUpdate,
-  Parameters,
   Insets,
   StaticData,
   SurfaceBinding,
   SurfaceBindingContext,
+  SurfaceColors,
   SurfaceFrame,
-  FrameExtras,
 } from "./types/material.js";
-export { createParameters } from "./createParameters.js";
+export { createParameters, type Parameters, type ParameterView } from "./createParameters.js";
 export type {
   Point,
   PointerInput,

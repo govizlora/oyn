@@ -3,15 +3,15 @@
 export const joinedGeometryWGSL = /* wgsl */ `
 // Signed edge flags select the axis. Negative flags join along Y.
 fn joinAxis()->vec2f {
-  return select(vec2f(1,0),vec2f(0,1),any(frame.backlight.zw<vec2f(0)));
+  return select(vec2f(1,0),vec2f(0,1),any(material.joins<vec2f(0)));
 }
 struct CeramicOutline { offset:vec2f, halfSize:vec2f, radius:f32 }
 fn ceramicOutline(b:vec2f)->CeramicOutline {
-  let joins=abs(frame.backlight.zw);
+  let joins=abs(material.joins);
   let extension=joins*(max(frame.rect.x,frame.rect.y)+b.x+b.y+2.0f);
   let offset=joinAxis()*(extension.y-extension.x)*0.5f;
   let halfSize=b+joinAxis()*(extension.x+extension.y)*0.5f;
-  return CeramicOutline(offset,halfSize,min(frame.geometry.x,min(b.x,b.y)));
+  return CeramicOutline(offset,halfSize,min(material.radius,min(b.x,b.y)));
 }
 
 // The groove lowers the local surface everywhere along the cut. Height
@@ -20,7 +20,7 @@ fn grooveNormal(base:vec3f,slope:vec2f)->vec3f {
   return normalize(vec3f(base.xy+base.z*slope,base.z));
 }
 fn shadeCeramicGroove(face:vec4f,g:CeramicGeometry,in:VertexOut,section:InsetSection)->vec4f {
-  let joins=abs(frame.backlight.zw);
+  let joins=abs(material.joins);
   let axis=joinAxis();
   let size=in.card.zw;
   let span=dot(size,axis);
@@ -29,7 +29,7 @@ fn shadeCeramicGroove(face:vec4f,g:CeramicGeometry,in:VertexOut,section:InsetSec
   let distance=select(span-along,along,start);
   let radius=min(size.y/24.0f,span/6.0f);
   let lift=0.5f*radius;
-  let pixel=1.0f/dot(frame.geometry.yz,axis);
+  let pixel=1.0f/dot(frame.scale,axis);
   if(distance>radius+pixel*0.5f || g.coverage==0){return face;}
   let inward=select(1.0f,-1.0f,start);
   var result=vec4f(0);
@@ -42,18 +42,16 @@ fn shadeCeramicGroove(face:vec4f,g:CeramicGeometry,in:VertexOut,section:InsetSec
     if(depth<=0){result+=face*0.25f;continue;}
     let across=axis*(inward*u);
     let slope=across/nz;
-    var glaze=material;
-    glaze.reflection.x+=depth;
-    glaze.floating.x+=depth;
-    if(material.shape.y<0){
+    let glaze = belowSurface(material, depth);
+    if(material.elevation<0){
       result+=insetCeramic(in,section,glaze,slope)*0.25f;
       continue;
     }
     var cut=g;
     cut.normal=grooveNormal(g.normal,slope);
-    let lit=lightCeramic(glaze,cut,frame.viewportLight.zw);
+    let lit=lightCeramic(glaze,cut);
     // Only the opposing groove wall blocks light across the cut.
-    let lamp=ceramicLightDirection(frame.viewportLight.zw-g.position,glaze.reflection.x);
+    let lamp=ceramicLightDirection(material.lamp-g.position,glaze.keyHeight);
     let ambient=(depth/radius)*(0.16f+0.14f*max(0.0f,-dot(across,lamp.xy)));
     let wall=vec4f(lit.rgb*(1-ambient),lit.a+(g.coverage-lit.a)*ambient);
     result+=wall*0.25f;

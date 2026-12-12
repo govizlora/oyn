@@ -1,11 +1,8 @@
 import type { SurfaceInputs } from "./types/input.js";
 import { createInputs } from "./createInputs.js";
 import type { Mesh } from "./types/scene.js";
-import type {
-  MaterialInstance,
-  Parameters,
-  SurfaceBinding,
-} from "./types/material.js";
+import type { SurfaceBinding } from "./types/material.js";
+import { observeDocument } from "./observeDocument.js";
 import { createRenderer, type Renderer, type Target } from "./renderer.js";
 import { createPresentation, viewportBounds } from "./presentation.js";
 
@@ -13,17 +10,14 @@ import { readSurfaceColors } from "./surfaceColors.js";
 
 type Entry = {
   mesh: Mesh;
-  material: MaterialInstance;
   output?: {
     presentation: ReturnType<typeof createPresentation>;
     target?: Target;
     visible: boolean;
   };
   unsubscribe: () => void;
-  parameters: Parameters;
   binding?: SurfaceBinding;
   controller: AbortController;
-  binder: MaterialInstance["bind"];
   animations: Animation[];
 };
 export type Engine = ReturnType<typeof createEngine>;
@@ -76,11 +70,11 @@ export function createEngine() {
     refreshColors() {
       running?.refreshColors();
     },
-    requestMeasure() {
-      running?.requestMeasure();
+    requestMeasure(host?: HTMLElement) {
+      running?.requestMeasure(host);
     },
-    requestDraw() {
-      running?.requestDraw();
+    requestDraw(host?: HTMLElement) {
+      running?.requestDraw(host);
     },
     release(mesh: Mesh) {
       running?.release(mesh);
@@ -104,19 +98,38 @@ function startEngine(
   const input = suppliedInputs ? undefined : createInputs(window);
   const inputs = suppliedInputs ?? input!.inputs;
   const entries = new Map<HTMLElement, Entry>();
-  function playbackChanged(event: TransitionEvent | AnimationEvent) {
-    const host = event.target;
-    if (event.pseudoElement || !(host instanceof HTMLElement)) return;
-    const entry = entries.get(host);
-    if (!entry) return;
-    entry.animations = host.getAnimations();
-    invalidatePosition();
+  // A measure includes a draw. A document change includes every host.
+  let pending = new Map<HTMLElement, "draw" | "measure">();
+  function schedule(host?: HTMLElement, measure = false) {
+    if (disposed || !renderer) return;
+    if (host) {
+      if (measure || !pending.has(host))
+        pending.set(host, measure ? "measure" : "draw");
+    } else {
+      positionDirty = true;
+      layoutDirty ||= measure;
+    }
+    if (!raf) raf = requestAnimationFrame(draw);
   }
-  const preference = matchMedia("(prefers-color-scheme: dark)");
+  const observers = observeDocument({
+    invalidateLayout: () => schedule(undefined, true),
+    invalidatePosition: () => schedule(),
+    styleChanged: (host) => schedule(entries.has(host) ? host : undefined),
+    refreshColors,
+    playbackChanged(event) {
+      const host = event.target;
+      if (event.pseudoElement || !(host instanceof HTMLElement)) return;
+      const entry = entries.get(host);
+      if (!entry) return;
+      entry.animations = host.getAnimations();
+      schedule(host);
+    },
+  });
+  const { resize, crossings, mutations, preference } = observers;
   let colors = new WeakMap<HTMLElement, ReturnType<typeof readSurfaceColors>>();
   function refreshColors() {
     colors = new WeakMap();
-    invalidateLayout();
+    schedule(undefined, true);
   }
   function readColors(element: HTMLElement) {
     let value = colors.get(element);
@@ -125,18 +138,6 @@ function startEngine(
       colors.set(element, value);
     }
     return value;
-  }
-  function invalidate() {
-    if (!disposed && renderer && !raf) raf = requestAnimationFrame(draw);
-  }
-  function invalidateLayout() {
-    layoutDirty = true;
-    positionDirty = true;
-    invalidate();
-  }
-  function invalidatePosition() {
-    positionDirty = true;
-    invalidate();
   }
   function detach(entry: Entry) {
     if (!entry.output) return;
@@ -168,241 +169,126 @@ function startEngine(
       fail(error);
     }
   }
+  function connect(mesh: Mesh): Entry {
+    const { element, material } = mesh;
+    const controller = new AbortController();
+    let binding: SurfaceBinding | undefined;
+    try {
+      const requestDraw = () => schedule(element);
+      binding = material.bind?.({
+        element,
+        signal: controller.signal,
+        inputs,
+        readColors: () => readColors(element),
+        requestDraw,
+        requestMeasure: () => schedule(element, true),
+      });
+      binding?.measure?.();
+      return {
+        mesh,
+        controller,
+        binding,
+        animations: element.getAnimations(),
+        unsubscribe: material.parameters.subscribe(requestDraw),
+      };
+    } catch (error) {
+      controller.abort();
+      binding?.dispose?.();
+      throw error;
+    }
+  }
   function draw() {
     raf = 0;
     if (disposed || !renderer) return;
     try {
-      for (const [element, entry] of entries) {
-        if (meshes.get(element) !== entry.mesh || !element.isConnected) {
-          entries.delete(element);
-          drop(entry);
+      const work = pending;
+      pending = new Map();
+      const all = positionDirty;
+      const measureAll = layoutDirty;
+      positionDirty = layoutDirty = false;
+      if (measureAll) {
+        for (const [element, entry] of entries) {
+          if (meshes.get(element) !== entry.mesh || !element.isConnected) {
+            entries.delete(element);
+            drop(entry);
+          }
         }
       }
-      for (const [element, mesh] of meshes) {
-        if (!element.isConnected) continue;
+
+      // Finish DOM writes before reading any canvas positions.
+      const ready = [];
+      for (const element of all ? meshes.keys() : work.keys()) {
+        const mesh = meshes.get(element);
+        if (!mesh || !element.isConnected) continue;
+        const measure = measureAll || work.get(element) === "measure";
         let entry = entries.get(element);
-        let measure = layoutDirty;
         if (!entry) {
-          const controller = new AbortController();
-          let binding: SurfaceBinding | undefined;
-          try {
-            binding = mesh.material.bind?.({
-              element,
-              signal: controller.signal,
-              inputs,
-              readColors: () => readColors(element),
-              requestDraw: invalidate,
-              requestMeasure: invalidateLayout,
-            });
-            binding?.measure?.();
-            const material = binding?.material ?? mesh.material;
-            entry = {
-              controller,
-              binding,
-              binder: mesh.material.bind,
-              animations: element.getAnimations(),
-              mesh,
-              material,
-              parameters: material.parameters,
-              unsubscribe: material.parameters.subscribe(invalidate),
-            };
-            entries.set(element, entry);
-            resize.observe(element);
-          } catch (error) {
-            controller.abort();
-            binding?.dispose?.();
-            throw error;
-          }
-        } else {
-          let rebound = false;
-          if (entry.binder !== mesh.material.bind) {
-            entry.controller.abort();
-            entry.binding?.dispose?.();
-            entry.binding = undefined;
-            entry.controller = new AbortController();
-            entry.binder = mesh.material.bind;
-            entry.binding = mesh.material.bind?.({
-              element,
-              signal: entry.controller.signal,
-              inputs,
-              readColors: () => readColors(element),
-              requestDraw: invalidate,
-              requestMeasure: invalidateLayout,
-            });
-            rebound = true;
-          }
-          if (layoutDirty || rebound) entry.binding?.measure?.();
-          const material = entry.binding?.material ?? mesh.material;
-          const replaced =
-            entry.material !== material ||
-            entry.parameters !== material.parameters;
-          if (replaced) {
-            entry.unsubscribe();
-            entry.material = material;
-            entry.parameters = material.parameters;
-            entry.unsubscribe = material.parameters.subscribe(invalidate);
-          }
-          measure ||= rebound || replaced;
-        }
+          entry = connect(mesh);
+          entries.set(element, entry);
+          resize.observe(element);
+        } else if (measure) entry.binding?.measure?.();
         // An empty draw program has a binding, but no presentation/resources.
         // Parameter notifications can make it drawable again through this path.
-        if (!entry.material.passes.length) {
+        if (!mesh.material.passes.length) {
           detach(entry);
           continue;
         }
         if (!entry.output) {
-          const current = entry;
-          const presentation = createPresentation({
-            element,
-            get material() {
-              return current.material;
-            },
-          });
+          const presentation = createPresentation(mesh);
           try {
-            presentation.measure(renderer.limit);
+            presentation.measure(renderer.limit, renderer.hdr);
             crossings.observe(presentation.canvas);
             entry.output = { presentation, visible: false };
           } catch (error) {
             presentation.dispose();
             throw error;
           }
-        } else if (measure) entry.output.presentation.measure(renderer.limit);
+        } else if (measure) entry.output.presentation.measure(renderer.limit, renderer.hdr);
+        ready.push(entry);
       }
-      layoutDirty = false;
       mutations.takeRecords();
-      const items = [];
       const viewport = viewportBounds();
-      let playing = false;
-      for (const entry of entries.values()) {
-        if (!entry.output) continue;
-        const output = entry.output;
+      const items = [];
+      for (const entry of ready) {
+        const output = entry.output!;
         const { presentation } = output;
         const moving = entry.animations.some(
           (a) => a.pending || a.playState === "running",
         );
-        const frame = presentation.frame(
+        const layout = presentation.frame(
           entry.binding,
           // Pointer motion leaves offscreen bounds alone. Scrolling rechecks every box.
-          positionDirty || output.visible || moving,
+          all || output.visible || moving,
           viewport,
         );
-        if (frame) {
+        if (layout) {
           const target = (output.target ??= renderer.createTarget(
             presentation.canvas,
-            entry.material,
+            entry.mesh.material,
+            layout.byteLength,
           ));
           items.push({
             target,
-            material: entry.material,
-            frame,
+            material: entry.mesh.material,
+            layout,
             presentation,
             repaint: !output.visible,
           });
-          playing ||= moving;
+          if (moving) schedule(entry.mesh.element);
         }
-        output.visible = !!frame;
+        output.visible = !!layout;
       }
-      positionDirty = false;
       renderer.draw(items);
       for (const item of items) item.presentation.activate();
-      if (playing) invalidate();
     } catch (error) {
       fail(error);
     }
   }
-  const root = document.documentElement;
-  const themeKey = () =>
-    JSON.stringify([
-      root.dataset.theme,
-      root.classList.contains("dark"),
-      root.style.colorScheme,
-    ]);
-  let theme = themeKey();
-  preference.addEventListener("change", refreshColors);
-  const resize = new ResizeObserver(invalidateLayout);
-  // A CSS transform can bring a sleeping canvas back without scrolling.
-  // This only wakes Core; the frame uses current bounds for both culling and light.
-  const crossings = new IntersectionObserver(invalidatePosition);
-  const mutations = new MutationObserver((records) => {
-    if (records.some((record) => record.target === root)) {
-      const next = themeKey();
-      if (next !== theme) {
-        theme = next;
-        refreshColors();
-        return;
-      }
-    }
-    // An inline animation can write a CSS variable every frame. Actual size
-    // changes are reported by ResizeObserver; an inline write needs a draw.
-    if (
-      records.some((r) => r.type === "childList" || r.attributeName !== "style")
-    )
-      invalidateLayout();
-    else invalidatePosition();
-  });
-  mutations.observe(root, { subtree: true, childList: true, attributes: true });
-  const events = new AbortController();
-  const capture = { capture: true, signal: events.signal };
-  for (const name of [
-    "transitionstart",
-    "transitionend",
-    "transitioncancel",
-    "animationstart",
-    "animationend",
-    "animationcancel",
-  ] as const)
-    window.addEventListener(name, playbackChanged, capture);
-  // Instant CSS states (including reduced motion) emit no transition events.
-  for (const name of [
-    "pointerover",
-    "pointerout",
-    "pointerdown",
-    "pointerup",
-    "pointercancel",
-    "focusin",
-    "focusout",
-    "keydown",
-    "keyup",
-    "blur",
-  ] as const)
-    window.addEventListener(name, invalidatePosition, capture);
-  matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
-    "change",
-    invalidate,
-    { signal: events.signal },
-  );
-  window.addEventListener("scroll", invalidatePosition, capture);
-  window.visualViewport?.addEventListener("scroll", invalidatePosition, {
-    signal: events.signal,
-  });
-  window.visualViewport?.addEventListener("resize", invalidatePosition, {
-    signal: events.signal,
-  });
-  window.addEventListener("resize", invalidateLayout, {
-    signal: events.signal,
-  });
-  // A DPR-only change need not emit an element resize.
-  let resolution: MediaQueryList;
-  function watchResolution() {
-    resolution?.removeEventListener("change", resolutionChanged);
-    resolution = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
-    resolution.addEventListener("change", resolutionChanged);
-  }
-  function resolutionChanged() {
-    watchResolution();
-    invalidateLayout();
-  }
-  watchResolution();
   function dispose() {
     if (disposed) return;
     disposed = true;
     cancelAnimationFrame(raf);
-    mutations.disconnect();
-    preference.removeEventListener("change", refreshColors);
-    resize.disconnect();
-    crossings.disconnect();
-    events.abort();
-    resolution.removeEventListener("change", resolutionChanged);
+    observers.dispose();
     const errors: unknown[] = [];
     entries.forEach((entry) => {
       try {
@@ -426,13 +312,13 @@ function startEngine(
         return;
       }
       renderer = value;
-      invalidate();
+      schedule();
     })
     .catch(failed);
   return {
     refreshColors,
-    requestMeasure: invalidateLayout,
-    requestDraw: invalidate,
+    requestMeasure: (host?: HTMLElement) => schedule(host, true),
+    requestDraw: (host?: HTMLElement) => schedule(host),
     release,
     dispose,
   };

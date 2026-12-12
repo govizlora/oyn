@@ -5,22 +5,13 @@ import {
   waveStart,
   waveWidth,
 } from "./display-wave";
-import { ceramicBevelWGSL } from "../../../packages/materials/src/ceramic/effects/ceramic-geometry";
+import { ceramicBevelWGSL } from "../../../packages/materials/dist/ceramic/effects/ceramic-geometry.js";
 import { gaussianCoverageWGSL } from "../../../packages/materials/dist/ceramic/effects/shadow.js";
-import { createCeramicMaterial } from "@oyn/materials";
-import { glazeWGSL } from "../../../packages/materials/src/ceramic/effects/glaze";
+import { ceramicDefaults } from "@oyn/materials";
+import { glazeWGSL } from "../../../packages/materials/dist/ceramic/effects/glaze.js";
 import engraved from "./engraving.json";
 import { caps as layout, drive, chassis } from "./recorder-parts";
 
-function ceramicOptics(pigment?: number[]) {
-  const values = createCeramicMaterial().parameters.snapshot();
-  if (pigment) values.set(pigment, 4);
-  const vectors = Array.from(
-    { length: values.length / 4 },
-    (_, index) => `vec4f(${values.slice(index * 4, index * 4 + 4).join(",")})`,
-  );
-  return `CeramicOptics(${vectors.join(",")})`;
-}
 const stampBytes = Uint8Array.from(atob(engraved.trim()), (c) =>
   c.charCodeAt(0),
 );
@@ -101,8 +92,8 @@ export const recorderStudio = {
   stampBytes,
   engraving: /* wgsl */ `
 ${glazeWGSL}
-const hardwareCeramic=${ceramicOptics()};
-const displayCeramic=${ceramicOptics([23 / 255, 25 / 255, 26 / 255, 1])};
+const hardwareCeramic = vec4f(0);
+const displayCeramic = vec4f(23.0f/255.0f, 25.0f/255.0f, 26.0f/255.0f, 1.0f);
 ${ceramicBevelWGSL}
 // At depth z, return the inset and the normal slope of the same machined section.
 fn pocketSection(z:f32,drop:f32,lip:f32,foot:f32)->vec2f{
@@ -174,7 +165,7 @@ fn pocketSample(p:vec2f,h:vec2f,eye:vec2f,depth:f32,toLamp:vec2f)->vec4f{
 // Resolve the narrow wall against a device pixel. A vertical wall has a bounded
 // unit normal but an unbounded slope, so filter normals before converting back.
 fn panelPocket(p:vec2f,h:vec2f,eye:vec2f,depth:f32,toLamp:vec2f)->vec4f{
- let pixel=r.form.yz/(f.rect.zw*f.geo.yz);
+ let pixel=r.form.yz/(frame.rect.zw*frame.scale);
  let margin=.5*length(pixel);
  let sd=box(p,h,14.0);
  let drop=mountScale*depth;
@@ -214,13 +205,16 @@ fn gripSightline(q:vec2f,dir:vec2f,run:f32,r:f32,radius:f32,rise:f32,level:f32)-
  let caster=gripProfile(length(gripOffset(q+dir*run,r))/radius).x;
  return (caster-level)*rise/max(.00001,run);
 }
-fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:vec2f,footprint:f32)->f32{
+fn rimReflection(finish:vec4f,sd:f32,polishWidth:f32,grad:vec2f,toLight:vec2f,footprint:f32)->f32{
  if(sd>footprint*.5){return 0.0;}
 
-   let lamps=ceramicLamps(finish,toLight);
+   let lamps = ceramicLamps(toLight,
+     vec2f(${ceramicDefaults.lightZ}, ${ceramicDefaults.sideLightHeight}),
+     vec3f(${ceramicDefaults.coreRadius}, ${ceramicDefaults.mainDiffuserRadius}, ${ceramicDefaults.sideDiffuserRadius}),
+     ${ceramicDefaults.pointerGlowStrength}, ${ceramicDefaults.roomLightStrength}, finish.a);
    if(sd < -polishWidth-footprint*.5){
      let up=vec3f(0,0,1);
-     return filteredCeramicGlaze(finish,up,lamps,0,vec4f(0),0,false).a;
+     return filteredCeramicGlaze(finish,up,lamps,0,vec4f(0),0).a;
    }
    var strength=0.0;var covered=0.0;
    for(var i=0;i<6;i++){
@@ -231,7 +225,7 @@ fn rimReflection(finish:CeramicOptics,sd:f32,polishWidth:f32,grad:vec2f,toLight:
      let edge=clamp(1.0+dist/polishWidth,0.0,1.0);
      let shoulder=ceramicShoulder(edge);
      let normal=normalize(vec3f(grad*shoulder.x,shoulder.y));
-     strength+=filteredCeramicGlaze(finish,normal,lamps,0,vec4f(0),0,false).a;
+     strength+=filteredCeramicGlaze(finish,normal,lamps,0,vec4f(0),0).a;
    }
    return strength/max(1.0,covered);
 }
@@ -297,7 +291,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
  let ray=(lamp.xy-p)/lightAbove;
  var visibility=0.0;
  for(var i=0u;i<7u;i++){
-  let bits=u32(select(f.geo.w,f.extra.x,i>=4u));
+  let bits=u32(select(r.keys.x,r.keys.y,i>=4u));
   let packed=(bits>>((i%4u)*6u))&63u;
   if(packed==63u){continue;}
   let travel=f32(packed)*.25;
@@ -314,7 +308,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
 `,
   ground: /* wgsl */ ` if(k==6.0){
   var blocked=0.0;
-  let spread=${(softboxRadius * groundSpread).toFixed(1)}/lamp.z*mix(.85,1.0,f.geo.x);
+  let spread=${(softboxRadius * groundSpread).toFixed(1)}/lamp.z*mix(.85,1.0,r.state);
   var prev=groundEdge(world,ray,0.0,spread);
   for(var i=1;i<=8;i++){
    let next=groundEdge(world,ray,f32(i)*.125,spread);
@@ -420,7 +414,7 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
   tint=vec3f(.746,.742,.733);gloss=.1;rough=.31;
  }
  if(k==9.0){
-  tint=select(vec3f(.225,.213,.201),recorderOrange,f.geo.x>0.5);
+  tint=select(vec3f(.225,.213,.201),recorderOrange,r.state>0.5);
   slope=-.85*edgeDir(p,h,r.form.w)*roll;rough=.43;gloss=.06;
   let lip=box(p-ray*2.25,h,r.form.w);
   occlusion*=1.0-.23*smoothstep(-1.0,1.3,lip);
@@ -438,10 +432,10 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
     let roll=clamp(1.0+sd/displayRoll,0.0,1.0);
     let depth=displaySurfaceDepth(roll);
     occlusion*=1.0-.55*pocketShadow(q,h,depth,displayDrop,pocketLip(displayDrop),pocketFoot(displayDrop),lamp.xy-world+p-q);
-    let px=f.rect.z/r.form.y;
+    let px=frame.rect.z/r.form.y;
     let toLight=(lamp.xy-world)*px;
-    let reflection=rimReflection(displayCeramic,sd*px,displayCeramic.shape.z,edgeDir(q,h,r.form.w),toLight,max(.1,fwidth(sd)*px));
-    let base=mix(displayCeramic.colorMode.rgb,vec3f(1),reflection);
+    let reflection=rimReflection(displayCeramic,sd*px,${ceramicDefaults.rim},edgeDir(q,h,r.form.w),toLight,max(.1,fwidth(sd)*px));
+    let base=mix(displayCeramic.rgb,vec3f(1),reflection);
     c=mix(base,waveReadout(q,base,(lamp.xy-world)/(lamp.z-mountScale*50.0),aa),mix(1.0,.24,roll*roll));
     let metal=needleSurface(p-eye*displaySurfaceDepth(0.0),eye,L,H,aa);
     let alpha=metal.a+cover*(1.0-metal.a);
@@ -491,7 +485,24 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
       lastTarget = 0,
       departing = 0,
       departingWeight = 0;
-    function displayFocus(x: number, y: number): [number, number, number] {
+    function stagePoint(point: { x: number; y: number }) {
+      const rect = stage.getBoundingClientRect();
+      const scale =
+        bodySize[0] / Math.max(1, pitch ? stage.offsetWidth : rect.width);
+      let x = (point.x - rect.left - rect.width / 2) * scale,
+        y =
+          ((point.y - rect.top - rect.height / 2) * scale) /
+          Math.cos(pitch);
+      if (pitch) {
+        const a = (8 * Math.PI) / 180;
+        [x, y] = [
+          x * Math.cos(a) - y * Math.sin(a),
+          x * Math.sin(a) + y * Math.cos(a),
+        ];
+      }
+      return [bodyCentreX + x, y];
+    }
+    function displayFocus(x: number, y: number) {
       const needle = parameters.get(25);
       const localX = x - centre[0],
         localY = y - centre[1];
@@ -518,7 +529,9 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
       if (departingWeight < 0.001) departingWeight = 0;
       if (Math.abs(target - focus) < 0.0004) focus = target;
       if (focus !== target || departingWeight) requestDraw();
-      return [focus, departing, departingWeight];
+      parameters.writeSample(32, focus);
+      parameters.writeSample(33, departing);
+      parameters.writeSample(34, departingWeight);
     }
     return {
       frame() {
@@ -549,33 +562,15 @@ fn keyShade(p:vec2f,lamp:vec3f,receiver:f32)->f32{
             (cap.hasAttribute("data-oyn-active") ? Math.round(depth * 4) : 63) *
             2 ** (6 * (i % 4));
         });
-        const s = inputs.pointer.getSnapshot();
-        if (!s.position)
-          return [
-            ...restingLight,
-            ...(display ? displayFocus(Infinity, Infinity) : [state, ...lanes] as const),
-            fill,
-          ];
-        const rect = stage.getBoundingClientRect();
-        const scale =
-          bodySize[0] / Math.max(1, pitch ? stage.offsetWidth : rect.width);
-        let x = (s.position.x - rect.left - rect.width / 2) * scale,
-          y =
-            ((s.position.y - rect.top - rect.height / 2) * scale) /
-            Math.cos(pitch);
-        if (pitch) {
-          const a = (8 * Math.PI) / 180;
-          [x, y] = [
-            x * Math.cos(a) - y * Math.sin(a),
-            x * Math.sin(a) + y * Math.cos(a),
-          ];
-        }
-        return [
-          bodyCentreX + x,
-          y,
-          ...(display ? displayFocus(bodyCentreX + x, y) : [state, ...lanes] as const),
-          fill,
-        ];
+        const { position } = inputs.pointer.getSnapshot();
+        const [x, y] = position ? stagePoint(position) : restingLight;
+        parameters.writeSample(26, x);
+        parameters.writeSample(27, y);
+        parameters.writeSample(28, state);
+        parameters.writeSample(29, fill);
+        parameters.writeSample(30, lanes[0]);
+        parameters.writeSample(31, lanes[1]);
+        if (display) displayFocus(position ? x : Infinity, position ? y : Infinity);
       },
     };
   },

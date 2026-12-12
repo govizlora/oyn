@@ -42,9 +42,8 @@ const probe: Material<CeramicProps> = {
             return {
               ...binding,
               frame(frame) {
-                const extras = binding.frame!(frame);
-                records.frames.push([...extras]);
-                return extras;
+                binding.frame!(frame);
+                records.frames.push([...instance.parameters.snapshot().slice(0, 2)]);
               },
             } satisfies SurfaceBinding;
           });

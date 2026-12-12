@@ -1,27 +1,44 @@
+import type { CeramicSettings } from "./parameters.js";
 import { SHADOW } from "./optics.js";
 import defaults from "./defaults.json" with { type: "json" };
-export function validateElevation(value: number) {
-  if (!Number.isFinite(Math.fround(value)) || value < 0)
-    throw Error("Ceramic maximum elevation must be finite and nonnegative.");
+
+const shadowKeys = [
+  "shadowLightHeight",
+  "shadowLightSize",
+  "shadowStrength",
+  "contactShadowStrength",
+  "shadowDistanceLimit",
+] as const;
+const receiverKeys = [
+  ...shadowKeys,
+  "maxElevation",
+  "darkFrost",
+  "frostSpread",
+] as const;
+type Receiver = Pick<CeramicSettings, (typeof receiverKeys)[number]>;
+
+export function boundsChanged(a: Receiver, b: Receiver) {
+  return receiverKeys.some((key) => a[key] !== b[key]);
 }
+
 /** Bound each shadow contribution to 0.0005 alpha, plus two CSS px for AA. */
 export function shadowBounds(
   width: number,
   height: number,
   elevation: number,
-  shadow: ArrayLike<number> = [
-    defaults.shadowLightHeight,
-    defaults.shadowLightSize,
-    defaults.shadowStrength,
-    defaults.contactShadowStrength,
-  ],
-  distanceLimit = defaults.shadowDistanceLimit,
+  settings: Pick<Receiver, (typeof shadowKeys)[number]> = defaults,
 ) {
-  const [lightHeight, lightSize, strength, contact] = Array.from(shadow);
-  validateElevation(elevation);
+  const lightHeight = Math.fround(settings.shadowLightHeight);
+  const lightSize = Math.fround(settings.shadowLightSize);
+  const strength = Math.fround(settings.shadowStrength);
+  const contact = Math.fround(settings.contactShadowStrength);
+  const distanceLimit = Math.fround(settings.shadowDistanceLimit);
   if (!elevation) return { x: 2, y: 2 };
   // A reservation covers every animated height up to elevation.
-  const ratio = lightHeight > 0 ? elevation / Math.max(elevation, lightHeight - elevation) : 0;
+  const ratio =
+    lightHeight > 0
+      ? elevation / Math.max(elevation, lightHeight - elevation)
+      : 0;
   const epsilon = 0.0005;
   const tail =
     Math.max(lightSize * ratio * 0.5, SHADOW.minSigma) *
@@ -42,16 +59,15 @@ export function shadowBounds(
   return { x: extent(width), y: extent(height) };
 }
 
-/** A single reservation for everything the material writes onto the receiver. */
 export function receiverBounds(
   w: number,
   h: number,
-  height: number,
-  shadow: ArrayLike<number>,
-  frostReachPerHeight: number,
-  distanceLimit: number,
+  reservation: number,
+  settings: Receiver,
 ) {
-  const pad = shadowBounds(w, h, height, shadow, distanceLimit);
-  const reach = Math.ceil(height * frostReachPerHeight);
+  const height = Math.max(reservation, settings.maxElevation);
+  const pad = shadowBounds(w, h, height, settings);
+  const reach =
+    settings.darkFrost > 0 ? Math.ceil(height * settings.frostSpread) : 0;
   return { x: Math.max(pad.x, reach), y: Math.max(pad.y, reach) };
 }

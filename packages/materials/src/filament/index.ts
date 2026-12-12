@@ -12,7 +12,7 @@ export type FilamentProps = {
 };
 const shader = /* wgsl */ `
 ${frameWGSL}
-struct Params{pigment:vec4f, shape:vec4f, points:array<vec4f,7>}
+struct Params{pigment:vec4f, shape:vec4f, points:array<vec4f,7>, lamp:vec3f}
 @group(0) @binding(1) var<uniform> params:Params;
 fn curve(t:f32,k:u32)->vec2f{
  let a=mix(params.points[k].xy,params.points[k+1u].xy,t);
@@ -31,7 +31,7 @@ fn curve(t:f32,k:u32)->vec2f{
  }
  let dist=length(nearest);let cover=1.0-smoothstep(r-0.5,r+0.5,dist);
  let n=normalize(vec3f(nearest/r,sqrt(max(0.001,1.0-dist*dist/(r*r)))));
- let light=normalize(vec3f(frame.viewportLight.zw-v.local,frame.geometry.w));
+ let light=normalize(vec3f(params.lamp.xy-v.local,params.lamp.z));
  let shade=0.86+0.17*dot(n,light)+0.08*pow(max(0.0,dot(n,normalize(light+vec3f(0,0,1)))),8.0);
  let shadowDistance=length(nearest+light.xy*r*1.2)-r;
  let shadow=0.19/(1.0+exp(clamp(shadowDistance/max(0.5,0.46*r),-18.0,18.0)));
@@ -39,7 +39,8 @@ fn curve(t:f32,k:u32)->vec2f{
 }`;
 export const filament: Material<FilamentProps> = {
   create(initial) {
-    const parameters = createParameters(Array(36).fill(0));
+    const lamp = 36;
+    const parameters = createParameters(Array(lamp + 4).fill(0));
     function update({ points, radius, color = "#e9e9ea" }: FilamentProps) {
       if (
         !Array.isArray(points) ||
@@ -71,7 +72,7 @@ export const filament: Material<FilamentProps> = {
       Math.ceil(Math.min(w, h) * parameters.get(4) * 4);
     update(initial);
     return {
-      parameters,
+      parameters: parameters.view,
       update,
       shader,
       passes: ["filament"],
@@ -80,11 +81,10 @@ export const filament: Material<FilamentProps> = {
         return { x: p, y: p };
       },
       bind(context) {
-        const light = pointerLight(context);
+        const light = pointerLight(context, parameters, lamp);
         return {
           frame(f) {
-            const [x, y, z] = light(f, padding(f.width, f.height));
-            return [x, y, 0, z];
+            light(f, padding(f.width, f.height));
           },
         };
       },

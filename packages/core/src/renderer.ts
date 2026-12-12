@@ -1,4 +1,5 @@
 /// <reference types="@webgpu/types" />
+import { flush } from "./createParameters.js";
 import type { MaterialInstance, StaticData } from "./types/material.js";
 import type { Target } from "./gpu/Target.js";
 import { createLayouts } from "./gpu/createLayouts.js";
@@ -69,14 +70,13 @@ export async function createRenderer(
   function createTarget(
     canvas: HTMLCanvasElement,
     material: MaterialInstance,
+    layoutBytes: number,
   ): Target {
     const context = canvas.getContext("webgpu");
     if (!context) throw Error("Surface WebGPU canvas unavailable.");
     const programs = cache.get(material);
-    const frame = uniform(80),
+    const frame = uniform(layoutBytes),
       parameters = uniform(material.parameters.length * 4);
-    // The first four vectors change per draw. The negotiated range lasts for the target lifetime.
-    if (hdr) device.queue.writeBuffer(frame, 64, new Float32Array([1]));
     const bind = binding(frame, parameters, material.data);
     const target = {
       context,
@@ -108,13 +108,13 @@ export async function createRenderer(
     items: {
       target: Target;
       material: MaterialInstance;
-      frame: Float32Array<ArrayBuffer>;
+      layout: Float32Array<ArrayBuffer>;
       repaint: boolean;
     }[],
   ) {
     if (!items.length || disposed) return;
     let encoder: GPUCommandEncoder | undefined;
-    for (const { target, material, frame, repaint } of items) {
+    for (const { target, material, layout, repaint } of items) {
       let changed = repaint;
       if (
         target.shader !== material.shader ||
@@ -126,39 +126,22 @@ export async function createRenderer(
         target.shader = material.shader;
         target.passes = material.passes;
       }
-      const size = material.parameters.length * 4;
-      if (target.data !== material.data || size !== target.parameters.size) {
-        if (size !== target.parameters.size) {
-          target.parameters.destroy();
-          target.parameters = uniform(size);
-        }
+      if (target.data !== material.data) {
         changed = true;
         const bind = binding(target.frame, target.parameters, material.data);
         drop(target.data);
         target.data = material.data;
         target.bind = bind;
       }
-      if (
-        !target.uploadedFrame ||
-        frame.some((value, index) => value !== target.uploadedFrame![index])
-      ) {
+      const range = material.parameters[flush](!target.uploadedLayout);
+      if (range) {
+        device.queue.writeBuffer(target.parameters, range.byteOffset, range);
         changed = true;
-        device.queue.writeBuffer(target.frame, 0, frame);
-        if (target.uploadedFrame) target.uploadedFrame.set(frame);
-        else target.uploadedFrame = frame.slice();
       }
-      if (
-        target.uploadedParameters !== material.parameters ||
-        target.uploadedVersion !== material.parameters.version
-      ) {
+      if (target.uploadedLayout !== layout) {
+        device.queue.writeBuffer(target.frame, 0, layout);
+        target.uploadedLayout = layout;
         changed = true;
-        device.queue.writeBuffer(
-          target.parameters,
-          0,
-          material.parameters.snapshot(),
-        );
-        target.uploadedParameters = material.parameters;
-        target.uploadedVersion = material.parameters.version;
       }
       if (!changed) continue;
       encoder ??= device.createCommandEncoder();
@@ -193,6 +176,7 @@ export async function createRenderer(
     release,
     draw,
     dispose,
+    hdr,
     limit: device.limits.maxTextureDimension2D,
   };
 }

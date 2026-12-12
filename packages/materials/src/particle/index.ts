@@ -43,7 +43,7 @@ export const particle: Material<ParticleProps> = {
     }
     update(initial);
     return {
-      parameters,
+      parameters: parameters.view,
       shader: particleShader,
       passes: ["grains"],
       update,
@@ -95,13 +95,13 @@ export const particle: Material<ParticleProps> = {
                 count = Math.min(count + 1, strokeSlots);
                 batchStart = time;
                 const from = frame.toLocal(previous);
-                parameters.set(8 + slot * 8, from.x);
-                parameters.set(9 + slot * 8, from.y);
+                parameters.writeSample(8 + slot * 8, from.x);
+                parameters.writeSample(9 + slot * 8, from.y);
               }
               const base = 8 + slot * 8;
-              parameters.set(base + 2, p.x);
-              parameters.set(base + 3, p.y);
-              parameters.set(base + 4, time);
+              parameters.writeSample(base + 2, p.x);
+              parameters.writeSample(base + 3, p.y);
+              parameters.writeSample(base + 4, time);
             }
             if (!p) batchStart = -Infinity;
             previous = p ? position : null;
@@ -115,7 +115,8 @@ export const particle: Material<ParticleProps> = {
               if (time - parameters.get(12 + 8 * i) < wakeLifetime)
                 live |= 1 << i;
             }
-            return [0, 0, r, live];
+            parameters.writeSample(6, r);
+            parameters.writeSample(7, live);
           },
         };
       },

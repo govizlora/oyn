@@ -59,9 +59,9 @@ try {
     assert.equal(grains.parameters.get(4), 1);
     const { ceramic } = await import('@oyn/materials');
     const instance = ceramic.create({ rim: 8 });
-    assert.equal(instance.parameters.get(2), 8);
+    assert.equal(instance.parameters.get(24), 8);
     instance.update({ rim: 3 });
-    assert.equal(instance.parameters.get(2), 3);
+    assert.equal(instance.parameters.get(24), 3);
     assert.equal('material' in instance, false);
     assert.equal("loadWebGL2" in instance, false);
     for (const entry of ['baked', 'card', 'flip-disc', 'sculpted'])

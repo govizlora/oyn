@@ -67,10 +67,10 @@ export function createSurface<P>(
       configuration = resolveProps<P>(next);
       if (engine.failed) return;
       try {
-        for (const { instance } of active.values()) {
+        for (const [host, { instance }] of active) {
           const change = instance.update?.(configuration);
-          if (change === "layout") engine.requestMeasure();
-          else if (change === "draw") engine.requestDraw();
+          if (change === "layout") engine.requestMeasure(host);
+          else if (change === "draw") engine.requestDraw(host);
         }
       } catch (error) {
         engine.fail(error);

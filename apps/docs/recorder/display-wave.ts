@@ -29,7 +29,7 @@ fn localLift(x:f32,focus:f32)->f32 {
 }
 fn waveBar(i:i32)->vec4f {
  let x=(f32(i)+.5)/f32(barCount);
- let depth=maxDepth*mix(localLift(x,f.geo.x),localLift(x,f.geo.w),f.extra.x);
+ let depth=maxDepth*mix(localLift(x,r.focus),localLift(x,r.departing),r.weight);
  let peak=r.peaks[i / 4][i % 4];
  return vec4f(waveLeft+x*waveSpan,-1.35*depth/maxDepth,
               (.95+21.0*peak)*magnification(depth),depth);
@@ -96,8 +96,8 @@ fn waveReadout(p:vec2f,base:vec3f,ray:vec2f,aa:f32)->vec3f {
 
 
  var floorShadow=0.0;var faceShadow=0.0;
- for(var side=0;side<select(1,2,f.extra.x>0.0);side++){
- let focusIndex=select(f.geo.x,f.geo.w,side==1)*f32(barCount)-.5;
+ for(var side=0;side<select(1,2,r.weight>0.0);side++){
+ let focusIndex=select(r.focus,r.departing,side==1)*f32(barCount)-.5;
  for(var j=max(0,i32(ceil(focusIndex-reachBars)));j<=min(barCount-1,i32(floor(focusIndex+reachBars)));j++){
    let other=waveBar(j);
    let z=other.w;

@@ -15,7 +15,7 @@ try{
   window.addEventListener=function(type,listener,...args){if(type==='pointermove'){subscriptions.add(listener);stats.pointerListeners=subscriptions.size;}return add.call(this,type,listener,...args);};
   window.removeEventListener=function(type,listener,...args){if(type==='pointermove'){subscriptions.delete(listener);stats.pointerListeners=subscriptions.size;}return remove.call(this,type,listener,...args);};
   for(const [proto,name,key]of [[GPUDevice.prototype,'createBuffer','buffers'],[GPUDevice.prototype,'createRenderPipeline','pipelines'],[GPUQueue.prototype,'submit','submits']]){const original=proto[name];proto[name]=function(...args){stats[key]++;return original.apply(this,args);};}
-  const write=GPUQueue.prototype.writeBuffer;GPUQueue.prototype.writeBuffer=function(buffer,...args){if(buffer.size===80)stats.frameWrites++;else if(buffer.size===128)stats.parameterWrites++;return write.call(this,buffer,...args);};
+  const write=GPUQueue.prototype.writeBuffer;GPUQueue.prototype.writeBuffer=function(buffer,...args){if(buffer.size===48)stats.frameWrites++;else if(buffer.size===144)stats.parameterWrites++;return write.call(this,buffer,...args);};
  });
  await page.goto(fixtureUrl);await page.locator('#sample canvas').waitFor();
  const settle=()=>page.waitForTimeout(150);
@@ -39,7 +39,7 @@ try{
  await page.evaluate(()=>api.setProps({rim:5,maxElevation:40}));await settle();
  assert.ok((await size())[0]>initialSize[0],'Explicit maximum can expand reserved space');
 
- const beforePointer=await state();await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointermove',{clientX:700,clientY:70})));await settle();current=await state();assert.equal(current.stats.parameterWrites,beforePointer.stats.parameterWrites);assert.ok(current.stats.frameWrites>beforePointer.stats.frameWrites);
+ const beforePointer=await state();await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointermove',{clientX:700,clientY:70})));await settle();current=await state();assert.equal(current.stats.frameWrites,beforePointer.stats.frameWrites);assert.ok(current.stats.parameterWrites>beforePointer.stats.parameterWrites);
  const hold=current.last;await page.evaluate(()=>{document.dispatchEvent(new PointerEvent('pointerout',{relatedTarget:null}));window.dispatchEvent(new Event('blur'));});await settle();assert.deepEqual((await state()).last,hold,'Default holds last position after leave/blur');
  await page.evaluate(()=>api.setProps({rim:5,maxElevation:40,light:{position:{x:90,y:80},onLeave:'return',onBlur:'return'}}));await settle();
  await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new PointerEvent('pointermove',{clientX:650,clientY:100}));});await settle();const pointed=(await state()).last;
@@ -107,11 +107,11 @@ try{
   const counts = {bindings:0,aborts:0,disposals:0,frames:0};
   const material = {
    ...source,
-   get passes(){return source.parameters.get(29) === 0 ? [] : source.passes;},
+   get passes(){return source.parameters.get(6) === 0 ? [] : source.passes;},
    bind({signal}) {
     counts.bindings++;
     signal.addEventListener('abort',()=>counts.aborts++);
-    return {frame(){counts.frames++;return [0,0,0];},dispose(){counts.disposals++;}};
+    return {frame(){counts.frames++;},dispose(){counts.disposals++;}};
    },
   };
   const engine = createEngine();

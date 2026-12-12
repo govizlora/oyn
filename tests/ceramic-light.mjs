@@ -12,7 +12,11 @@ const context = {
   } },
 };
 const frame = { toLocal: ({ x, y }) => ({ x: x - 4, y: y - 6 }) };
-const read = material => material.bind(context).frame(frame);
+function read(material) {
+  material.bind(context).frame(frame);
+  const { parameters } = material;
+  return [parameters.get(0), parameters.get(1), parameters.get(7), parameters.get(5)];
+}
 const imperative = createCeramicMaterial({ light });
 const instance = ceramic.create({ light });
 assert.deepEqual(read(imperative), [20, 30, 0, 0]);

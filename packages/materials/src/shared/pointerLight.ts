@@ -1,11 +1,10 @@
-import type { SurfaceBindingContext, SurfaceFrame } from "@oyn/core";
+import type { Parameters, SurfaceBindingContext, SurfaceFrame } from "@oyn/core";
 
-export function pointerLight({
-  element,
-  inputs,
-  requestDraw,
-  signal,
-}: SurfaceBindingContext) {
+export function pointerLight(
+  { element, inputs, requestDraw, signal }: SurfaceBindingContext,
+  parameters: Parameters,
+  offset: number,
+) {
   const off = inputs.pointer.subscribe(requestDraw);
   signal.addEventListener("abort", off, { once: true });
   return (frame: SurfaceFrame, padding: number) => {
@@ -19,6 +18,8 @@ export function pointerLight({
         ? s.position
         : { x: scale * 0.26, y: -scale * 0.32 },
     );
-    return [point.x - padding, point.y - padding, scale * 0.48] as const;
+    parameters.writeSample(offset, point.x - padding);
+    parameters.writeSample(offset + 1, point.y - padding);
+    parameters.writeSample(offset + 2, scale * 0.48);
   };
 }

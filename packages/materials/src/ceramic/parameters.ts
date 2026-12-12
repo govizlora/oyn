@@ -1,6 +1,4 @@
-import type { CeramicLight } from "./interaction.js";
-import { ceramicDefaults } from "./defaults.js";
-import { validateElevation } from "./bounds.js";
+import { resolveLight, type CeramicLight } from "./lighting.js";
 import defaults from "./defaults.json" with { type: "json" };
 
 export type CeramicOptions = {
@@ -66,21 +64,13 @@ export type CeramicOptions = {
   maxElevation?: number;
 };
 
-// Own caller-provided nested light policy at every public configuration boundary.
-export function snapshotCeramicOptions<T extends CeramicOptions>(
-  options: T,
-): T {
-  return {
-    ...options,
-    light: options.light
-      ? {
-          ...options.light,
-          position: options.light.position
-            ? { ...options.light.position }
-            : undefined,
-        }
-      : undefined,
-  };
+function validateElevation(value: number) {
+  if (
+    !Number.isFinite(value) ||
+    !Number.isFinite(Math.fround(value)) ||
+    value < 0
+  )
+    throw Error("Ceramic maximum elevation must be finite and nonnegative.");
 }
 
 export function resolveCeramicParameters(options: CeramicOptions = {}) {
@@ -111,47 +101,16 @@ export function resolveCeramicParameters(options: CeramicOptions = {}) {
   ] as const) {
     if (settings[key] > 4) throw Error(`Ceramic ${key} must be in [0, 4].`);
   }
-  const lightHeight = Math.fround(settings.shadowLightHeight);
   if (options.maxElevation !== undefined)
     validateElevation(options.maxElevation);
   if (options.wallLight !== undefined && typeof options.wallLight !== "boolean")
     throw Error("Ceramic wallLight must be a boolean.");
-  const values = [
-    0,
-    ceramicDefaults.initialElevation,
-    settings.rim,
-    settings.raisedDirectionalShading,
-    0,
-    0,
-    0,
-    0,
-    settings.shadowDistanceLimit,
-    settings.recessedDirectionalShading,
-    settings.frostSpread,
-    settings.elevationBrightness,
-    lightHeight,
-    settings.shadowLightSize,
-    settings.shadowStrength,
-    settings.contactShadowStrength,
-    settings.lightZ,
-    settings.roomLightStrength,
-    0,
-    0,
-    settings.sideLightHeight,
-    0,
-    0,
-    settings.pointerGlowStrength,
-    settings.sideDiffuserRadius,
-    settings.mainDiffuserRadius,
-    settings.coreRadius,
-    settings.hoverKeyLightScale,
-    Number(options.wallLight ?? false),
-    0,
-    settings.insetWallWidth,
-    0,
-  ];
   return {
-    values,
-    frostReachPerHeight: settings.darkFrost > 0 ? settings.frostSpread : 0,
+    ...settings,
+    wallLight: options.wallLight ?? false,
+    maxElevation: options.maxElevation ?? 0,
+    light: resolveLight(options.light),
   };
 }
+
+export type CeramicSettings = ReturnType<typeof resolveCeramicParameters>;

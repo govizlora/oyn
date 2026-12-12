@@ -131,7 +131,7 @@ The full typed option reference is [CeramicOptions](https://github.com/govizlora
 The browser interpolates the registered, non-inherited CSS length. Core keeps its
 existing draw loop awake during CSS transitions and keyframe animations on bound
 hosts. Instant state changes request one frame. After a silent stylesheet edit,
-call `engine.requestDraw()`. For a script that plays an animation without changing
+call `engine.requestDraw(host)` for one surface or `engine.requestDraw()` for the whole scene. Use the scene-wide call when a host moves other surfaces or changes their inherited styles. For a script that plays an animation without changing
 the host's style attribute (such as `element.animate()`), request a draw on each
 active frame or publish its values to the host as shown below.
 

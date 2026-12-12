@@ -15,20 +15,18 @@ fn insetCeramicSection(in:VertexOut)->InsetSection {
   let p=in.local-halfSize-outline.offset;
   let field=roundedRectField(p,outline.halfSize,outline.radius);
   let silhouette=field.z;
-  let width=min(material.wallLight.z,max(min(halfSize.x,halfSize.y)-1.0f,0.0f));
+  let width=min(material.wallWidth,max(min(halfSize.x,halfSize.y)-1.0f,0.0f));
   return InsetSection(-silhouette,surfaceHalfFootprint(silhouette),surfaceMask(silhouette),-field.xy,width);
 }
 fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveSlope:vec2f)->vec4f {
-  let depth=-material.shape.y;
-  let toLight=frame.viewportLight.zw-(in.card.xy+in.local);
+  if (section.mask == 0.0f) { return vec4f(0); }
+  let depth=-material.elevation;
+  let toLight=material.lamp-(in.card.xy+in.local);
   let halfSize=in.card.zw*0.5f;
   let drop=insetProfile(section.distance,section.width,depth).x;
-  var optics=material;
-  optics.floating.x+=drop;
-  optics.reflection.x+=drop;
-  let lamps=ceramicLamps(optics,toLight);
-  let fill=ceramicFaceLight(material,frame.viewportLight.zw-(in.card.xy+halfSize),material.optics.y);
-  let base=ceramicPigment(optics);
+  let lamps = surfaceLamps(belowSurface(material, drop), toLight);
+  let fill=ceramicFaceLight(material,material.lamp-(in.card.xy+halfSize),material.recessedFill);
+  let base=ceramicPigment(material);
   // Integrate normals over the covered part of the pixel inside the opening.
   var surface=vec4f(0);
   // All samples on the level floor have the same normal, including a groove's slope.
@@ -39,14 +37,14 @@ fn insetCeramic(in:VertexOut,section:InsetSection,material:CeramicOptics,grooveS
     let distance=mix(start,end,(f32(i)+0.5f)/f32(samples));
     let tangent=insetProfile(distance,section.width,depth).yz;
     let normal=grooveNormal(vec3f(section.facing*tangent.x,tangent.y),grooveSlope);
-    surface+=shadeCeramicFace(optics,normal,normal.xy,fill,base,lamps,0.0f);
+    surface+=shadeCeramicFace(material,normal,normal.xy,fill,base,lamps,0.0f);
   }
   surface/=f32(samples);
-  if(material.wallLight.x>0){
+  if(material.wallEnabled>0){
     let local=in.local/(in.card.zw*0.5f)-1.0f;
     let distance=section.distance;
     let band=exp(-distance*distance/36.0f)*smoothstep(0.0f,1.0f,distance);
-    let ends=1.0f-smoothstep(0.0f,0.7f,abs(local.x-material.wallLight.y));
+    let ends=1.0f-smoothstep(0.0f,0.7f,abs(local.x-material.wallPosition));
     let strength=0.85f;
     let glow=strength*band*ends*smoothstep(0.0f,0.55f,local.y);
     surface=over(ceramicHighlight(glow,frame.hdr),surface);

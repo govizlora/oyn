@@ -1,4 +1,5 @@
 import type { MaterialInstance, StaticData } from "@oyn/core";
+import { canvasWGSL } from "../../../packages/materials/dist/shared/frame.js";
 import type { bakeShape } from "./shapes";
 import type { recorderStudio } from "./recorder-studio";
 
@@ -28,15 +29,16 @@ function withShape(shape: Shape, stampBytes?: Uint8Array) {
   return variants.get(stampBytes)!;
 }
 const makeShader = (scene: Scene) => /* wgsl */ `
-struct Frame { viewport:vec4f, rect:vec4f, geo:vec4f, extra:vec4f }
-struct Recipe {form:vec4f,pose:vec4f,shape:vec4f,cut:vec4f,color:vec4f,optics:vec4f,textureMode:vec4f${scene.waveLanes ? `,peaks:array<vec4f,${scene.waveLanes}>` : ""}}
-@group(0) @binding(0) var<uniform> f:Frame;
+${canvasWGSL}
+struct Recipe {form:vec4f,pose:vec4f,shape:vec4f,cut:vec4f,color:vec4f,optics:vec4f,textureMode:vec2f,
+  lamp:vec2f, state:f32, fill:f32, keys:vec2f,
+  focus:f32, departing:f32, weight:f32${scene.waveLanes ? `,peaks:array<vec4f,${scene.waveLanes}>` : ""}}
 @group(0) @binding(1) var<uniform> r:Recipe;
 @group(0) @binding(2) var<storage,read> stamp:array<u32>;
 struct V{@builtin(position) pos:vec4f,@location(0) p:vec2f}
 @vertex fn vertex(@builtin(vertex_index) i:u32)->V {
  let u=array<vec2f,6>(vec2f(0,0),vec2f(1,0),vec2f(0,1),vec2f(0,1),vec2f(1,0),vec2f(1,1))[i];
- let local=(u*f.viewport.xy-f.rect.xy)/f.rect.zw;
+ let local=(u*frame.size-frame.rect.xy)/frame.rect.zw;
  return V(vec4f(u*vec2f(2,-2)+vec2f(-1,1),0,1),(local-.5)*r.form.yz);
 }
 fn box(p:vec2f,h:vec2f,rad:f32)->f32{
@@ -76,13 +78,13 @@ ${scene.keyShade ?? ""}
 @fragment fn finish(v:V)->@location(0) vec4f{
  let k=r.form.x;let h=r.form.yz*.5;let a=r.pose.z;
  let local=select(v.p,rot(v.p,-a),k==1.0);var p=local;
- let world=r.pose.xy+rot(p,a);let lamp=vec3f(f.viewport.zw,${(scene.lampHeight ?? 455).toFixed(1)});
+ let world=r.pose.xy+rot(p,a);let lamp=vec3f(r.lamp,${(scene.lampHeight ?? 455).toFixed(1)});
  let ray=(lamp.xy-world)/lamp.z;
 ${scene.ground ?? ""}
  var d=box(p,h,r.form.w);let aa=max(fwidth(d),.22);
  var outline=d;
  let shaped=k==10.0;let id=select(2u,u32(r.shape.x),shaped);
- let sampled=shaped || k==1.0;let travel=select(0.0,f.geo.x,shaped);
+ let sampled=shaped || k==1.0;let travel=select(0.0,r.state,shaped);
  let eye=rot(vec2f(-.139173,.990268)*tan(r.pose.w),-a);
  var skirt=false;
  if(sampled && r.pose.w>0.0 && d> -8.2 && d<13.5){
@@ -158,7 +160,7 @@ ${scene.hardware ?? ""}
 ${scene.reflections ?? ""}
  // A broad fill on the operable face; keep the key wells and cast shadows untouched.
  let softFill=normalize(vec3f(rot(vec2f(-.30,-.42),-a),1.0));
- c+=f.extra.y*tint*.067*max(0.0,dot(N,softFill));
+ c+=r.fill*tint*.067*max(0.0,dot(N,softFill));
  var shadow=0.0;
 ${scene.hardwareShadow ?? ""}
  return vec4f(clamp(c*occlusion,vec3f(0),vec3f(1))*cover,cover+(1.0-cover)*shadow);
@@ -196,6 +198,8 @@ export const studioFinish = {
       Number(keyShadow),
       ...(stock ?? [0, 0, 0, 0, 0, 0, 0, 0]),
       Number(pixelGrain), 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
       ...Array((scene.waveLanes ?? 0) * 4).fill(0),
     ]);
     function setGrain(value: number) {
@@ -203,8 +207,8 @@ export const studioFinish = {
       parameters.set(20, value);
     }
     setGrain(grain);
-    const thisMaterial: MaterialInstance<FinishProps> = {
-      parameters,
+    return {
+      parameters: parameters.view,
       shader: programs.get(scene)!,
       data: shape ? withShape(shape, stamp) : emptyField,
       passes: ["finish"],
@@ -222,30 +226,12 @@ export const studioFinish = {
         setGrain(grain);
         parameters.set(6, angle);
         if (position !== undefined) parameters.set(25, position);
-        if (samples) samples.forEach((peak, i) => parameters.set(28 + i, peak));
+        if (samples) samples.forEach((peak, i) => parameters.set(36 + i, peak));
       },
       bind(context) {
-        if (scene.bind)
-          return scene.bind(context, { form, centre, pitch, mount, parameters });
-        const off = context.inputs.pointer.subscribe(context.requestDraw);
-        return {
-          dispose: off,
-          frame(frame) {
-            const s = context.inputs.pointer.getSnapshot();
-            if (!s.position)
-              return [-230, -350, 0];
-            const point = frame.toLocal(s.position);
-            const pad = thisMaterial.measurePadding(frame.width, frame.height);
-            return [
-              centre[0] + ((point.x - pad.x) / frame.width - .5) * form[1],
-              centre[1] + ((point.y - pad.y) / frame.height - .5) * form[2],
-              0,
-            ];
-          },
-        };
+        return scene.bind(context, { form, centre, pitch, mount, parameters });
       },
     };
-    return thisMaterial;
   },
 };
 

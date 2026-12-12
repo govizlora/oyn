@@ -7,6 +7,9 @@ fn ceramicShoulder(u:f32)->vec2f {
 }
 `;
 export const ceramicGeometryWGSL = /* wgsl */ `
+struct CeramicGeometry {
+ normal:vec3f, coverage:f32, position:vec2f, crossVariance:f32, bodyTilt:vec2f, center:vec2f
+}
 ${ceramicBevelWGSL}
 fn roundedCeramicGeometry(local:vec2f,outline:CeramicOutline,rim:f32,height:f32,center:vec2f)->CeramicGeometry {
   let p=local-outline.offset;
@@ -17,6 +20,7 @@ fn roundedCeramicGeometry(local:vec2f,outline:CeramicOutline,rim:f32,height:f32,
   let width=min(rim,min(b.x,b.y));
   let rise=clamp(height,0.0f,width);
   let footprint=fwidth(d);
+  if (coverage == 0.0f) { return CeramicGeometry(); }
   var normal=vec3f(0,0,1);
   var crossVariance=0.0f;
   let sag=0.12f;

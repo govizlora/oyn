@@ -1,4 +1,4 @@
-import type { StaticData, Parameters } from '../types/material.js';
+import type { StaticData } from '../types/material.js';
 
 export type Target = {
   context: GPUCanvasContext;
@@ -9,7 +9,5 @@ export type Target = {
   shader: string;
   passes: readonly string[];
   data?: StaticData;
-  uploadedParameters?: Parameters;
-  uploadedVersion?: number;
-  uploadedFrame?: Float32Array<ArrayBuffer>;
+  uploadedLayout?: Float32Array<ArrayBuffer>;
 };

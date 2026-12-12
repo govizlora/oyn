@@ -16,6 +16,8 @@ To apply a material to an existing element, use [the React bindings or the plain
 - **Material** defines how a surface looks. Ceramic samples that one CSS length before a draw and uses its lighting settings to calculate reflections and shadows. It measures the corner radius separately.
 - **Core** binds materials to DOM elements and renders them with WebGPU. Each surface carries its canvas inside its host. Core follows input and CSS playback on demand. It skips canvases entirely outside the viewport, including their shadow padding. The first frame back uses the current position and inputs.
 
+Each host owns one material instance. Core supplies canvas dimensions, pixel scale, the content rectangle and HDR mode. The material owns its parameter layout and writes. Its instance exposes a read-only view. Browser observations wake the engine; sampling the current frame does not schedule another one.
+
 ## Develop
 
 ```sh

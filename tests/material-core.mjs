@@ -10,7 +10,7 @@ const definition = {
     const parameters = createParameters([value, 0, 0, 0]);
     return {
       shader: "",
-      parameters,
+      parameters: parameters.view,
       passes: [],
       measurePadding: () => ({ x: 0, y: 0 }),
       update({ value }) {
@@ -136,11 +136,11 @@ assert.equal(typeof instance.shader, "string");
 const writeLight = instance.setWallLightPosition;
 instance.update({ maxElevation: 24, rim: 3 });
 writeLight(-1);
-assert.equal(instance.parameters.get(29), -1, "Captured light control survives reconfiguration");
+assert.equal(instance.parameters.get(6), -1, "Captured light control survives reconfiguration");
 const before = instance.parameters.snapshot();
 assert.throws(() => instance.update({ maxElevation: Infinity, rim: 4 }));
 assert.deepEqual(instance.parameters.snapshot(), before, "Invalid configuration is atomic");
-assert.equal(createCeramicMaterial({ rim: 5 }).parameters.get(2), 5);
+assert.equal(createCeramicMaterial({ rim: 5 }).parameters.get(24), 5);
 console.log(
   "PASS: React-free Core lifecycle, independent hosts, committed configuration, failure cleanup and unified material instances.",
 );

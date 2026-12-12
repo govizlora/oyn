@@ -25,7 +25,7 @@ fn noise(id: vec2i, seed: u32) -> vec4f {
 // supplies no new impulse. A stroke influences its whole swept segment.
 fn wake(pos:vec2f, t:f32) -> vec2f {
   var push = vec2f(0);
-  var mask = u32(frame.geometry.w);
+  var mask = u32(params.exitPigment.w);
   while (mask != 0u) {
     let j = firstTrailingBit(mask);
     mask &= mask-1u;
@@ -51,7 +51,7 @@ fn wake(pos:vec2f, t:f32) -> vec2f {
   let p = in.local - halfSize;
   let t = params.pigmentTime.w;
   let exit = params.exitPigment.x;
-  let r = clamp(frame.geometry.x, 0.0, min(halfSize.x, halfSize.y));
+  let r = clamp(params.exitPigment.z, 0.0, min(halfSize.x, halfSize.y));
   let feather = clamp(min(halfSize.x, halfSize.y)*0.78, 5.0, 24.0);
   if (any(abs(p) > halfSize + feather + 52.0 + exit * ${flight}.0)) { return vec4f(0); }
   let field = wake(in.local+in.card.xy,t)*(1.0-exit);

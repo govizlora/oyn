@@ -19,11 +19,11 @@ const finishes = { satin: 0, polymer: 1, polished: 2, glass: 3 } as const;
 const shader = /* wgsl */ `
 ${frameWGSL}
 ${roundedRectWGSL}
-struct Params { pigment:vec4f, profile:vec4f }
+struct Params { pigment:vec4f, profile:vec4f, lamp:vec3f, radius:f32 }
 @group(0) @binding(1) var<uniform> params:Params;
 @fragment fn finish(v:VertexOut)->@location(0) vec4f{
   let h=v.card.zw*0.5; let p=v.local-h;
-  let r=min(frame.geometry.x,min(h.x,h.y));
+  let r=min(params.radius,min(h.x,h.y));
   let field=roundedRectField(p,h,r);
   let d=field.z;
   let aa=max(fwidth(d),0.45);
@@ -44,7 +44,7 @@ struct Params { pigment:vec4f, profile:vec4f }
   let barrel=vec2f(uv.x/max(0.12,sqrt(max(0.0,1.0-uv.x*uv.x))),0);
   let faceSlope=select(dome*crown,barrel,params.profile.w>0.0);
   let normal=normalize(vec3f(outward*slope+faceSlope,1.0));
-  let light=normalize(vec3f(frame.viewportLight.zw-v.local,frame.geometry.w));
+  let light=normalize(vec3f(params.lamp.xy-v.local,params.lamp.z));
   let side=(1.0-smoothstep(0.0,max(0.5,depth*.31),-d))*max(0.0,outward.y)*select(0.0,1.0,depth>0.0);
   let incidence=max(dot(normal,light),0.0);
   let reflected=reflect(-light,normal);
@@ -78,7 +78,8 @@ struct Params { pigment:vec4f, profile:vec4f }
 
 export const machined: Material<MachinedProps> = {
   create(initial) {
-    const parameters = createParameters([0, 0, 0, 0, 0, 0, 0, 0]);
+    const lamp = 8;
+    const parameters = createParameters(Array(lamp + 4).fill(0));
     function update({
       color = "#dadbdd",
       finish = "satin",
@@ -116,7 +117,7 @@ export const machined: Material<MachinedProps> = {
       );
     return {
       shader,
-      parameters,
+      parameters: parameters.view,
       passes: ["finish"],
       update,
       measurePadding(w, h) {
@@ -125,18 +126,18 @@ export const machined: Material<MachinedProps> = {
       },
       bind(context) {
         const { element } = context,
-          light = pointerLight(context);
+          light = pointerLight(context, parameters, lamp);
         let radius = "0px";
         return {
           measure() {
             radius = getComputedStyle(element).borderTopLeftRadius;
           },
           frame(f) {
-            const [x, y, z] = light(f, padding(f.width, f.height));
+            light(f, padding(f.width, f.height));
             const r =
               parseFloat(radius) *
-              (radius.endsWith("%") ? Math.min(f.width, f.height) / 100 : 1);
-            return [x, y, r, z];
+                (radius.endsWith("%") ? Math.min(f.width, f.height) / 100 : 1);
+            parameters.writeSample(lamp + 3, r);
           },
         };
       },
