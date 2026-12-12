@@ -218,14 +218,14 @@ try {
   await instrument.getByRole("button", { name: "Take 1" }).tap();
   assert.equal(await instrument.locator(".annotation code").innerText(), "<button>");
   const samples = page.getByRole("region", { name: "Component samples" });
-  assert.equal(await samples.locator("figure").count(), 5);
+  const sampleLinks = await samples.locator(".gallery-link").evaluateAll(links => links.map(link => link.pathname));
   const favorite = samples.getByRole("button", { name: "Favorite" });
   await favorite.tap();
   assert.equal(await favorite.getAttribute("aria-pressed"), "true");
   await favorite.tap();
   assert.equal(await favorite.getAttribute("aria-pressed"), "false");
-  await samples.locator(".sample-card").scrollIntoViewIfNeeded();
-  await samples.locator(".sample-card[data-oyn-active]").waitFor();
+  await samples.locator(".gallery-demo [data-oyn-card]").scrollIntoViewIfNeeded();
+  await samples.locator(".gallery-demo [data-oyn-card][data-oyn-active]").waitFor();
   assert.ok(await samples.locator("code span").count() > 1);
   await samples.getByRole("tab", { name: "03" }).tap();
   assert.ok(await samples.getByRole("tabpanel", { name: "03" }).isVisible());
@@ -248,6 +248,7 @@ try {
     "Getting started",
   );
   await reader.getByRole("link", { name: "Explore components" }).click();
+  assert.deepEqual(await reader.locator(".gallery-link").evaluateAll(links => links.map(link => link.pathname)), sampleLinks);
   await reader.getByRole("link", { name: "Button", exact: true }).click();
   assert.equal(
     await reader.locator('link[rel="canonical"]').getAttribute("href"),

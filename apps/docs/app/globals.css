@@ -50,21 +50,15 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .home-actions, .docs-links, .follow-links { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
 .follow-link { border-radius: 50%; }
 .follow-icon { width: 1.125rem; height: 1.125rem; }
-.sample-gallery { width: min(100%, 48rem); margin-block: clamp(4rem,10vw,8rem); }
+.sample-gallery { width: min(100%, 46rem); margin-block: clamp(4rem,10vw,8rem); }
 .sample-theme { display: flex; align-items: center; justify-content: space-between; }
-.sample-theme h2 { margin: 0; font-size: 2rem; letter-spacing: -.04em; }
+.sample-theme h2 { margin: 0; font-size: clamp(2rem,4vw,3rem); letter-spacing: -.045em; }
 .sample-gallery > p { color: var(--muted); margin: .5rem 0 2rem; line-height: 1.5; }
-.sample-grid, .gallery { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.5rem 1rem; }
-.sample, .sample-install { min-width: 0; margin: 0; }
-.sample { text-align: center; }
-.sample-stage { display: grid; place-items: center; min-height: 12rem; margin-bottom: .5rem; border-radius: 24px; }
-.sample-install { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0,1fr); gap: .75rem; }
+.sample-install { margin: 3rem 0 0; display: grid; grid-template-columns: minmax(0,1fr); gap: .75rem; }
 .sample-install .installer { margin: 0; }
 .favorite-button { font-size: 20px; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; }
 .favorite-button[aria-pressed=true] { color: var(--oyn-orange); }
-.sample-card { padding: 1.125rem; text-align: start; border-radius: 16px; }
-.sample-card p { margin: .25rem 0 0; font-size: .875rem; color: var(--muted); }
-.sample-panel { padding-top: .75rem; font: var(--oyn-copy-weight) .75rem/1.5 var(--oyn-mono); }
+.sample-panel { text-align: center; padding-top: .75rem; font: var(--oyn-copy-weight) .75rem/1.5 var(--oyn-mono); }
 
 .guide-layout {
   box-sizing: border-box;
@@ -93,8 +87,10 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .docs-article > h2[id] { scroll-margin-top: 2rem; }
 .docs-links { justify-content: flex-start; margin-top: 2rem; }
 .section-links { display: flex; flex-wrap: wrap; gap: .625rem; }
-.gallery { margin-top: 2rem; gap: 1rem; }
-.gallery-item { display: grid; grid-template-rows: 1fr auto; gap: 6px; min-width: 0; padding: 6px; border-radius: 22px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); margin-top: 2rem; gap: 1rem; }
+.gallery-item { display: grid; margin: 0; min-width: 0; }
+.gallery-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.gallery-shell { display: grid; grid-template-rows: 1fr auto; gap: 6px; min-width: 0; padding: 6px; border-radius: 22px; }
 .gallery-demo, .preview-content, .docs-demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; box-sizing: border-box; min-height: 12rem; padding: 1.5rem 1rem; }
 .gallery-demo > *, .preview-content > * { min-width: 0; }
 .gallery-demo { font-size: .9375rem; }
@@ -104,7 +100,7 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .example-title { margin-right: auto; }
 .example-tabs, .copy-code { block-size: 2.75rem; }
 .example-tabs { font-size: .875rem; line-height: 1.25rem; }
-.sample-stage, .gallery-demo, .example-frame, .docs-demo { --oyn-elevation: -3px; }
+.gallery-demo, .example-frame, .docs-demo { --oyn-elevation: -3px; }
 .example-frame, .docs-demo { border-radius: 22px; }
 .installer { display: grid; gap: .75rem; grid-template-columns: minmax(0,1fr); margin-top: 1rem; }
 .code-recess { border-radius: 28px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .5rem; align-items: start; padding: 6px; }
@@ -120,7 +116,6 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 }
 @media (width < 62rem) {
   .guide-layout { padding-inline: 1.25rem; gap: 2rem; grid-template-columns: 12rem minmax(0,1fr); }
-  .gallery { grid-template-columns: minmax(0,1fr); }
 }
 @media (width < 48rem) {
   .guide-layout { grid-template-columns: minmax(0,1fr); margin-top: 1rem; }
@@ -135,7 +130,6 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
   .example-heading { justify-content: space-between; }
 }
 @media (width < 32rem) {
-  .sample-grid { grid-template-columns: minmax(0,1fr); }
   .main-nav { gap: 0; }
   .nav-link, .project-link { padding-inline: .375rem; }
   .guide-layout { padding-inline: 1rem; }

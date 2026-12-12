@@ -1,10 +1,5 @@
-import { componentsIndex } from "../../../catalog";
 import { pageMeta } from "../../../meta";
-import { Button } from "@/components/ui/oyn/button";
-import { Recess } from "@/components/ui/oyn/recess";
-import { Card } from "@/components/ui/oyn/card";
-import Link from "next/link";
-import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { ComponentGallery } from "../../../component-gallery";
 
 export const metadata = pageMeta(
   "Components · oyn",
@@ -20,29 +15,7 @@ export default function Components() {
         Try the controls here. Open a component for its install command and
         source.
       </p>
-      <div className="gallery">
-        {componentsIndex.map(async ({ href, slug, title }) => {
-          const { default: Demo } = await import(
-            `../../../examples/${slug}.tsx`
-          );
-          return (
-            <Card className="gallery-item" key={slug}>
-              <Recess className="gallery-demo">
-                <Demo />
-              </Recess>
-              <Button
-                render={<Link href={href} />}
-                variant="ghost"
-                aria-label={"Open " + title}
-                className="gallery-link"
-              >
-                {title}
-                <ArrowRight />
-              </Button>
-            </Card>
-          );
-        })}
-      </div>
+      <ComponentGallery />
     </>
   );
 }
