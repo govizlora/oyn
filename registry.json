@@ -57,7 +57,7 @@
       "type": "registry:ui",
       "title": "Ceramic Card",
       "dependencies": [
-        "@oyn/react@0.1.0"
+        "@oyn/react@0.2.0"
       ],
       "registryDependencies": [
         "https://oyn.dev/r/colors.json",
@@ -103,7 +103,7 @@
       "type": "registry:ui",
       "title": "Ceramic Recess",
       "dependencies": [
-        "@oyn/react@0.1.0"
+        "@oyn/react@0.2.0"
       ],
       "registryDependencies": [
         "https://oyn.dev/r/host-ref.json"
@@ -146,7 +146,7 @@
       "type": "registry:ui",
       "title": "Ceramic Switch",
       "dependencies": [
-        "@oyn/react@0.1.0"
+        "@oyn/react@0.2.0"
       ],
       "registryDependencies": [
         "https://oyn.dev/r/colors.json"
@@ -213,8 +213,8 @@
       "type": "registry:lib",
       "title": "Ceramic button surface",
       "dependencies": [
-        "@oyn/core@0.1.0",
-        "@oyn/react@0.1.0"
+        "@oyn/core@0.2.0",
+        "@oyn/react@0.2.0"
       ],
       "registryDependencies": [
         "https://oyn.dev/r/colors.json",
