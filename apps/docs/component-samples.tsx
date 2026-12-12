@@ -4,19 +4,35 @@ import { Button } from "@/components/ui/oyn/button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/oyn/tabs";
 import { StarIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
-import { ceramic, useMaterial } from "@oyn/react";
-import { RecessedCode } from "./code-block";
+import Link from "next/link";
+import { Card } from "@/components/ui/oyn/card";
+import { Recess } from "@/components/ui/oyn/recess";
+import { Switch } from "@/components/ui/oyn/switch";
 import { ThemeSwitch } from "../theme-switch";
 
 const numbers = ["01", "02", "03"];
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  const ref = useMaterial({ material: ceramic });
+function Sample({
+  name,
+  slug,
+  children,
+}: {
+  name: string;
+  slug: string;
+  children: ReactNode;
+}) {
   return (
-    <article ref={ref} className="sample-card">
-      <h2 className="sample-title">{title}</h2>
-      <p className="sample-description">{children}</p>
-    </article>
+    <figure className="sample">
+      <Recess className="sample-stage">{children}</Recess>
+      <figcaption>
+        <Button
+          variant="ghost"
+          render={<Link href={"/components/" + slug + "/"} />}
+        >
+          {name} ↗
+        </Button>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -27,44 +43,55 @@ function FavoriteButton() {
       className="favorite-button"
       aria-label="Favorite"
       aria-pressed={favorite}
-      onClick={() => setFavorite(value => !value)}
+      onClick={() => setFavorite((value) => !value)}
     >
       <StarIcon weight={favorite ? "fill" : "regular"} />
     </Button>
   );
 }
 
-export function ComponentSamples({ code }: { code: ReactNode }) {
+export function ComponentSamples({ install }: { install: ReactNode }) {
   return (
     <section aria-label="Component samples" className="sample-gallery">
-      <div className="sample-theme"><ThemeSwitch /></div>
+      <div className="sample-theme">
+        <h2>Try Ceramic</h2>
+        <ThemeSwitch />
+      </div>
+      <p>
+        Native HTML handles input. WebGPU draws the surfaces and reflections.
+      </p>
       <div className="sample-grid">
-        <figure className="sample">
-          <Button>Button</Button>
-          <figcaption>Button · Ceramic</figcaption>
-        </figure>
-        <figure className="sample">
+        <Sample name="Button" slug="button">
           <FavoriteButton />
-          <figcaption>Icon button · Ceramic</figcaption>
-        </figure>
-        <figure className="sample">
+        </Sample>
+        <Sample name="Switch" slug="switch">
+          <Switch aria-label="Monitoring" defaultChecked />
+        </Sample>
+        <Sample name="Tabs" slug="tabs">
           <Tabs defaultValue="01" className="sample-tabs">
             <TabsList aria-label="Samples">
-              {numbers.map(n => <TabsTab key={n} value={n} className="sample-tab">{n}</TabsTab>)}
+              {numbers.map((n) => (
+                <TabsTab key={n} value={n}>
+                  {n}
+                </TabsTab>
+              ))}
             </TabsList>
-            {numbers.map(n => <TabsPanel key={n} className="sample-panel" value={n}>Sample {n}</TabsPanel>)}
+            {numbers.map((n) => (
+              <TabsPanel key={n} className="sample-panel" value={n}>
+                Take {n}
+              </TabsPanel>
+            ))}
           </Tabs>
-          <figcaption>Tabs · Ceramic</figcaption>
+        </Sample>
+        <Sample name="Card" slug="card">
+          <Card className="sample-card">
+            Field notes<p>Morning rain · 03:28</p>
+          </Card>
+        </Sample>
+        <figure className="sample-install">
+          <figcaption>Install Tabs</figcaption>
+          {install}
         </figure>
-        <figure className="sample">
-          <Card title="Field notes">Soft light on ceramic.</Card>
-          <figcaption>Card · Ceramic</figcaption>
-        </figure>
-        <figure className="sample">
-          <RecessedCode className="sample-code">{code}</RecessedCode>
-          <figcaption>Recess · Ceramic</figcaption>
-        </figure>
-        <div className="sample-placeholder" aria-hidden="true">···</div>
       </div>
     </section>
   );

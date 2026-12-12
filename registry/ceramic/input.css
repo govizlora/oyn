@@ -1,0 +1,41 @@
+@layer oyn {
+  [data-oyn-input] {
+    --oyn-radius: 12px;
+    transition: --oyn-elevation 120ms ease-out;
+  }
+  @media (hover: hover) {
+    [data-oyn-input]:has(:where(:enabled):hover) {
+      --oyn-elevation: -7px;
+    }
+  }
+  [data-oyn-input]:focus-within {
+    --oyn-elevation: -9px;
+  }
+  [data-oyn-input]:has(:enabled:active) {
+    --oyn-elevation: -12px;
+  }
+  [data-oyn-field] {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-inline-size: 0;
+    padding: 0.7em 1em;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  [data-oyn-field]:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  [data-oyn-field]:disabled {
+    opacity: 0.55;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-oyn-input] {
+      transition: none;
+    }
+  }
+}

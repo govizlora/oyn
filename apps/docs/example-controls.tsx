@@ -1,8 +1,8 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Tabs, TabsPanel, TabsTab, TabsList } from "@/components/ui/oyn/tabs";
-import { CodeBlock, RecessedCode } from "./code-block";
-import { Recess } from "./recess";
+import { Recess } from "@/components/ui/oyn/recess";
+import { CodeBlock, CopyButton, RecessedCode } from "./code-block";
 
 export function ExampleTabs({
   label,
@@ -17,17 +17,8 @@ export function ExampleTabs({
   code: ReactNode;
   children: ReactNode;
 }) {
-  const [copyLabel, setCopyLabel] = useState("Copy code");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(source);
-      setCopyLabel("Copied");
-    } catch {
-      setCopyLabel("Select code to copy");
-    }
-  }
   return (
-    <Tabs defaultValue="preview">
+    <Tabs defaultValue="preview" className="example">
       <div className="example-heading">
         {title && (
           <h2
@@ -41,21 +32,13 @@ export function ExampleTabs({
           <TabsTab value="preview">Preview</TabsTab>
           <TabsTab value="code">Code</TabsTab>
         </TabsList>
+        <CopyButton read={() => source} />
       </div>
-      <Recess className={title ? "compact-example-frame" : "example-frame"}>
-        <TabsPanel value="preview" className="preview-panel" keepMounted>
+      <Recess className="example-frame">
+        <TabsPanel value="preview" keepMounted>
           <div className="preview-content">{children}</div>
         </TabsPanel>
         <TabsPanel value="code" className="source-panel">
-          <button
-            className="example-copy"
-            type="button"
-            onClick={copy}
-            onBlur={() => setCopyLabel("Copy code")}
-            aria-live="polite"
-          >
-            {copyLabel}
-          </button>
           <CodeBlock className="source-code">{code}</CodeBlock>
         </TabsPanel>
       </Recess>
@@ -68,20 +51,36 @@ export function InstallCommandPicker({
 }: {
   commands: { name: string; code: ReactNode }[];
 }) {
-  const [index, setIndex] = useState(0);
+  const [manager, select] = useState("npm");
+  useEffect(() => {
+    try {
+      const name = localStorage.getItem("oyn.manager");
+      if (name && commands.some((c) => c.name === name)) select(name);
+    } catch {}
+  }, [commands]);
   return (
-    <div>
-      <select
-        className="package-manager"
-        aria-label="Package manager"
-        value={commands[index].name}
-        onChange={(event) => setIndex(event.currentTarget.selectedIndex)}
+    <div className="installer">
+      <Tabs
+        value={manager}
+        onValueChange={(value) => {
+          if (!value) return;
+          select(value);
+          try {
+            localStorage.setItem("oyn.manager", value);
+          } catch {}
+        }}
       >
-        {commands.map(({ name }) => (
-          <option key={name}>{name}</option>
-        ))}
-      </select>
-      <RecessedCode>{commands[index].code}</RecessedCode>
+        <TabsList aria-label="Package manager" className="example-tabs">
+          {commands.map(({ name }) => (
+            <TabsTab key={name} value={name}>
+              {name}
+            </TabsTab>
+          ))}
+        </TabsList>
+      </Tabs>
+      <RecessedCode>
+        {commands.find((c) => c.name === manager)?.code}
+      </RecessedCode>
     </div>
   );
 }

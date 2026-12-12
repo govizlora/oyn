@@ -1,6 +1,5 @@
 import type { Material, SurfaceInputs } from "@oyn/core";
 import type { FinishProps } from "./finish";
-import { ceramic } from "@oyn/materials";
 import { bindDisc } from "./turn-disc";
 import { orange } from "./display-wave";
 import { createEngine, createSurface } from "@oyn/core";
@@ -32,11 +31,6 @@ export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
     focusOptions,
   );
   clean.push(() => focusMode.abort());
-  if (root.classList.contains("recorder-demo")) {
-    for (const selector of [".mode-track", ".mode-thumb"]) {
-      clean.push(createSurface(engine, { material: ceramic }).bind($(selector)));
-    }
-  }
   const pitch =
     ((parseFloat(getComputedStyle($(".housing")).getPropertyValue("--pitch")) ||
       0) *
@@ -51,6 +45,7 @@ export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
     let surface: ReturnType<typeof createSurface<P>>;
     let off: (() => void) | void;
     register(
+      el,
       (visible) => {
         if (visible && !off && !engine.failed) {
           surface = createSurface(engine, { material, props });

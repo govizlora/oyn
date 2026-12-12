@@ -1,5 +1,6 @@
-import { Article } from "../../article";
-import { pageMeta } from "../../meta";
+import { Button } from "@/components/ui/oyn/button";
+import Link from "next/link";
+import { pageMeta } from "../../../meta";
 export const metadata = pageMeta(
   "About oyn — WebGPU materials for native HTML",
   "Explore Ceramic and Particle, two WebGPU materials for native HTML elements. Use oyn with plain DOM or React.",
@@ -7,11 +8,12 @@ export const metadata = pageMeta(
 );
 export default function About() {
   return (
-    <Article>
+    <>
       <h1>UI you can feel</h1>
       <p>
-        <span className="brand-name">oyn</span> brings WebGPU materials to native HTML. A button keeps its text,
-        keyboard focus, and click behavior while a shader draws its surface. Use
+        <span className="brand-name">oyn</span> brings WebGPU materials to
+        native HTML. A button keeps its text, keyboard focus, and click behavior
+        while a shader draws its surface. Use{" "}
         <span className="brand-name">oyn</span> with plain DOM or React.
       </p>
       <h2>Materials</h2>
@@ -26,13 +28,12 @@ export default function About() {
           ready.
         </dd>
       </dl>
-      <p>
-        <span className="brand-name">oyn</span> is a work in progress. <a href="/">Try the Ceramic study</a>, or
-        <a href="https://github.com/govizlora/oyn">
-          explore the source on GitHub
-        </a>
-        .
-      </p>
-    </Article>
+      <div className="docs-links">
+        <Button render={<Link href="/" />}>Try the recorder</Button>
+        <Button render={<a href="https://github.com/govizlora/oyn" />}>
+          View on GitHub ↗
+        </Button>
+      </div>
+    </>
   );
 }

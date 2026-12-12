@@ -1,5 +1,5 @@
 export function createInspection(root: HTMLElement, signal: AbortSignal) {
-  type Entry = { show: (visible: boolean) => void; target?: HTMLElement; caption?: [string, string] };
+  type Entry = { face: HTMLElement; show: (visible: boolean) => void; target?: HTMLElement; caption?: [string, string] };
   const entries: Entry[] = [];
   const mode = root.querySelector<HTMLInputElement>(".mode input")!;
   const note = root.querySelector<HTMLElement>(".annotation")!;
@@ -9,16 +9,27 @@ export function createInspection(root: HTMLElement, signal: AbortSignal) {
     inspecting = false;
   function drawLeader() {
     if (!selected?.target) return;
-    const a = selected.target.getBoundingClientRect();
+    const a = selected.face.getBoundingClientRect();
     const b = note.getBoundingClientRect();
     const origin = path.ownerSVGElement!.getBoundingClientRect();
     const x = a.left + a.width / 2 - origin.left;
     const y = a.top + a.height / 2 - origin.top;
-    const end = b.left - origin.left - 4;
-    const bottom = b.top + b.height / 2 - origin.top;
-    const bend = Math.min(24, Math.abs(bottom - y));
-    const elbow = end > x ? end - bend : end + bend;
-    path.setAttribute("d", `M${x} ${y} L${elbow} ${bottom} H${end}`);
+    // Land perpendicular to the label, with a 45° shoulder.
+    const below = b.top >= housing.getBoundingClientRect().bottom;
+    const endX = b.left - origin.left + (below ? b.width / 2 : -14);
+    const endY = b.top - origin.top + (below ? -12 : b.height / 2);
+    const dx = endX - x;
+    const dy = endY - y;
+    const bevel = Math.min(
+      Math.abs(below ? dx : dy),
+      Math.max(0, (below ? dy : dx) - 24),
+    );
+    const elbowX = endX - Math.sign(dx) * bevel;
+    const elbowY = endY - Math.sign(dy) * bevel;
+    const route = below
+      ? `H${elbowX} L${endX} ${y + bevel} V${endY}`
+      : `V${elbowY} L${x + bevel} ${endY} H${endX}`;
+    path.setAttribute("d", `M${x} ${y} ${route}`);
   }
   function refresh(target: EventTarget | null) {
     const next =
@@ -72,9 +83,12 @@ export function createInspection(root: HTMLElement, signal: AbortSignal) {
     { signal },
   );
   window.addEventListener("resize", drawLeader, { signal });
-  return (show: Entry["show"], target?: HTMLElement, caption?: [string, string]) => {
+  housing.addEventListener("transitionend", event => {
+    if (event.propertyName === "translate") drawLeader();
+  }, { signal });
+  return (face: HTMLElement, show: Entry["show"], target?: HTMLElement, caption?: [string, string]) => {
     if (target) target.dataset.inspectPart = "";
-    entries.push({ show, target, caption });
+    entries.push({ face, show, target, caption });
     show(true);
   };
 }

@@ -1,0 +1,75 @@
+@layer oyn {
+  [data-oyn-switch] {
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+    flex: none;
+  }
+  [data-oyn-switch-input] {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  [data-oyn-switch-track] {
+    --oyn-elevation: -5px;
+    display: block;
+    box-sizing: border-box;
+    width: 48px;
+    padding: 4px;
+    border-radius: 15px;
+    background: color-mix(in srgb, currentColor 15%, transparent);
+  }
+  [data-oyn-switch-thumb] {
+    --oyn-elevation: 4px;
+    --oyn-surface-color: light-dark(var(--oyn-ceramic-white), var(--oyn-ceramic-black));
+    display: block;
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+  }
+  [data-oyn-switch-thumb]:not([data-oyn-active]) {
+    background: var(--oyn-surface-color);
+  }
+  [data-oyn-switch-input]:checked + [data-oyn-switch-track] {
+    background: var(--oyn-switch-on, var(--oyn-primary));
+  }
+  [data-oyn-switch]:has(:checked) [data-oyn-switch-thumb] {
+    transform: translateX(18px);
+  }
+  [data-oyn-switch]:dir(rtl):has(:checked) [data-oyn-switch-thumb] {
+    transform: translateX(-18px);
+  }
+  @media (hover: hover) {
+    [data-oyn-switch]:has(:enabled:hover) [data-oyn-switch-thumb] {
+      --oyn-elevation: 8px;
+    }
+  }
+  [data-oyn-switch]:has(:focus-visible) [data-oyn-switch-thumb] {
+    --oyn-elevation: 8px;
+  }
+  [data-oyn-switch]:has(:enabled:active) [data-oyn-switch-thumb] {
+    --oyn-elevation: 1px;
+  }
+  [data-oyn-switch-input]:focus-visible + [data-oyn-switch-track] {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  [data-oyn-switch-input]:disabled {
+    cursor: default;
+  }
+  [data-oyn-switch-input]:disabled + [data-oyn-switch-track] {
+    opacity: 0.5;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-oyn-switch-thumb] {
+      transition:
+        transform 180ms ease-out,
+        --oyn-elevation 100ms ease-out;
+    }
+  }
+}

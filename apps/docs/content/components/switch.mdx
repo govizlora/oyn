@@ -1,0 +1,26 @@
+---
+title: Switch
+description: Toggle a setting with a raised thumb in a recessed track.
+---
+
+<ComponentExample name="switch" />
+
+## Installation
+
+<InstallCommand item="switch" />
+
+## Usage
+
+Wrap the switch in a label or supply an accessible name. Press Space to toggle it. Use `defaultChecked` for the starting state, or pair `checked` with `onChange` to control it.
+
+<ComponentExample name="switch-disabled" title="Disabled" />
+
+## Track color
+
+The checked track uses the same `--oyn-primary` color as the primary Button. Set `--oyn-switch-on` on a parent to change just the switches inside it. The recorder uses this orange:
+
+```css
+.recorder {
+  --oyn-switch-on: #ff601a;
+}
+```

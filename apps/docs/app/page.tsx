@@ -1,6 +1,8 @@
+import { Button } from "@/components/ui/oyn/button";
+import Link from "next/link";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { HighlightedCode } from "../highlighted-code";
+import { InstallCommand } from "../component-example";
 import { ComponentSamples } from "../component-samples";
 import { profiles } from "../project-profiles";
 import { Recorder } from "../recorder";
@@ -11,7 +13,10 @@ export const metadata = pageMeta(
   "/",
 );
 export default async function Home() {
-  const markup = await readFile(resolve(process.cwd(), "recorder/instrument.html"), "utf8");
+  const markup = await readFile(
+    resolve(process.cwd(), "recorder/instrument.html"),
+    "utf8",
+  );
   return (
     <>
       <script
@@ -34,29 +39,41 @@ export default async function Home() {
         <h1 className="home-wordmark">
           <span className="visually-hidden">oyn</span>
         </h1>
-        <p className="home-tagline">
-          UI you can feel.
-        </p>
-        <p className="home-prose home-intro">
-          This is a working recorder. Your UI can look like this, too.
+        <p className="home-tagline">UI you can feel.</p>
+        <p className="home-intro">
+          Move your pointer to shift the light, or press record to make a take.
         </p>
         <Recorder markup={markup} />
-        <p className="home-prose">
-          It works with any project. To use it, just remove the element’s{" "}
-          <del className="css-property">background</del> and{" "}
-          <del className="css-property">border</del>, add any <span className="brand-name">oyn</span> material, and see the magic.
-        </p>
-        <ComponentSamples code={<HighlightedCode lang="bash">{'echo "Hello, world!"'}</HighlightedCode>} />
+        <div className="home-actions">
+          <Button variant="primary" render={<Link href="/docs/" />}>
+            Get started →
+          </Button>
+          <Button render={<Link href="/docs/#existing" />}>
+            Use with existing UI
+          </Button>
+        </div>
+        <ComponentSamples install={<InstallCommand item="tabs" />} />
         <footer className="home-footer">
-          <div className="sample-ending">
-            <p className="footer-message">More coming.</p>
-            <p className="footer-follow">Follow us <span aria-hidden="true">↓</span></p>
-          </div>
           <nav aria-label="Follow oyn" className="follow-links">
             {profiles.map(({ name, href, label, path }) => (
-              <a key={name} href={href} aria-label={label} className="follow-link">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="follow-icon"><path d={path} /></svg>
-              </a>
+              <Button
+                key={name}
+                size="icon-lg"
+                render={
+                  <a href={href} target="_blank" rel="noopener noreferrer" />
+                }
+                aria-label={label}
+                className="follow-link"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  className="follow-icon"
+                >
+                  <path d={path} />
+                </svg>
+              </Button>
             ))}
           </nav>
         </footer>

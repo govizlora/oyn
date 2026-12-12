@@ -1,18 +1,32 @@
 ## Ceramic
 
-### Shape and interaction
+### Relief and grouping
 
-Set `--oyn-elevation` on the host to a CSS length. Ceramic registers it as a non-inherited property and reads the current value on each draw. Measure elevation from the surrounding surface in CSS pixels. Positive values raise the face, zero sits flush and negative values form a recess. Scale corner radius with the control and subtract the inset for nested corners.
+Set `--oyn-elevation` on the host. Ceramic registers a non-inherited CSS length and samples it on each draw. Zero is the surrounding plane. Choose the sign by the surface’s role:
 
-On a recessed surface, `insetWallWidth` sets the horizontal distance in CSS pixels from the opening to the flat floor. Deeper presses steepen the wall within that width. The wall is steepest at the opening and follows a rational curve into the flat floor. Set `pointerGlowStrength` to 0 to turn off all three moving reflections. Increasing recess depth changes the wall normals and lamp distance. The flat floor keeps its pigment color.
+- **Raised** — things you can pick up or press, like a card or button. A raised face catches light where a flat interface might use a brighter fill.
+- **Recessed** — places that hold content, like a text field, code well or control track. Use negative elevation where a light theme would usually darken the background.
+- **Flush** — labels and quiet actions that share the surrounding plane.
+
+Nest opposite reliefs with a uniform 4–8 px gap. A 20 px outer radius and 6 px inset give the inner face a 14 px radius. Scale the radius with the part when resizing. Let the shoulder and shadow define the edge. Reserve outlines for keyboard focus and contrast fallbacks.
+
+### Interaction
+
+Only actionable parts change elevation on hover, keyboard focus and press. Keep a passive card or well at its resting height, even while a control inside it moves. Moving light can still change the reflection.
 
 | Control | At rest | Hover or keyboard focus | Held down |
 | --- | --- | --- | --- |
 | Primary and Secondary Button | Raised | Lifts | Uses the pressed height |
 | Ghost Button and unselected Side Nav item | Flush | Uses the hover height | Uses the pressed height |
 | Selected Side Nav item | Raised Secondary or Primary face | Lifts | Uses the pressed height |
+| Input | Recessed | Deepens | Deepens further |
+| Switch | Raised thumb in a recessed track | Thumb lifts | Thumb presses toward the track |
 
 The browser’s `:active` state sets the pressed height. Releasing the button redirects the transition immediately, even during a quick click. Keep keyboard focus visible.
+
+### Profile
+
+`rim` controls the raised shoulder width. On a recess, `insetWallWidth` sets the horizontal distance from the opening to the flat floor. The wall is steepest at the opening and follows a rational curve into the floor. Greater depth changes the wall normals and lamp distance while the floor keeps its pigment.
 
 ### Finish and light
 

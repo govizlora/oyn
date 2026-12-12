@@ -14,7 +14,10 @@ export function Header() {
     const controller = new AbortController();
     async function loadStars() {
       try {
-        const response = await fetch(`https://api.github.com/repos/${repository}`, { signal: controller.signal });
+        const response = await fetch(
+          `https://api.github.com/repos/${repository}`,
+          { signal: controller.signal },
+        );
         if (!response.ok) return;
         const { stargazers_count: count } = await response.json();
         if (Number.isSafeInteger(count) && count >= 0) setStars(count);
@@ -27,15 +30,15 @@ export function Header() {
   }, []);
   return (
     <header className="site-header">
-      <nav
-        aria-label="Main navigation"
-        className="main-nav"
-      >
-        <Link
-          href="/"
+      <nav aria-label="Main navigation" className="main-nav">
+        <Button
+          variant="ghost"
+          render={<Link href="/" />}
           aria-label="oyn home"
-          className="header-wordmark"
-        />
+          className="brand-link"
+        >
+          <span className="header-wordmark" />
+        </Button>
         {[
           ["Docs", "/docs/"],
           ["Components", "/components/"],
@@ -49,7 +52,7 @@ export function Header() {
           return (
             <Button
               key={href}
-              variant="ghost"
+              variant={current ? "secondary" : "ghost"}
               render={<Link href={href} />}
               aria-current={current}
               className="nav-link"
@@ -66,16 +69,30 @@ export function Header() {
             <Button
               key={name}
               variant="ghost"
-              render={<a href={href} />}
-              aria-label={name === "GitHub"
-                ? `Star oyn on GitHub${stars === null ? "" : `, ${stars} stars`}`
-                : label}
+              render={
+                <a href={href} target="_blank" rel="noopener noreferrer" />
+              }
+              aria-label={
+                name === "GitHub"
+                  ? `Star oyn on GitHub${stars === null ? "" : `, ${stars} stars`}`
+                  : label
+              }
               className="project-link"
             >
-              <svg viewBox="0 0 24 24" fill="currentColor" className="project-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="project-icon"
+                aria-hidden="true"
+              >
                 <path d={path} />
               </svg>
-              {name === "GitHub" && stars !== null && stars.toLocaleString("en", { notation: "compact", maximumFractionDigits: 1 })}
+              {name === "GitHub" &&
+                stars !== null &&
+                stars.toLocaleString("en", {
+                  notation: "compact",
+                  maximumFractionDigits: 1,
+                })}
             </Button>
           ))}
         </nav>

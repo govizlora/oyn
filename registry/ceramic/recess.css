@@ -1,0 +1,12 @@
+@layer oyn {
+  [data-oyn-recess] {
+    --oyn-elevation: -5px;
+    box-sizing: border-box;
+    min-width: 0;
+    border-radius: var(--oyn-radius, 16px);
+    background: color-mix(in srgb, currentColor 3%, transparent);
+  }
+  [data-oyn-recess]:not([data-oyn-active]) {
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
+}

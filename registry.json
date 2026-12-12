@@ -82,6 +82,89 @@
       ]
     },
     {
+      "name": "link",
+      "type": "registry:ui",
+      "title": "Link",
+      "files": [
+        {
+          "path": "registry/ceramic/link.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/link.tsx"
+        },
+        {
+          "path": "registry/ceramic/link.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/link.css"
+        }
+      ]
+    },
+    {
+      "name": "recess",
+      "type": "registry:ui",
+      "title": "Ceramic Recess",
+      "dependencies": [
+        "@oyn/react@0.1.0"
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/host-ref.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/recess.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/recess.tsx"
+        },
+        {
+          "path": "registry/ceramic/recess.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/recess.css"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "Ceramic Input",
+      "registryDependencies": [
+        "https://oyn.dev/r/recess.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/input.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/input.tsx"
+        },
+        {
+          "path": "registry/ceramic/input.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/input.css"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Ceramic Switch",
+      "dependencies": [
+        "@oyn/react@0.1.0"
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/colors.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/switch.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/switch.tsx"
+        },
+        {
+          "path": "registry/ceramic/switch.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/switch.css"
+        }
+      ]
+    },
+    {
       "name": "tabs",
       "type": "registry:ui",
       "title": "Ceramic Tabs",
