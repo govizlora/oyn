@@ -1,6 +1,6 @@
 {
   "name": "@oyn/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -20,8 +20,8 @@
     "build": "rm -rf dist && tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@oyn/core": "0.1.0",
-    "@oyn/materials": "0.1.0"
+    "@oyn/core": "0.2.0",
+    "@oyn/materials": "0.2.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"
