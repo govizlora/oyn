@@ -31,4 +31,10 @@ The [oyn website](https://oyn.dev/) lives in `apps/docs/`. Its Next.js App Route
 pages use the public oyn packages. Run `npm run build:site` to export the homepage,
 guides and component examples to `apps/docs/out/` for Vercel.
 
-Run `npm run dev:lab` in a second terminal to open the internal [Surface Lab](http://127.0.0.1:7457/) in `apps/lab/`. Use [Component Lab](http://127.0.0.1:7457/component-lab/) to tune Button variants and preview Card at two sizes. **Save as defaults** writes the selected component’s settings to the registry. Surface Lab saves the shared button heights, material and palette. The registry reads its button heights from `registry/ceramic/button-preset.ts`. Commit the changes and deploy the website to publish them.
+## Material Lab
+
+With the local `apps/lab/` workspace installed, run `npm run dev:lab` and open
+[Material Lab](http://127.0.0.1:7457/). **Save as default** writes only the selected
+preset: Ceramic to `packages/materials/src/ceramic/finish-defaults.ts`, Button or
+Card to its registry preset, and Palette to `registry/ceramic/colors.css`.
+Sample geometry, pigments, background and light placement stay in the browser.

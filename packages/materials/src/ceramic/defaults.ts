@@ -1,5 +1,5 @@
 import { ceramicLightDefaults } from "./lighting.js";
-import defaults from "./defaults.json" with { type: "json" };
+import defaults from "./finish-defaults.js";
 
 /** Tuned defaults based on the GPU Surfaces story. */
 export const ceramicDefaults = Object.freeze({

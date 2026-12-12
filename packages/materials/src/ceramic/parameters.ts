@@ -1,5 +1,5 @@
 import { resolveLight, type CeramicLight } from "./lighting.js";
-import defaults from "./defaults.json" with { type: "json" };
+import defaults from "./finish-defaults.js";
 
 export type CeramicOptions = {
   /** Fraction toward white or black per pixel of signed elevation, in [0, 1]. */

@@ -1,6 +1,6 @@
 import type { CeramicSettings } from "./parameters.js";
 import { SHADOW } from "./optics.js";
-import defaults from "./defaults.json" with { type: "json" };
+import defaults from "./finish-defaults.js";
 
 const shadowKeys = [
   "shadowLightHeight",
