@@ -1,7 +1,7 @@
 "use client";
 
 import { FolderIcon, HouseIcon, StarIcon } from "@phosphor-icons/react";
-import { SideNav, SideNavItem } from "@/components/ui/oyn/side-nav";
+import { SideNav, SideNavItem } from "@registry/ceramic/side-nav";
 
 export default function SideNavWithLoadingState() {
   return (

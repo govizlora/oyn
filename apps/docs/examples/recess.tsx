@@ -1,4 +1,4 @@
-import { Recess } from "@/components/ui/oyn/recess";
+import { Recess } from "@registry/ceramic/recess";
 
 export default function RecessDemo() {
   return (

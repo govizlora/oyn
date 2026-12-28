@@ -4,6 +4,13 @@ import { origin } from "./meta";
 import { HighlightedCode } from "./highlighted-code";
 import { ExampleTabs, InstallCommandPicker } from "./example-controls";
 
+export async function readExampleSource(file: string) {
+  const source = await readFile(join(process.cwd(), file), "utf8");
+  return source
+    .trimEnd()
+    .replaceAll(/(from\s+["'])@registry\/ceramic\//g, "$1@/components/ui/oyn/");
+}
+
 export async function ComponentExample({
   name,
   title,
@@ -11,11 +18,10 @@ export async function ComponentExample({
   name: string;
   title?: string;
 }) {
-  const [{ default: Demo }, text] = await Promise.all([
+  const [{ default: Demo }, source] = await Promise.all([
     import(`./examples/${name}.tsx`),
-    readFile(join(process.cwd(), "examples", name + ".tsx"), "utf8"),
+    readExampleSource(`examples/${name}.tsx`),
   ]);
-  const source = text.trimEnd();
   return (
     <ExampleTabs
       label={name.replaceAll("-", " ") + " example"}

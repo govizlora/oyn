@@ -1,6 +1,6 @@
-import { pageMeta } from "../../../../meta";
-import { ComponentExample } from "../../../../component-example";
-import { Button } from "@/components/ui/oyn/button";
+import { pageMeta } from "@/meta";
+import { ComponentExample } from "@/component-example";
+import { Button } from "@registry/ceramic/button";
 import Link from "next/link";
 
 export const metadata = pageMeta(

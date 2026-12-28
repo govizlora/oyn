@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/oyn/button";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/oyn/tabs";
+import { Button } from "@registry/ceramic/button";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@registry/ceramic/tabs";
 import { StarIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 const numbers = ["01", "02", "03"];

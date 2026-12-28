@@ -1,4 +1,4 @@
-import { Input } from "@/components/ui/oyn/input";
+import { Input } from "@registry/ceramic/input";
 
 export default function InputDemo() {
   return (

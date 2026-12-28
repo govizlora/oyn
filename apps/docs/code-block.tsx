@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { Button } from "@/components/ui/oyn/button";
-import { Recess } from "@/components/ui/oyn/recess";
+import { Button } from "@registry/ceramic/button";
+import { Recess } from "@registry/ceramic/recess";
 import { Check, Copy, Warning } from "@phosphor-icons/react";
 
 export function CopyButton({ read }: { read: () => string }) {
@@ -48,7 +48,7 @@ export function RecessedCode(props: ComponentProps<"pre">) {
   return (
     <Recess className="code-recess">
       <CodeBlock {...props} ref={ref} />
-      <CopyButton read={() => ref.current?.textContent ?? ""} />
+      <CopyButton read={() => ref.current?.innerText ?? ""} />
     </Recess>
   );
 }

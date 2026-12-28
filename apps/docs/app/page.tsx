@@ -1,12 +1,12 @@
-import { Button } from "@/components/ui/oyn/button";
+import { Button } from "@registry/ceramic/button";
 import Link from "next/link";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { InstallCommand } from "../component-example";
-import { ComponentSamples } from "../component-samples";
-import { profiles } from "../project-profiles";
-import { Recorder } from "../recorder";
-import { pageMeta } from "../meta";
+import { InstallCommand } from "@/component-example";
+import { ComponentSamples } from "@/component-samples";
+import { profiles } from "@/project-profiles";
+import { Recorder } from "@/recorder";
+import { pageMeta } from "@/meta";
 export const metadata = pageMeta(
   "oyn — Native HTML UI with GPU-rendered materials",
   "oyn brings WebGPU materials to native HTML elements. The DOM handles layout and interaction while WebGPU renders the surfaces.",

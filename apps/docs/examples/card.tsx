@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/oyn/card";
+import { Card } from "@registry/ceramic/card";
 
 export default function CardDemo() {
   return (

@@ -29,9 +29,8 @@ Docs and Lab load workspace source directly. Use `pnpm pack` or `pnpm publish` f
 
 ## Website
 
-The [oyn website](https://oyn.dev/) lives in `apps/docs/`. Its Next.js App Router
-pages use the public oyn packages. Run `pnpm build:site` to export the homepage,
-guides and component examples to `apps/docs/out/` for Vercel.
+See the [website guide](apps/docs/README.md) to add a component or example.
+Run `pnpm build:site` to export the site to `apps/docs/out/` for Vercel.
 
 ## Material Lab
 

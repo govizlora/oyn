@@ -1,8 +1,8 @@
 "use client";
-import { Switch } from "@/components/ui/oyn/switch";
+import { Switch } from "@registry/ceramic/switch";
 import { useContext, useEffect, useRef } from "react";
 import { mountRecorder } from "./recorder";
-import { SiteInputs } from "../site-inputs";
+import { SiteInputs } from "@/site-inputs";
 import "./style.css";
 import "./inspection.css";
 

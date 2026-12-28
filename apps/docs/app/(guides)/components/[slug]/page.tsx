@@ -1,14 +1,14 @@
-import { Link as TextLink } from "@/components/ui/oyn/link";
-import { RecessedCode } from "../../../../code-block";
+import { Link as TextLink } from "@registry/ceramic/link";
+import { RecessedCode } from "@/code-block";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Button } from "@/components/ui/oyn/button";
-import { catalog, componentsIndex } from "../../../../catalog";
-import { pageMeta } from "../../../../meta";
+import { Button } from "@registry/ceramic/button";
+import { catalog, componentsIndex } from "@/catalog";
+import { pageMeta } from "@/meta";
 import {
   ComponentExample,
   InstallCommand,
-} from "../../../../component-example";
+} from "@/component-example";
 export const dynamicParams = false;
 export function generateStaticParams() {
   return catalog.getPages().map((page) => ({ slug: page.slugs[0] }));

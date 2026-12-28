@@ -1,5 +1,10 @@
 import { loader } from "fumadocs-core/source";
-import { components } from "./.source/server";
+import { defineDocs } from "fumadocs-mdx/macro";
+
+const components = defineDocs({
+  dir: "content/components",
+  docs: { async: false },
+});
 
 export const catalog = loader({
   baseUrl: "/components",

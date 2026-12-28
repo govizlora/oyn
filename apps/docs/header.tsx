@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/oyn/button";
+import { Button } from "@registry/ceramic/button";
 import { ThemeSwitch } from "../theme-switch";
 
 import { profiles, repository } from "./project-profiles";

@@ -1,4 +1,4 @@
-import { Link } from "@/components/ui/oyn/link";
+import { Link } from "@registry/ceramic/link";
 
 export default function ExternalLink() {
   return (

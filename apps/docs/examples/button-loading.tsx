@@ -1,7 +1,7 @@
 "use client";
 
 import { FloppyDiskIcon, HourglassIcon } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/oyn/button";
+import { Button } from "@registry/ceramic/button";
 
 export default function ButtonLoading() {
   return (

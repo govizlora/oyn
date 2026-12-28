@@ -18,9 +18,9 @@ import {
   Info,
   type Icon,
 } from "@phosphor-icons/react";
-import { SideNav, SideNavItem } from "@/components/ui/oyn/side-nav";
-import { useButtonSurface } from "@/components/ui/oyn/button-surface";
-import { Input } from "@/components/ui/oyn/input";
+import { SideNav, SideNavItem } from "@registry/ceramic/side-nav";
+import { useButtonSurface } from "@registry/ceramic/button-surface";
+import { Input } from "@registry/ceramic/input";
 import type { componentsIndex } from "./catalog";
 
 const icons: Record<string, Icon> = {

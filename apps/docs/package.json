@@ -11,16 +11,16 @@
     "@oyn/core": "workspace:*",
     "@oyn/react": "workspace:*",
     "@phosphor-icons/react": "2.1.10",
-    "@ui-sdk/core": "0.1.0-beta.17",
-    "@ui-sdk/react": "0.1.0-beta.17",
-    "fumadocs-core": "16.19.7",
-    "fumadocs-mdx": "15.6.4",
-    "next": "16.4.6",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "fumadocs-core": "17.0.7",
+    "fumadocs-mdx": "16.1.7",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/mdx": "2.0.14",
-    "@types/node": "26.6.11"
+    "@types/node": "26.6.12"
   }
 }

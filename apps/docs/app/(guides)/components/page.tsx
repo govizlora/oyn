@@ -1,5 +1,5 @@
-import { pageMeta } from "../../../meta";
-import { ComponentGallery } from "../../../component-gallery";
+import { pageMeta } from "@/meta";
+import { ComponentGallery } from "@/component-gallery";
 
 export const metadata = pageMeta(
   "Components · oyn",

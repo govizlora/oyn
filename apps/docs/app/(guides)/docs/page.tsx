@@ -1,24 +1,19 @@
-import { Link as TextLink } from "@/components/ui/oyn/link";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { Link as TextLink } from "@registry/ceramic/link";
 import Link from "next/link";
-import { Button } from "@/components/ui/oyn/button";
-import { Recess } from "@/components/ui/oyn/recess";
-import { TimeRangeTabs } from "../../../quick-start";
-import { InstallCommand } from "../../../component-example";
-import { HighlightedCode } from "../../../highlighted-code";
-import { RecessedCode } from "../../../code-block";
-import { pageMeta } from "../../../meta";
+import { Button } from "@registry/ceramic/button";
+import { Recess } from "@registry/ceramic/recess";
+import { TimeRangeTabs } from "@/quick-start";
+import { InstallCommand, readExampleSource } from "@/component-example";
+import { HighlightedCode } from "@/highlighted-code";
+import { RecessedCode } from "@/code-block";
+import { pageMeta } from "@/meta";
 export const metadata = pageMeta(
   "Getting started · oyn Docs",
   "Build a three-option time range picker with Ceramic Tabs and React.",
   "/docs/",
 );
 export default async function Docs() {
-  const example = await readFile(
-    resolve(process.cwd(), "quick-start.tsx"),
-    "utf8",
-  );
+  const example = await readExampleSource("quick-start.tsx");
   return (
     <>
       <h1>Getting started</h1>
@@ -64,7 +59,7 @@ export default async function Docs() {
         initial selection.
       </p>
       <RecessedCode>
-        <HighlightedCode lang="tsx">{example.trimEnd()}</HighlightedCode>
+        <HighlightedCode lang="tsx">{example}</HighlightedCode>
       </RecessedCode>
       <h2>3. Check the interaction</h2>
       <p>

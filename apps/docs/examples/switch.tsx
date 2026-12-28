@@ -1,4 +1,4 @@
-import { Switch } from "@/components/ui/oyn/switch";
+import { Switch } from "@registry/ceramic/switch";
 
 export default function SwitchDemo() {
   return (

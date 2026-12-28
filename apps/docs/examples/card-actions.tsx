@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/components/ui/oyn/card";
-import { Button } from "@/components/ui/oyn/button";
+import { Card } from "@registry/ceramic/card";
+import { Button } from "@registry/ceramic/button";
 
 export default function Quantity() {
   const [count, setCount] = useState(1);

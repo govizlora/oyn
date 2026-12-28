@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { catalog } from "../catalog";
-import { origin } from "../meta";
+import { catalog } from "@/catalog";
+import { origin } from "@/meta";
 export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

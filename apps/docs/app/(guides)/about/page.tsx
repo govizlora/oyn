@@ -1,6 +1,6 @@
-import { Button } from "@/components/ui/oyn/button";
+import { Button } from "@registry/ceramic/button";
 import Link from "next/link";
-import { pageMeta } from "../../../meta";
+import { pageMeta } from "@/meta";
 export const metadata = pageMeta(
   "About oyn — WebGPU materials for native HTML",
   "Explore Ceramic and Particle, two WebGPU materials for native HTML elements. Use oyn with plain DOM or React.",

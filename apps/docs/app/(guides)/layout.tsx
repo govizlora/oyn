@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { GuideNav } from "../../guide-nav";
-import { componentsIndex } from "../../catalog";
+import { GuideNav } from "@/guide-nav";
+import { componentsIndex } from "@/catalog";
 
 export default function GuideLayout({ children }: { children: ReactNode }) {
   return (

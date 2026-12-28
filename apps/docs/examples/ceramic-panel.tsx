@@ -1,6 +1,6 @@
-import { Card } from "@/components/ui/oyn/card";
-import { Recess } from "@/components/ui/oyn/recess";
-import { Switch } from "@/components/ui/oyn/switch";
+import { Card } from "@registry/ceramic/card";
+import { Recess } from "@registry/ceramic/recess";
+import { Switch } from "@registry/ceramic/switch";
 
 export default function ControlPanel() {
   return (

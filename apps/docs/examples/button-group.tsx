@@ -5,8 +5,8 @@ import {
   CopyIcon,
   ScissorsIcon,
 } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/oyn/button";
-import { ButtonGroup } from "@/components/ui/oyn/button-group";
+import { Button } from "@registry/ceramic/button";
+import { ButtonGroup } from "@registry/ceramic/button-group";
 
 export default function ClipboardActions() {
   return (

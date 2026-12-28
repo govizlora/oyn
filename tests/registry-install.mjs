@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
-import ts from "typescript";
+import { API } from "typescript/sync";
 import registry from "../registry.json" with { type: "json" };
 
+const api = new API();
 const address = (name) => new URL(`/r/${name}.json`, registry.homepage).href;
 const items = new Map(registry.items.map((item) => [address(item.name), item]));
 function packageName(spec) {
@@ -52,7 +53,8 @@ for (const [url, item] of items) {
       "utf8",
     );
     if (!/\.tsx?$/.test(file.path)) continue;
-    for (const { fileName } of ts.preProcessFile(source).importedFiles) {
+    const { sourceFile } = api.createSourceFile(file.path, source);
+    for (const { text: fileName } of sourceFile.imports) {
       if (fileName.startsWith(".")) {
         const base = posix.join(posix.dirname(file.target), fileName);
         assert.ok(
@@ -72,6 +74,7 @@ for (const [url, item] of items) {
     }
   }
 }
+api.close();
 console.log(
   `PASS: all ${items.size} registry entries supply their imports; each install target has one owner.`,
 );

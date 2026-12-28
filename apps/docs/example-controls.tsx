@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { Tabs, TabsPanel, TabsTab, TabsList } from "@/components/ui/oyn/tabs";
-import { Recess } from "@/components/ui/oyn/recess";
+import { Tabs, TabsPanel, TabsTab, TabsList } from "@registry/ceramic/tabs";
+import { Recess } from "@registry/ceramic/recess";
 import { CodeBlock, CopyButton, RecessedCode } from "./code-block";
 
 export function ExampleTabs({

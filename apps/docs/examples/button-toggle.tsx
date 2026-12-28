@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/oyn/button";
+import { Button } from "@registry/ceramic/button";
 
 export default function ButtonToggle() {
   const [pinned, setPinned] = useState(false);

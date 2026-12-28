@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
-import { Button } from "@/components/ui/oyn/button";
-import { Card } from "@/components/ui/oyn/card";
-import { Recess } from "@/components/ui/oyn/recess";
+import { Button } from "@registry/ceramic/button";
+import { Card } from "@registry/ceramic/card";
+import { Recess } from "@registry/ceramic/recess";
 
 import { componentsIndex } from "./catalog";
 

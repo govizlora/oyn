@@ -1,30 +1,13 @@
 # Website
 
-Run `pnpm dev` from the repository root. Pages, MDX and workspace packages update live without a separate build.
+[Run locally](../../README.md#develop) · [Homepage](app/page.tsx) · [Guides](app/%28guides%29/docs/) · [Recorder](recorder/)
 
-The homepage renders the native controls from `apps/docs/recorder/instrument.html`. The recorder and site materials read the same viewport pointer. In the recorder, turn off the material layer and point to a part to inspect its finish.
+## Add a component
 
-Add a page in `content/components/` and a matching `examples/<slug>.tsx` for the gallery. The guide navigation and gallery come from the same catalog. Each `ComponentExample` reads the source it renders, including standalone variants.
+Start with the [registry](../../registry/ceramic/) and [register the files](../../registry.json). Use the same name for the registry item, the MDX page and the gallery example.
 
-The recorder’s material switch, navigation, search field, preview controls and code wells use the same registry components readers install.
-UI SDK owns tab selection, keyboard behavior and indicator geometry. A single raised
-indicator moves along the recessed Ceramic track as the panels crossfade.
-Build with `pnpm build:site`; run `node tests/site-pointer.mjs` for headless checks.
+For example, [Button](../../registry/ceramic/button.tsx) pairs [button.mdx](content/components/button.mdx) with [button.tsx](examples/button.tsx). For a variant, reference a separate example such as [button-loading.tsx](examples/button-loading.tsx) from the same page.
 
-`createStudyPointer(window)` owns one `SurfaceInputs` source, supplied through
-`<OynProvider inputs={studyPointer.inputs}>` instead of Core's default browser listeners.
-The decorative macOS-style arrow and Ceramic lighting read the same snapshot.
-The application owns animation; Core owns GPU scheduling; Ceramic reads current
-coordinates. No synthetic pointer events, gesture policy in materials, or second rendering backend is involved.
+## Check your changes
 
-Position starts at the viewport center. Without a hover-capable fine pointer, a
-slow figure-eight demonstrates lighting until the first real input. Touch follows
-one contact, including native scrolling, and holds its last position after release
-or cancellation. Real input permanently ends automatic motion for this visit.
-Desktop users retain their native cursor; the decorative arrow never intercepts
-clicks or replaces native semantics.
-
-Reduced motion disables automatic movement, and hidden or unfocused pages pause it. Recorder lighting keeps the last pointer position when the pointer leaves or the window loses focus. The last
-unsubscribe releases listeners and animation. Page hide stops the engine and cursor
-subscription; back/forward-cache restoration reconnects the same state. WebGPU
-failure still leaves native controls and the app-owned cursor usable, without retry.
+Run `pnpm test` to check the registry and packages. Run `pnpm test:browser` to build the site and test interactions in headless Chrome.

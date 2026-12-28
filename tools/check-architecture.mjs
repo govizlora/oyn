@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import { createFileSystemLayer } from "typescript/fs";
+import { API, formatDiagnosticsWithColorAndContext } from "typescript/sync";
+
+const api = new API();
 
 function files(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -20,11 +24,9 @@ for (const [layer, directory] of Object.entries({
   materials: "packages/materials/src",
 })) {
   for (const file of files(directory)) {
-    const source = ts.createSourceFile(
+    const { sourceFile: source } = api.createSourceFile(
       file,
       fs.readFileSync(file, "utf8"),
-      ts.ScriptTarget.Latest,
-      true,
     );
     const report = (node, message) =>
       failures.push(
@@ -119,7 +121,7 @@ for (const [layer, directory] of Object.entries({
             );
         }
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     }
     visit(source);
   }
@@ -141,33 +143,27 @@ assert.ok(
   virtual.size >= 3,
   "Document React props, plain DOM binding and external numeric sources.",
 );
-const config = ts.readConfigFile("tsconfig.json", ts.sys.readFile);
-const { options } = ts.parseJsonConfigFileContent(
-  config.config,
-  ts.sys,
-  process.cwd(),
-);
-const host = ts.createCompilerHost(options);
-const originalRead = host.readFile,
-  originalExists = host.fileExists;
-host.readFile = (file) => virtual.get(path.resolve(file)) ?? originalRead(file);
-host.fileExists = (file) =>
-  virtual.has(path.resolve(file)) || originalExists(file);
-const program = ts.createProgram(
-  [...virtual.keys(), path.resolve("tests/material-types.tsx")],
-  options,
-  host,
-);
-const diagnostics = ts.getPreEmitDiagnostics(program);
-assert.equal(
-  diagnostics.length,
-  0,
-  ts.formatDiagnosticsWithColorAndContext(diagnostics, {
-    getCurrentDirectory: ts.sys.getCurrentDirectory,
-    getCanonicalFileName: (name) => name,
-    getNewLine: () => "\n",
-  }),
-);
+const config = api.parseConfigFile("tsconfig.json");
+const snapshot = api.createSnapshot({
+  fileSystem: createFileSystemLayer(virtual),
+  createPrograms: [
+    {
+      rootFiles: [...config.fileNames, ...virtual.keys()],
+      compilerOptions: config.options,
+    },
+  ],
+});
+const [program] = snapshot.operation.createdPrograms;
+const diagnostics = [
+  ...config.errors,
+  ...program.getProgramDiagnostics(),
+  ...program.getGlobalDiagnostics(),
+  ...program.getSyntacticDiagnostics(),
+  ...program.getSemanticDiagnostics(),
+];
+const message = formatDiagnosticsWithColorAndContext(diagnostics, api);
+api.close();
+assert.equal(diagnostics.length, 0, message);
 console.log(
   `PASS: package boundary rules, ${virtual.size} canonical usage examples and negative API contracts.`,
 );
