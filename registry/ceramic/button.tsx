@@ -1,6 +1,5 @@
 "use client";
 
-import "./colors.css";
 import "./button.css";
 import { useContext, type ComponentProps } from "react";
 import { mergeProps } from "@ui-sdk/react/primitive";
@@ -9,7 +8,6 @@ import { ButtonGroupContext, type TextSize } from "./button-group-context";
 import { useButtonSurface, type ButtonVariant } from "./button-surface";
 
 export * from "@ui-sdk/react/button";
-export { useButtonSurface };
 
 export function Button({
   variant = "secondary",

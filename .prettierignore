@@ -6,7 +6,7 @@ coverage/
 playwright-report/
 .vite/
 .cache/
-package-lock.json
+pnpm-lock.yaml
 archive/
 
 apps/docs/.next/

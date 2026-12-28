@@ -1,4 +1,4 @@
-import { SHADOW, reliefWGSL } from "../optics.js";
+import { SHADOW, reliefWGSL } from "../optics.ts";
 export const gaussianCoverageWGSL = /* wgsl */ `
 // Gaussian convolution of the actual rounded silhouette, not a distance-field ramp.
 // Integrate X analytically; the straight Y band is analytic too. Only circular

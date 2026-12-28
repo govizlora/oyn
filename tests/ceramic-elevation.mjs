@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { ceramicDefaults, createCeramicMaterial } from "../packages/materials/dist/ceramic/index.js";
-import { shadowBounds } from "../packages/materials/dist/ceramic/bounds.js";
+import { ceramicDefaults, createCeramicMaterial } from "../packages/materials/src/ceramic/index.ts";
+import { shadowBounds } from "../packages/materials/src/ceramic/bounds.ts";
 
 const material = createCeramicMaterial({ maxElevation: 16 });
 const padding = material.measurePadding(100, 40);

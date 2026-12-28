@@ -53,7 +53,7 @@ export default async function Home() {
           </Button>
         </div>
         <ComponentSamples install={<InstallCommand item="tabs" />} />
-        <footer className="home-footer">
+        <footer>
           <nav aria-label="Follow oyn" className="follow-links">
             {profiles.map(({ name, href, label, path }) => (
               <Button

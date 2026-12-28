@@ -1,7 +1,6 @@
 "use client";
 import {
   Activity,
-  createContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -11,8 +10,7 @@ import {
 import { flushSync } from "react-dom";
 import { OynProvider } from "@oyn/react";
 import { createStudyPointer } from "./pointer";
-
-export const SiteInputs = createContext<ReturnType<typeof createStudyPointer>["inputs"] | undefined>(undefined);
+import { SiteInputs } from "./site-inputs";
 
 function StudyCursor({
   studyPointer,

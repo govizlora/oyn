@@ -1,7 +1,11 @@
 @layer oyn {
   [data-oyn-input] {
     --oyn-radius: 12px;
-    transition: --oyn-elevation 120ms ease-out;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-oyn-input] {
+      transition: --oyn-elevation 120ms ease-out;
+    }
   }
   @media (hover: hover) {
     [data-oyn-input]:has(:where(:enabled):hover) {
@@ -32,10 +36,5 @@
   }
   [data-oyn-field]:disabled {
     opacity: 0.55;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    [data-oyn-input] {
-      transition: none;
-    }
   }
 }

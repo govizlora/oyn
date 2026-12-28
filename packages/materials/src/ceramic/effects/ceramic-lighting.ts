@@ -1,4 +1,4 @@
-import { glazeWGSL } from './glaze.js';
+import { glazeWGSL } from './glaze.ts';
 export const ceramicLightingWGSL = /* wgsl */ `
 ${glazeWGSL}
 fn surfaceLamps(m: CeramicOptics, offset: vec2f) -> CeramicLamps {

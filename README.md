@@ -2,11 +2,11 @@
 
 **UI you can feel**
 
-OYN is a WebGPU UI library for React and native HTML. Its Ceramic Button lifts on hover and sinks on press. Ceramic Tabs move a raised indicator along a recessed track. Both use native CSS when WebGPU is unavailable.
+OYN is a WebGPU UI library for React and native HTML. Its Ceramic Button lifts on hover and sinks on press. Ceramic Tabs move a raised indicator along a recessed track. The controls keep working with CSS when WebGPU is unavailable.
 
 ## Try the components
 
-Add [Button](https://oyn.dev/components/button) or [Tabs](https://oyn.dev/components/tabs) to a React 19 project with the shadcn CLI. Each guide includes a live preview, the installation command and the provider setup.
+Browse the [component gallery](https://oyn.dev/components/) for live previews, source and shadcn CLI commands. [Getting started](https://oyn.dev/docs/) shows how to install Tabs and set up the provider in a React 19 project.
 
 To apply a material to an existing element, use [the React bindings or the plain DOM API](packages/react/README.md).
 
@@ -21,19 +21,21 @@ Each host owns one material instance. Core supplies canvas dimensions, pixel sca
 ## Develop
 
 ```sh
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
+
+Docs and Lab load workspace source directly. Use `pnpm pack` or `pnpm publish` from a package directory so pnpm builds the package and switches its entry point to `dist/`.
 
 ## Website
 
 The [oyn website](https://oyn.dev/) lives in `apps/docs/`. Its Next.js App Router
-pages use the public oyn packages. Run `npm run build:site` to export the homepage,
+pages use the public oyn packages. Run `pnpm build:site` to export the homepage,
 guides and component examples to `apps/docs/out/` for Vercel.
 
 ## Material Lab
 
-With the local `apps/lab/` workspace installed, run `npm run dev:lab` and open
+With the local `apps/lab/` workspace installed, run `pnpm dev:lab` and open
 [Material Lab](http://127.0.0.1:7457/). **Save as default** writes only the selected
 preset: Ceramic to `packages/materials/src/ceramic/finish-defaults.ts`, Button or
 Card to its registry preset, and Palette to `registry/ceramic/colors.css`.

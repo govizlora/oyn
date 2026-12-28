@@ -1,8 +1,8 @@
 import { createParameters, type Material } from "@oyn/core";
-import { roundedRectWGSL } from "../shared/rounded-rect.js";
-import { frameWGSL } from "../shared/frame.js";
-import { parseColor } from "../shared/color.js";
-import { pointerLight } from "../shared/pointerLight.js";
+import { roundedRectWGSL } from "../shared/rounded-rect.ts";
+import { frameWGSL } from "../shared/frame.ts";
+import { parseColor } from "../shared/color.ts";
+import { pointerLight } from "../shared/pointerLight.ts";
 
 /** Axis-aligned blocker coordinates, corner radius and height in CSS pixels of the receiving host. */
 export type RaisedFootprint = Readonly<{

@@ -1,8 +1,5 @@
 @layer base, oyn;
 @import "../../typography.css";
-@import "../public/page-background.css";
-
-:root { --oyn-orange: #ff6e00; --muted: light-dark(#595959, #afafaf); }
 
 @layer base {
   :where(h1,h2,h3,h4,h5,h6,strong,b,button,input,select,textarea) { font-weight: inherit; }
@@ -11,6 +8,9 @@
 }
 
 :root {
+  --oyn-orange: #ff6e00;
+  --muted: light-dark(#595959, #afafaf);
+  background-color: light-dark(#efefef, #0a0a0a);
   color: light-dark(#171717, #f5f5f5);
   font-family: var(--oyn-sans);
   -webkit-font-smoothing: antialiased;

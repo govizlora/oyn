@@ -1,5 +1,7 @@
 # Website
 
+Run `pnpm dev` from the repository root. Pages, MDX and workspace packages update live without a separate build.
+
 The homepage renders the native controls from `apps/docs/recorder/instrument.html`. The recorder and site materials read the same viewport pointer. In the recorder, turn off the material layer and point to a part to inspect its finish.
 
 Add a page in `content/components/` and a matching `examples/<slug>.tsx` for the gallery. The guide navigation and gallery come from the same catalog. Each `ComponentExample` reads the source it renders, including standalone variants.
@@ -7,7 +9,7 @@ Add a page in `content/components/` and a matching `examples/<slug>.tsx` for the
 The recorder’s material switch, navigation, search field, preview controls and code wells use the same registry components readers install.
 UI SDK owns tab selection, keyboard behavior and indicator geometry. A single raised
 indicator moves along the recessed Ceramic track as the panels crossfade.
-Build with `npm run build:site`; run `node tests/site-pointer.mjs` for headless checks.
+Build with `pnpm build:site`; run `node tests/site-pointer.mjs` for headless checks.
 
 `createStudyPointer(window)` owns one `SurfaceInputs` source, supplied through
 `<OynProvider inputs={studyPointer.inputs}>` instead of Core's default browser listeners.

@@ -1,4 +1,4 @@
-import { frameWGSL } from "../shared/frame.js";
+import { frameWGSL } from "../shared/frame.ts";
 
 export const strokeSlots = 12;
 export const wakeLifetime = 1.25;

@@ -1,12 +1,12 @@
-import { ceramicUniformsWGSL } from "./uniforms.js";
-import { groundFrostWGSL } from "./optics.js";
-import { insetSurfaceWGSL } from "./inset.js";
-import { frameWGSL } from "../shared/frame.js";
-import { geometryWGSL } from "./effects/geometry.js";
-import { shadowWGSL } from "./effects/shadow.js";
-import { ceramicLightingWGSL } from "./effects/ceramic-lighting.js";
-import { ceramicGeometryWGSL } from "./effects/ceramic-geometry.js";
-import { joinedGeometryWGSL } from "./effects/joined-geometry.js";
+import { ceramicUniformsWGSL } from "./uniforms.ts";
+import { groundFrostWGSL } from "./optics.ts";
+import { insetSurfaceWGSL } from "./inset.ts";
+import { frameWGSL } from "../shared/frame.ts";
+import { geometryWGSL } from "./effects/geometry.ts";
+import { shadowWGSL } from "./effects/shadow.ts";
+import { ceramicLightingWGSL } from "./effects/ceramic-lighting.ts";
+import { ceramicGeometryWGSL } from "./effects/ceramic-geometry.ts";
+import { joinedGeometryWGSL } from "./effects/joined-geometry.ts";
 export const ceramicWGSL = /* wgsl */ `
 ${frameWGSL}
 ${geometryWGSL}

@@ -10,7 +10,6 @@ import {
 import { ceramic, useMaterial } from "@oyn/react";
 import { useButtonSurface } from "./button-surface";
 import { useHostRef } from "./use-host-ref";
-import "./colors.css";
 import "./tabs.css";
 
 export * from "@ui-sdk/react/tabs";

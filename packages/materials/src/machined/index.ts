@@ -1,9 +1,9 @@
 import { createParameters, type Material } from "@oyn/core";
-import { parseColor } from "../shared/color.js";
-import { roundedRectWGSL } from "../shared/rounded-rect.js";
-import { frameWGSL } from "../shared/frame.js";
+import { parseColor } from "../shared/color.ts";
+import { roundedRectWGSL } from "../shared/rounded-rect.ts";
+import { frameWGSL } from "../shared/frame.ts";
 
-import { pointerLight } from "../shared/pointerLight.js";
+import { pointerLight } from "../shared/pointerLight.ts";
 
 export type MachinedProps = {
   color?: string;

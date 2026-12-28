@@ -1,4 +1,4 @@
-import type { StaticData } from '../types/material.js';
+import type { StaticData } from '../types/material.ts';
 
 export type Target = {
   context: GPUCanvasContext;

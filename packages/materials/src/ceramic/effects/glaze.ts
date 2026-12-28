@@ -1,4 +1,4 @@
-import { lightsWGSL } from "./lights.js";
+import { lightsWGSL } from "./lights.ts";
 
 export const glazeWGSL = /* wgsl */ `
 ${lightsWGSL}

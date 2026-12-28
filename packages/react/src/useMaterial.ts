@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useMemo } from "react";
 import { createSurface, type SurfaceOptions } from "@oyn/core";
-import { OynContext } from "./OynContext.js";
+import { OynContext } from "./OynContext.ts";
 
 /** Re-sample CSS after an application edits its palette in place. */
 export function useRefreshColors() {

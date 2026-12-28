@@ -1,4 +1,4 @@
-import type { StaticData } from '../types/material.js';
+import type { StaticData } from '../types/material.ts';
 
 /** Renderer-owned GPU copies, shared by payload identity. */
 export function createStaticResources(device: GPUDevice) {

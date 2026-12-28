@@ -9,6 +9,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
+    "rewriteRelativeImportExtensions": true,
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,

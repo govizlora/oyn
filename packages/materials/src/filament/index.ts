@@ -1,7 +1,7 @@
 import { createParameters, type Material } from "@oyn/core";
-import { parseColor } from "../shared/color.js";
-import { frameWGSL } from "../shared/frame.js";
-import { pointerLight } from "../shared/pointerLight.js";
+import { parseColor } from "../shared/color.ts";
+import { frameWGSL } from "../shared/frame.ts";
+import { pointerLight } from "../shared/pointerLight.ts";
 
 /** Two joined cubic Bézier segments in host-relative coordinates. */
 type Point = readonly [number, number];

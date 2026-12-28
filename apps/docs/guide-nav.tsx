@@ -19,7 +19,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { SideNav, SideNavItem } from "@/components/ui/oyn/side-nav";
-import { useButtonSurface } from "@/components/ui/oyn/button";
+import { useButtonSurface } from "@/components/ui/oyn/button-surface";
 import { Input } from "@/components/ui/oyn/input";
 import type { componentsIndex } from "./catalog";
 

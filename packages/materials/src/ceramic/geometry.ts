@@ -1,5 +1,5 @@
 import type { Insets } from "@oyn/core";
-import { ceramicDefaults } from "./defaults.js";
+import { ceramicDefaults } from "./defaults.ts";
 
 const property = "--oyn-elevation";
 const registered = new WeakSet<Document>();

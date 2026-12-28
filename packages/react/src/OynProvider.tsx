@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { SurfaceInputs } from "@oyn/core";
 import { createEngine } from "@oyn/core";
-import { OynContext } from "./OynContext.js";
+import { OynContext } from "./OynContext.ts";
 
 export function OynProvider({
   children,

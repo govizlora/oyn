@@ -1,6 +1,6 @@
-import type { Engine } from "./engine.js";
-import type { Mesh } from "./types/scene.js";
-import type { Material, MaterialInstance } from "./types/material.js";
+import type { Engine } from "./engine.ts";
+import type { Mesh } from "./types/scene.ts";
+import type { Material, MaterialInstance } from "./types/material.ts";
 
 export type SurfaceOptions<P> = {
   material: Material<P>;

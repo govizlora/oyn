@@ -1,12 +1,12 @@
 /// <reference types="@webgpu/types" />
-import { flush } from "./createParameters.js";
-import type { MaterialInstance, StaticData } from "./types/material.js";
-import type { Target } from "./gpu/Target.js";
-import { createLayouts } from "./gpu/createLayouts.js";
-import { createPipelineCache } from "./gpu/createPipelineCache.js";
-import { createStaticResources } from "./gpu/createStaticResources.js";
+import { flush } from "./createParameters.ts";
+import type { MaterialInstance, StaticData } from "./types/material.ts";
+import type { Target } from "./gpu/Target.ts";
+import { createLayouts } from "./gpu/createLayouts.ts";
+import { createPipelineCache } from "./gpu/createPipelineCache.ts";
+import { createStaticResources } from "./gpu/createStaticResources.ts";
 
-export type { Target } from "./gpu/Target.js";
+export type { Target } from "./gpu/Target.ts";
 export type Renderer = Awaited<ReturnType<typeof createRenderer>>;
 
 /** One WebGPU device per engine; acquisition and execution share its failure path. */

@@ -2,7 +2,7 @@ import type {
   PointerInput,
   PointerSnapshot,
   SurfaceInputs,
-} from './types/input.js';
+} from './types/input.ts';
 
 /** One lazy listener set per engine; last unsubscribe releases browser listeners. */
 export function createInputs(win: Window) {

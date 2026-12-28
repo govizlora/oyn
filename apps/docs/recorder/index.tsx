@@ -2,7 +2,7 @@
 import { Switch } from "@/components/ui/oyn/switch";
 import { useContext, useEffect, useRef } from "react";
 import { mountRecorder } from "./recorder";
-import { SiteInputs } from "../surface-provider";
+import { SiteInputs } from "../site-inputs";
 import "./style.css";
 import "./inspection.css";
 
@@ -13,7 +13,7 @@ export function Recorder({ markup }: { markup: string }) {
     if (root.current && inputs) return mountRecorder(root.current, inputs);
   }, [inputs]);
   return (
-    <div ref={root} className="field-recorder recorder-demo">
+    <div ref={root} className="field-recorder">
       <div dangerouslySetInnerHTML={{ __html: markup }} />
       <div className="inspection">
         <svg className="leader" aria-hidden="true">

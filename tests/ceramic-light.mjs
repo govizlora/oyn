@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ceramic, createCeramicMaterial } from '../packages/materials/dist/ceramic/index.js';
+import { ceramic, createCeramicMaterial } from '../packages/materials/src/ceramic/index.ts';
 
 const light = { source: 'fixed', position: { x: 24, y: 36 } };
 const context = {

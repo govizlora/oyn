@@ -1,25 +1,21 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 const temporary = await mkdtemp(path.join(tmpdir(), "oyn-package-"));
 try {
   function pack(directory) {
-    const [packed] = JSON.parse(
-      execFileSync(
-        "npm",
-        ["pack", directory, "--json", "--pack-destination", temporary],
-        { encoding: "utf8" },
-      ),
-    );
-    return "file:" + path.join(temporary, packed.filename);
+    const tarball = path.join(temporary, path.basename(directory) + ".tgz");
+    execFileSync("pnpm", ["pack", "--out", tarball], { cwd: directory });
+    return "file:" + tarball;
   }
   const core = pack("./packages/core");
   const materials = pack("./packages/materials");
   const adapter = pack("./packages/react");
-  const react = pack("./node_modules/react");
+  const react = "file:" + path.dirname(fileURLToPath(import.meta.resolve("react/package.json")));
 
   // Resolve unpublished workspace versions to the exact tarballs being tested.
   async function install(dependencies) {
@@ -98,18 +94,6 @@ try {
       "consumer.mts",
     ],
     { cwd: temporary, encoding: "utf8" },
-  );
-  const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
-  assert.equal("packages/surface" in lock.packages, false);
-  assert.equal("packages/ceramic" in lock.packages, false);
-  assert.equal(
-    Object.keys(lock.packages).some(
-      (p) =>
-        p.startsWith("examples/") ||
-        p === "packages/ui" ||
-        /naga-wasm|shadcn|@base-ui/.test(p),
-    ),
-    false,
   );
   await rm(path.join(temporary, "node_modules"), { recursive: true });
   await rm(path.join(temporary, "package-lock.json"));

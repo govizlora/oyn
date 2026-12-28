@@ -30,15 +30,7 @@ export function bakeShape({ size, corner = 0, lip = 1, section, dish }: { size: 
       section[section.length - 1][0] !== 0
     )
       throw Error("Invalid edge section");
-    const inverse = Array.from({ length: 257 }, (_, i) => {
-      const depth = section[0][0] * (i / 256) ** 2;
-      const j = section.findIndex(([drop]) => drop <= depth);
-      if (j <= 0) return 0;
-      const a = section[j - 1][0],
-        b = section[j][0];
-      return (j - 1 + (a - depth) / (a - b)) / 8;
-    });
-    edge = [...section.flat(), ...inverse];
+    edge = section.map(([, angle]) => angle);
   }
   const { opening = 0, radius = 1, barrel = 0 } = dish ?? {};
   if (
@@ -52,10 +44,10 @@ export function bakeShape({ size, corner = 0, lip = 1, section, dish }: { size: 
   )
     throw Error("Dish must fit within the plate");
   // One radial section serves both a spherical cut and the ends of a capsule.
-  const slope = Array.from({ length: 129 }, (_, i) => {
+  const slope = opening ? Array.from({ length: 129 }, (_, i) => {
     const t = ((opening + 0.55) * i) / 128;
     return t / Math.sqrt(Math.max(1, radius * radius - t * t));
-  });
+  }) : [];
   return Object.freeze({
     size: Object.freeze([...size]),
     corner,

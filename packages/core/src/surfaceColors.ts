@@ -1,4 +1,4 @@
-import type { SurfaceColors } from "./types/material.js";
+import type { SurfaceColors } from "./types/material.ts";
 
 const registered = new WeakSet<Document>();
 

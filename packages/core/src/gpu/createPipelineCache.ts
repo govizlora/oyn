@@ -1,5 +1,5 @@
-import type { MaterialInstance } from '../types/material.js';
-import type { createLayouts } from './createLayouts.js';
+import type { MaterialInstance } from '../types/material.ts';
+import type { createLayouts } from './createLayouts.ts';
 
 /** One cache per renderer; visual parameter values are not pipeline keys. */
 export function createPipelineCache(

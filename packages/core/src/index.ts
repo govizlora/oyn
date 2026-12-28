@@ -9,14 +9,14 @@ export type {
   SurfaceBindingContext,
   SurfaceColors,
   SurfaceFrame,
-} from "./types/material.js";
-export { createParameters, type Parameters, type ParameterView } from "./createParameters.js";
+} from "./types/material.ts";
+export { createParameters, type Parameters, type ParameterView } from "./createParameters.ts";
 export type {
   Point,
   PointerInput,
   PointerSnapshot,
   SurfaceInputs,
-} from "./types/input.js";
-export { createEngine, type Engine } from "./engine.js";
-export { createSurface, type SurfaceOptions } from "./surface.js";
-export { bindMotion, type MotionNumber } from "./adapters/motion.js";
+} from "./types/input.ts";
+export { createEngine, type Engine } from "./engine.ts";
+export { createSurface, type SurfaceOptions } from "./surface.ts";
+export { bindMotion, type MotionNumber } from "./adapters/motion.ts";

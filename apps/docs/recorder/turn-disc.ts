@@ -1,5 +1,4 @@
 import type { createTransport } from "./sound";
-// Pointer offsets are in the bearing's local plane, including in the tilted view.
 export function bindDisc(bearing: HTMLElement, slider: HTMLInputElement, transport: ReturnType<typeof createTransport>) {
   const controller = new AbortController();
   const options = { signal: controller.signal };

@@ -13,7 +13,6 @@ import {
   type ReactNode,
 } from "react";
 import { useButtonSurface } from "./button-surface";
-import "./colors.css";
 import "./side-nav.css";
 
 type Navigation = {

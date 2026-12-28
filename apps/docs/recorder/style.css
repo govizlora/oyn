@@ -58,8 +58,7 @@
   opacity: 0;
   pointer-events: none;
 }
-.key:focus { outline: none; }
-:scope[data-tab-focus] :is(.bearing:has(input:focus), .key:focus, .loop:has(input:focus) .track) {
+.bearing:has(input:focus-visible), .key:focus-visible, .loop input:focus-visible + .track {
   outline: 2px solid #a4511e;
   outline-offset: 2px;
 }
@@ -160,7 +159,7 @@
     --hover-fill: 1;
   }
 }
-:scope[data-tab-focus] :is(.key:focus, .bearing:has(input:focus) .rotor, .loop:has(input:focus) .thumb) {
+.key:focus-visible, .bearing:has(input:focus-visible) .rotor, .loop input:focus-visible + .track .thumb {
   --hover-fill: 1;
 }
 :is(.key, .rotor, .thumb):not([data-oyn-active]) {

@@ -1,4 +1,4 @@
-import { roundedRectWGSL } from "../../shared/rounded-rect.js";
+import { roundedRectWGSL } from "../../shared/rounded-rect.ts";
 export const geometryWGSL = /* wgsl */ `
 ${roundedRectWGSL}
 fn surfaceHalfFootprint(d:f32)->f32 { return max(fwidth(d),0.4); }

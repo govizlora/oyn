@@ -1,5 +1,5 @@
-import type { Point, SurfaceInputs } from "./input.js";
-import type { ParameterView } from "../createParameters.js";
+import type { Point, SurfaceInputs } from "./input.ts";
+import type { ParameterView } from "../createParameters.ts";
 
 /** Left and top padding. Opposite edges mirror them unless specified. */
 export type Insets = Readonly<{ x: number; y: number; right?: number; bottom?: number }>;

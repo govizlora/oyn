@@ -1,12 +1,12 @@
 import { createParameters } from "@oyn/core";
 import type { Material } from "@oyn/core";
-import { parseColor } from "../shared/color.js";
+import { parseColor } from "../shared/color.ts";
 import {
   particleShader,
   padding,
   strokeSlots,
   wakeLifetime,
-} from "./shader.js";
+} from "./shader.ts";
 
 export type ParticleProps = {
   /** Base sRGB pigment; individual grains retain a small, stable color offset. */

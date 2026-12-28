@@ -1,10 +1,10 @@
-import { ceramicUniforms } from "./uniforms.js";
+import { ceramicUniforms } from "./uniforms.ts";
 import type { Material, MaterialInstance, MaterialUpdate } from "@oyn/core";
-import { bindLighting, sameLight } from "./lighting.js";
-import { ceramicGeometry } from "./geometry.js";
-import { ceramicWGSL } from "./shaders.js";
-import { boundsChanged, receiverBounds } from "./bounds.js";
-import { resolveCeramicParameters, type CeramicOptions } from "./parameters.js";
+import { bindLighting, sameLight } from "./lighting.ts";
+import { ceramicGeometry } from "./geometry.ts";
+import { ceramicWGSL } from "./shaders.ts";
+import { boundsChanged, receiverBounds } from "./bounds.ts";
+import { resolveCeramicParameters, type CeramicOptions } from "./parameters.ts";
 
 export type CeramicProps = CeramicOptions;
 export type CeramicMaterial = MaterialInstance<CeramicProps> & {

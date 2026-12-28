@@ -1,19 +1,13 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  type CSSProperties,
-  type ComponentProps,
-} from "react";
+import { useContext, type CSSProperties, type ComponentProps } from "react";
 import { ceramic, useMaterial, type CeramicOptions } from "@oyn/react";
-import { cardPreset } from "./card-preset";
+import { CardPresetContext } from "./card-context";
 import { useHostRef } from "./use-host-ref";
 import "./colors.css";
 import "./card.css";
 
 export type CardSettings = CeramicOptions & { restHeight?: number };
-export const CardPresetContext = createContext<CardSettings>(cardPreset);
 
 export function Card({ ref, ...props }: ComponentProps<"div">) {
   const { restHeight, ...finish } = useContext(CardPresetContext);

@@ -1,6 +1,6 @@
-import type { CeramicSettings } from "./parameters.js";
-import { SHADOW } from "./optics.js";
-import defaults from "./finish-defaults.js";
+import type { CeramicSettings } from "./parameters.ts";
+import { SHADOW } from "./optics.ts";
+import defaults from "./finish-defaults.ts";
 
 const shadowKeys = [
   "shadowLightHeight",

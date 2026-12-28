@@ -75,6 +75,11 @@
           "target": "@ui/oyn/card.css"
         },
         {
+          "path": "registry/ceramic/card-context.ts",
+          "type": "registry:ui",
+          "target": "@ui/oyn/card-context.ts"
+        },
+        {
           "path": "registry/ceramic/card-preset.ts",
           "type": "registry:ui",
           "target": "@ui/oyn/card-preset.ts"

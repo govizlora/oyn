@@ -1,5 +1,5 @@
-export { ceramicDefaults } from "./defaults.js";
-export { createCeramicMaterial, type CeramicMaterial } from "./material.js";
-export { ceramic, type CeramicProps } from "./material.js";
-export type { CeramicOptions } from "./parameters.js";
-export type { CeramicLight } from "./lighting.js";
+export { ceramicDefaults } from "./defaults.ts";
+export { createCeramicMaterial, type CeramicMaterial } from "./material.ts";
+export { ceramic, type CeramicProps } from "./material.ts";
+export type { CeramicOptions } from "./parameters.ts";
+export type { CeramicLight } from "./lighting.ts";

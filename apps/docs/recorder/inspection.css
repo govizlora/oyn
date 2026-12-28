@@ -1,8 +1,5 @@
 @scope (.field-recorder) {
-.inspection {
-  display: none;
-}
-:scope.recorder-demo {
+:scope {
   --recorder-gap: 3rem;
   --recorder-max-width: 59.8rem;
   width: min(81vw, 100%, var(--recorder-max-width));
@@ -10,7 +7,7 @@
   padding-top: var(--recorder-gap);
   position: relative;
 }
-:scope.recorder-demo .inspection {
+.inspection {
   display: grid;
   justify-items: center;
   padding-top: var(--recorder-gap);

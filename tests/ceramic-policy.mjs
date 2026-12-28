@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
-import { createCeramicMaterial } from "../packages/materials/dist/ceramic/index.js";
+import { createCeramicMaterial } from "../packages/materials/src/ceramic/index.ts";
 
 const options = { shadowStrength: 1, darkFrost: 0.25 };
 const finish = createCeramicMaterial(options).parameters;

@@ -1,8 +1,8 @@
 import { createParameters, type SurfaceColors } from "@oyn/core";
-import { ceramicDefaults } from "./defaults.js";
-import type { Outline } from "./geometry.js";
-import type { Lighting } from "./lighting.js";
-import type { CeramicSettings } from "./parameters.js";
+import { ceramicDefaults } from "./defaults.ts";
+import type { Outline } from "./geometry.ts";
+import type { Lighting } from "./lighting.ts";
+import type { CeramicSettings } from "./parameters.ts";
 
 export const ceramicUniformsWGSL = /* wgsl */ `
 struct CeramicOptics {

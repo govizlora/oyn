@@ -22,7 +22,7 @@ export function FavoriteButton() {
 
 export function TakeTabs() {
   return (
-    <Tabs defaultValue="01" className="sample-tabs">
+    <Tabs defaultValue="01">
       <TabsList aria-label="Samples">
         {numbers.map((n) => (
           <TabsTab key={n} value={n}>

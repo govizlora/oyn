@@ -3,6 +3,7 @@
 import { createContext, useContext, type CSSProperties, type Ref } from "react";
 import { ceramic, useMaterial, type CeramicOptions } from "@oyn/react";
 import { loadingCeramic } from "./loading-ceramic";
+import "./colors.css";
 import "./button-surface.css";
 import preset from "./button-preset";
 import { useHostRef } from "./use-host-ref";

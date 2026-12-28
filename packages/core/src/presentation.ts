@@ -1,5 +1,5 @@
-import type { Mesh } from './types/scene.js';
-import type { SurfaceBinding } from './types/material.js';
+import type { Mesh } from './types/scene.ts';
+import type { SurfaceBinding } from './types/material.ts';
 
 export function viewportBounds() {
   const view = window.visualViewport;

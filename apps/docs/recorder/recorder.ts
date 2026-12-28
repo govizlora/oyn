@@ -1,9 +1,7 @@
-import type { Material, SurfaceInputs } from "@oyn/core";
-import type { FinishProps } from "./finish";
+import { createEngine, createSurface, type Material, type SurfaceInputs } from "@oyn/core";
 import { bindDisc } from "./turn-disc";
 import { orange } from "./display-wave";
-import { createEngine, createSurface } from "@oyn/core";
-import { studioFinish, aluminum, porcelain } from "./finish";
+import { studioFinish, aluminum, porcelain, type Playback } from "./finish";
 import { recorderStudio } from "./recorder-studio";
 import { drive, chassis, caps } from "./recorder-parts";
 import { createTransport } from "./sound";
@@ -13,44 +11,27 @@ export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
   root.style.setProperty("--mount-scale", String(recorderStudio.mountScale));
   const engine = createEngine(),
     clean: Array<(() => void) | void> = [];
-  const focusMode = new AbortController();
-  const register = createInspection(root, focusMode.signal);
-  const focusOptions = { capture: true, signal: focusMode.signal };
-  window.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key === "Tab") root.setAttribute("data-tab-focus", "");
-    },
-    focusOptions,
-  );
-  window.addEventListener(
-    "pointerdown",
-    () => {
-      root.removeAttribute("data-tab-focus");
-    },
-    focusOptions,
-  );
-  clean.push(() => focusMode.abort());
-  const pitch =
-    ((parseFloat(getComputedStyle($(".housing")).getPropertyValue("--pitch")) ||
-      0) *
-      Math.PI) /
-    180;
+  const inspection = new AbortController();
+  const register = createInspection(root, inspection.signal);
+  clean.push(() => inspection.abort());
   function bind(el: HTMLElement, kind: number, w: number, h: number, r: number, x: number, y: number, target?: HTMLElement, caption?: [string, string]) {
-    const props = { form: [kind, w, h, r], centre: [x, y], pitch };
+    const props = { form: [kind, w, h, r], centre: [x, y] };
     return attach(el, studioFinish, props, target, caption);
   }
-  function attach<P extends FinishProps>(el: HTMLElement, material: Material<P>, options: Omit<P, "scene">, target?: HTMLElement, caption?: [string, string]) {
-    const props = { ...options, scene: recorderStudio } as P;
-    let surface: ReturnType<typeof createSurface<P>>;
+  function attach<P extends Playback>(
+    el: HTMLElement,
+    material: Material<P>,
+    props: P,
+    target?: HTMLElement,
+    caption?: [string, string],
+  ) {
+    const surface = createSurface(engine, { material, props });
     let off: (() => void) | void;
     register(
       el,
       (visible) => {
-        if (visible && !off && !engine.failed) {
-          surface = createSurface(engine, { material, props });
+        if (visible && !off) {
           off = surface.bind(el);
-          surface.update(props);
         } else if (!visible && off) {
           off();
           off = undefined;
@@ -60,10 +41,7 @@ export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
       caption,
     );
     clean.push(() => off?.());
-    return (changes: Partial<FinishProps>) => {
-      Object.assign(props, changes);
-      if (off) surface.update(props);
-    };
+    return (changes: Playback) => surface.update(Object.assign(props, changes));
   }
   bind($(".cast"), 6, 912.4, 408, 0, 44, 0);
   bind($(".track"), 9, 59, 33, 14, 460.2, -56);
@@ -83,7 +61,6 @@ export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
     aluminum(drive),
     {
       centre: [-208.2, 0],
-      pitch,
       mount: 1,
     },
     $(".deck"),
@@ -94,7 +71,6 @@ export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
     aluminum(chassis),
     {
       centre: [252.2, 0],
-      pitch,
       mount: 2,
     },
     $(".panel"),
@@ -132,7 +108,7 @@ export function mountRecorder(root: HTMLElement, inputs: SurfaceInputs) {
     attach(
       k,
       porcelain(shape),
-      { centre, pitch, keyShadow: true },
+      { centre, keyShadow: true },
       k,
       ["Porcelain", '<button>'],
     );

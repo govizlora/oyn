@@ -1,12 +1,12 @@
-import type { SurfaceInputs } from "./types/input.js";
-import { createInputs } from "./createInputs.js";
-import type { Mesh } from "./types/scene.js";
-import type { SurfaceBinding } from "./types/material.js";
-import { observeDocument } from "./observeDocument.js";
-import { createRenderer, type Renderer, type Target } from "./renderer.js";
-import { createPresentation, viewportBounds } from "./presentation.js";
+import type { SurfaceInputs } from "./types/input.ts";
+import { createInputs } from "./createInputs.ts";
+import type { Mesh } from "./types/scene.ts";
+import type { SurfaceBinding } from "./types/material.ts";
+import { observeDocument } from "./observeDocument.ts";
+import { createRenderer, type Renderer, type Target } from "./renderer.ts";
+import { createPresentation, viewportBounds } from "./presentation.ts";
 
-import { readSurfaceColors } from "./surfaceColors.js";
+import { readSurfaceColors } from "./surfaceColors.ts";
 
 type Entry = {
   mesh: Mesh;

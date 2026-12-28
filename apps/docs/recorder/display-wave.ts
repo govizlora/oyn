@@ -69,24 +69,20 @@ fn needleShadow(pos:vec2f,ray:vec2f,level:f32)->f32{
  }
  return shade;
 }
-fn needleSurface(pos:vec2f,eye:vec2f,L:vec3f,H:vec3f,aa:f32)->vec4f{
+fn needleSurface(pos:vec2f,L:vec3f,H:vec3f,aa:f32)->vec4f{
  let p=needleLocal(pos);
- if(abs(p.x)>needleHalfWidth+abs(eye.x)*needleTop+aa){return vec4f(0);}
- var coverage=0.0;var color=vec3f(0);
+ if(abs(p.x)>needleHalfWidth+aa){return vec4f(0);}
+ let side=clamp((abs(p.x)-(needleHalfWidth-.19))/.19,0.0,1.0);
+ let bend=clamp((abs(p.y)-(needleEnd()-needleBend))/needleBend,0.0,1.0);
+ let xy=vec2f(sign(p.x)*side,sign(p.y)*bend);
+ let normal=normalize(vec3f(xy,sqrt(max(.004,1.0-dot(xy,xy)))));
+ let finish=recorderOrange*(.66+.38*max(0.0,dot(normal,L)))+vec3f(.28)*pow(max(0.0,dot(normal,H)),54.0);
+ var coverage=0.0;
  for(var j=0;j<=16;j++){
   let u=f32(j)/16.0;let z=needleTop*(1.0-pow(1.0-u,2.0));
-  let q=p+eye*z;let sd=needleSlice(q,z);
-  let mask=clamp(.5-sd/aa,0.0,1.0);
-  let side=clamp((abs(q.x)-(needleHalfWidth-.19))/.19,0.0,1.0);
-  let bend=clamp((abs(q.y)-(needleEnd()-needleBend))/needleBend,0.0,1.0);
-  let xy=vec2f(sign(q.x)*side,sign(q.y)*bend);
-  let normal=normalize(vec3f(xy,sqrt(max(.004,1.0-dot(xy,xy)))));
-  let finish=recorderOrange*(.66+.38*max(0.0,dot(normal,L)))+vec3f(.28)*pow(max(0.0,dot(normal,H)),54.0);
-  // Keep the nearest covered layer without accumulating opacity at the silhouette.
-  color=mix(color,finish,mask/max(mask,coverage+.00001));
-  coverage=max(coverage,mask);
+  coverage=max(coverage,clamp(.5-needleSlice(p,z)/aa,0.0,1.0));
  }
- return vec4f(color,coverage);
+ return vec4f(finish,coverage);
 }
 fn waveReadout(p:vec2f,base:vec3f,ray:vec2f,aa:f32)->vec3f {
  let index=i32(floor((p.x-waveLeft)/barPitch));

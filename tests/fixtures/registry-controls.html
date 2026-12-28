@@ -6,7 +6,8 @@
   import { createElement as h, StrictMode } from "react";
   import { createRoot } from "react-dom/client";
   import { OynProvider } from "@oyn/react";
-  import { Button, useButtonSurface } from "../../registry/ceramic/button";
+  import { Button } from "../../registry/ceramic/button";
+  import { useButtonSurface } from "../../registry/ceramic/button-surface";
   import { SideNav, SideNavItem } from "../../registry/ceramic/side-nav";
   let attached = 0;
   const ref = () => {
