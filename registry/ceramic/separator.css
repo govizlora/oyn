@@ -1,0 +1,8 @@
+@layer oyn {
+  [data-oyn-recess][data-oyn-separator] {
+    --oyn-elevation: -8px;
+    inline-size: 100%;
+    block-size: 3px;
+    --oyn-radius: 1.5px;
+  }
+}

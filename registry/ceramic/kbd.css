@@ -1,0 +1,17 @@
+@layer oyn {
+  [data-oyn-kbd] {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-inline-size: 2em;
+    block-size: 2em;
+    padding-inline: 0.5em;
+    vertical-align: middle;
+    border-radius: 0.5em;
+    --oyn-elevation: 8px;
+    --oyn-surface-color: var(--oyn-secondary);
+    background: var(--oyn-surface-color);
+    font-size: 0.8125rem;
+    line-height: 1;
+  }
+}

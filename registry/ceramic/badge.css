@@ -1,0 +1,17 @@
+@layer oyn {
+  [data-oyn-badge] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.3em 0.8em;
+    border-radius: 1em;
+    --oyn-elevation: 3px;
+    --oyn-surface-color: var(--oyn-badge-color, var(--oyn-secondary));
+    color: var(--oyn-badge-ink, inherit);
+    background: var(--oyn-surface-color);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+}

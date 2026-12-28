@@ -214,6 +214,98 @@
       ]
     },
     {
+      "name": "badge",
+      "type": "registry:ui",
+      "title": "Badge",
+      "dependencies": [
+        "@oyn/react@0.2.0"
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/colors.json",
+        "https://oyn.dev/r/host-ref.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/badge.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/badge.tsx"
+        },
+        {
+          "path": "registry/ceramic/badge.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/badge.css"
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:ui",
+      "title": "Kbd",
+      "dependencies": [
+        "@oyn/react@0.2.0"
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/colors.json",
+        "https://oyn.dev/r/host-ref.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/kbd.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/kbd.tsx"
+        },
+        {
+          "path": "registry/ceramic/kbd.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/kbd.css"
+        }
+      ]
+    },
+    {
+      "name": "separator",
+      "type": "registry:ui",
+      "title": "Separator",
+      "registryDependencies": [
+        "https://oyn.dev/r/recess.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/separator.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/separator.tsx"
+        },
+        {
+          "path": "registry/ceramic/separator.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/separator.css"
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "Tooltip",
+      "dependencies": [
+        "@ui-sdk/react@0.1.0-beta.26",
+        "@ui-sdk/core@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://oyn.dev/r/card.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ceramic/tooltip.tsx",
+          "type": "registry:ui",
+          "target": "@ui/oyn/tooltip.tsx"
+        },
+        {
+          "path": "registry/ceramic/tooltip.css",
+          "type": "registry:ui",
+          "target": "@ui/oyn/tooltip.css"
+        }
+      ]
+    },
+    {
       "name": "button-surface",
       "type": "registry:lib",
       "title": "Ceramic button surface",
