@@ -3,6 +3,10 @@
 import { useState, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
+  Tag,
+  Keyboard,
+  Minus,
+  ChatText,
   LinkIcon,
   BookOpen,
   GridFour,
@@ -20,19 +24,24 @@ import {
 } from "@phosphor-icons/react";
 import { SideNav, SideNavItem } from "@registry/ceramic/side-nav";
 import { useButtonSurface } from "@registry/ceramic/button-surface";
+import { Badge } from "@registry/ceramic/badge";
 import { Input } from "@registry/ceramic/input";
 import type { componentsIndex } from "./catalog";
 
 const icons: Record<string, Icon> = {
+  badge: Tag,
   button: CursorClick,
   "button-group": SquaresFour,
   card: Stack,
   input: TextAa,
+  kbd: Keyboard,
   link: LinkIcon,
+  separator: Minus,
   recess: Square,
   "side-nav": SidebarSimple,
   switch: ToggleRight,
   tabs: Rows,
+  tooltip: ChatText,
 };
 export function GuideNav({ items }: { items: typeof componentsIndex }) {
   const path = usePathname();
@@ -69,7 +78,9 @@ export function GuideNav({ items }: { items: typeof componentsIndex }) {
             About oyn
           </SideNavItem>
         </SideNav>
-        <h2 className="nav-category">Components</h2>
+        <h2 className="nav-category">
+          Components <Badge>{items.length}</Badge>
+        </h2>
         <Input
           type="search"
           aria-label="Find a component"

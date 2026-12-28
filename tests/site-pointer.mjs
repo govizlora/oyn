@@ -224,8 +224,11 @@ try {
   assert.equal(await favorite.getAttribute("aria-pressed"), "true");
   await favorite.tap();
   assert.equal(await favorite.getAttribute("aria-pressed"), "false");
-  await samples.locator(".gallery-demo [data-oyn-card]").scrollIntoViewIfNeeded();
-  await samples.locator(".gallery-demo [data-oyn-card][data-oyn-active]").waitFor();
+  const cardDemo = samples.getByRole("figure").filter({
+    has: page.getByRole("link", { name: "Open Card", exact: true }),
+  });
+  await cardDemo.scrollIntoViewIfNeeded();
+  await cardDemo.locator(".gallery-demo [data-oyn-card][data-oyn-active]").waitFor();
   assert.ok(await samples.locator("code span").count() > 1);
   await samples.getByRole("tab", { name: "03" }).tap();
   assert.ok(await samples.getByRole("tabpanel", { name: "03" }).isVisible());

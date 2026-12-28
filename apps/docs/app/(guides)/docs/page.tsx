@@ -1,6 +1,8 @@
 import { Link as TextLink } from "@registry/ceramic/link";
 import Link from "next/link";
 import { Button } from "@registry/ceramic/button";
+import { Kbd } from "@registry/ceramic/kbd";
+import { Separator } from "@registry/ceramic/separator";
 import { Recess } from "@registry/ceramic/recess";
 import { TimeRangeTabs } from "@/quick-start";
 import { InstallCommand, readExampleSource } from "@/component-example";
@@ -63,9 +65,11 @@ export default async function Docs() {
       </RecessedCode>
       <h2>3. Check the interaction</h2>
       <p>
-        Press Tab to focus the picker. The selected option moves with the arrow
-        keys. Without WebGPU the same controls keep working with CSS.
+        Press <Kbd>Tab</Kbd> to focus the picker. Use <Kbd>←</Kbd> and{" "}
+        <Kbd>→</Kbd> to switch options. Without WebGPU the same controls keep
+        working with CSS.
       </p>
+      <Separator />
       <h2 id="existing">Keep your existing components</h2>
       <p>
         Already using a UI library? OYN works with any UI library. Keep your
