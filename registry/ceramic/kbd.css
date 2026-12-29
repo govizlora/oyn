@@ -1,17 +1,21 @@
 @layer oyn {
   [data-oyn-kbd] {
+    --oyn-surface-color: var(--oyn-secondary);
+    --oyn-elevation: 0.72em;
     display: inline-grid;
     place-items: center;
     box-sizing: border-box;
     min-inline-size: 2em;
     block-size: 2em;
-    padding-inline: 0.5em;
+    padding-inline: 0.6em;
     vertical-align: middle;
-    border-radius: 0.5em;
-    --oyn-elevation: 8px;
-    --oyn-surface-color: var(--oyn-secondary);
-    background: var(--oyn-surface-color);
-    font-size: 0.8125rem;
+    border-radius: 0.19em;
+    font-size: 0.75rem;
+    font-weight: 500;
     line-height: 1;
+  }
+  [data-oyn-kbd]:not([data-oyn-active]) {
+    background: var(--oyn-surface-color);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent);
   }
 }

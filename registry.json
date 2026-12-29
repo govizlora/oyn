@@ -242,6 +242,7 @@
       "type": "registry:ui",
       "title": "Kbd",
       "dependencies": [
+        "@oyn/core@0.2.0",
         "@oyn/react@0.2.0"
       ],
       "registryDependencies": [
@@ -253,6 +254,11 @@
           "path": "registry/ceramic/kbd.tsx",
           "type": "registry:ui",
           "target": "@ui/oyn/kbd.tsx"
+        },
+        {
+          "path": "registry/ceramic/keycap.ts",
+          "type": "registry:ui",
+          "target": "@ui/oyn/keycap.ts"
         },
         {
           "path": "registry/ceramic/kbd.css",
