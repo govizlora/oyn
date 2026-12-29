@@ -7,7 +7,7 @@ import { InstallCommand } from "@/component-example";
 import { TimeRangeDemo, Heading, SetupTabs } from "@/guide-steps";
 import { Snippet, Source } from "@/guide-code";
 import { RecessedCode } from "@/code-block";
-import { pageMeta } from "@/meta";
+import { origin, pageMeta } from "@/meta";
 
 export const metadata = pageMeta(
   "Getting started · oyn Docs",
@@ -15,16 +15,12 @@ export const metadata = pageMeta(
   "/docs/",
 );
 
-const newProject =
-  "Create a Vite React 19 project with TypeScript. Build Day, Week and Month tabs with Week selected. ";
-
 function Prompt({ task }: { task: string }) {
   return (
     <RecessedCode copyLabel="Copy prompt">
-      {task +
-        "\n\n" +
-        "Install @oyn/react. Import OynProvider, ceramic and useMaterial from it. Wrap the app once in OynProvider. Inside the provider, call useMaterial({ material: ceramic }) twice. Attach one ref to the tab list and the other to the selected tab or its indicator. Preserve existing refs.\n\n" +
-        "Use the project’s styling conventions. Set --oyn-elevation to -6px on the list and 4px on the selected face. Keep fallback styles until data-oyn-active appears. Check arrow keys, visible focus and the fallback without WebGPU. Run the production build."}
+      {`${task}
+
+Use @oyn/react and OynProvider for the Ceramic finish. Read tabs.tsx and tabs.css at ${origin}/r/tabs.json and adapt their material bindings, elevation and motion to the tab track and selection indicator.`}
     </RecessedCode>
   );
 }
@@ -122,25 +118,15 @@ npm pkg set "imports.#src/*=./src/*"`}</Snippet>
         </TabsPanel>
         <TabsPanel value="base">
           <Heading id="base-render">Build with Base UI</Heading>
-          <Prompt
-            task={
-              newProject +
-              "Install @base-ui/react and use Tabs from @base-ui/react/tabs with activateOnFocus. Let Base UI handle selection and keyboard navigation."
-            }
-          />
+          <Prompt task="Create a React 19 app with Vite and TypeScript. Use Base UI Tabs for Day, Week and Month, with Week selected." />
         </TabsPanel>
         <TabsPanel value="plain">
           <Heading id="plain-render">Build with plain React</Heading>
-          <Prompt
-            task={
-              newProject +
-              "Use native buttons and React state without a UI library. Include tab semantics, roving focus and left and right arrow navigation."
-            }
-          />
+          <Prompt task="Create a React 19 app with Vite and TypeScript. Build Day, Week and Month tabs with native buttons and React state. Start on Week and support arrow keys. Skip UI libraries." />
         </TabsPanel>
       </SetupTabs>
       <Heading id="existing">Existing project</Heading>
-      <Prompt task="Apply Ceramic to the existing tabs in this React project. Keep the current UI library, component API, layout, corner radii and keyboard behavior. Use the project’s package manager." />
+      <Prompt task="Give my existing tabs the recessed track and raised, sliding indicator from OYN Tabs. Keep my components, layout and keyboard behavior." />
       <Heading id="webgpu">Check WebGPU</Heading>
       <p>
         Open{" "}
