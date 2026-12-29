@@ -1,14 +1,34 @@
 import { Link as TextLink } from "@registry/ceramic/link";
+import { Snippet } from "@/guide-code";
 import { RecessedCode } from "@/code-block";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@registry/ceramic/button";
 import { catalog, componentsIndex } from "@/catalog";
 import { pageMeta } from "@/meta";
-import {
-  ComponentExample,
-  InstallCommand,
-} from "@/component-example";
+import { ComponentExample, InstallCommand } from "@/component-example";
+function ComponentInstall({ item }: { item: string | string[] }) {
+  return (
+    <>
+      <InstallCommand item={item} />
+      {item !== "link" && (
+        <details>
+          <summary>
+            First time using OYN? Wrap your app in <code>OynProvider</code>{" "}
+            once.
+          </summary>
+          <Snippet>{`import { OynProvider } from "@oyn/react";
+
+<OynProvider>
+  <App />
+</OynProvider>`}</Snippet>
+          <TextLink href="/docs/#sdk-render">See the full setup</TextLink>
+        </details>
+      )}
+    </>
+  );
+}
+
 export const dynamicParams = false;
 export function generateStaticParams() {
   return catalog.getPages().map((page) => ({ slug: page.slugs[0] }));
@@ -51,7 +71,7 @@ export default async function ComponentPage({
       <Content
         components={{
           ComponentExample,
-          InstallCommand,
+          InstallCommand: ComponentInstall,
           pre: RecessedCode,
           a: TextLink,
         }}

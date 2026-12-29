@@ -7,6 +7,7 @@ import { createPipelineCache } from "./gpu/createPipelineCache.ts";
 import { createStaticResources } from "./gpu/createStaticResources.ts";
 
 export type { Target } from "./gpu/Target.ts";
+export class WebGPUUnavailable extends Error {}
 export type Renderer = Awaited<ReturnType<typeof createRenderer>>;
 
 /** One WebGPU device per engine; acquisition and execution share its failure path. */
@@ -15,7 +16,7 @@ export async function createRenderer(
   requestHDR = false,
 ) {
   const adapter = await navigator.gpu?.requestAdapter();
-  if (!adapter) throw Error("WebGPU unavailable; native CSS remains active.");
+  if (!adapter) throw new WebGPUUnavailable();
   const device = await adapter.requestDevice({
     requiredLimits: {
       maxTextureDimension2D: adapter.limits.maxTextureDimension2D,

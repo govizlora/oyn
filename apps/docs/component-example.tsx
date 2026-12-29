@@ -35,7 +35,11 @@ export async function ComponentExample({
   );
 }
 
-export function InstallCommand({ item }: { item: string }) {
+export function InstallCommand({ item }: { item: string | string[] }) {
+  const urls = [item]
+    .flat()
+    .map((name) => `${origin}/r/${name}.json`)
+    .join(" ");
   const runners = {
     npm: "npx",
     pnpm: "pnpm dlx",
@@ -45,7 +49,7 @@ export function InstallCommand({ item }: { item: string }) {
   const commands = Object.entries(runners).map(([name, runner]) => ({
     name,
     code: (
-      <HighlightedCode lang="bash">{`${runner} shadcn@latest add ${origin}/r/${item}.json`}</HighlightedCode>
+      <HighlightedCode lang="bash">{`${runner} shadcn@latest add ${urls}`}</HighlightedCode>
     ),
   }));
   return <InstallCommandPicker commands={commands} />;

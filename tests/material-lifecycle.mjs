@@ -151,6 +151,7 @@ try{
  });
  // Exercise actual renderer failure channels with two surfaces and native CSS.
  for (const reason of ['missing-api','no-adapter','adapter-rejected','device-rejected','validation','device-lost']) {
+  const before=errors.length;
   const result=await page.evaluate(async(reason)=>{
    const {createEngine}=await import('/packages/core/src/engine.ts');
    const {ceramic}=await import('/packages/materials/src/ceramic/index.ts');
@@ -194,10 +195,11 @@ try{
     engine.stop();instances.forEach(i=>i.dispose?.());hosts.forEach(h=>h.remove());style.remove();
    }
   },reason);
+  const unavailable=reason==='missing-api'||reason==='no-adapter';
+  assert.equal(errors.length-before,unavailable?0:1,reason);
   assert.deepEqual(result,{fallback:Array.from({length:2},()=>({active:false,canvases:0,background:'rgb(12, 34, 56)'})),restarted:false,otherContexts:0},reason);
  }
  assert.ok(errors.some(e=>e.includes('test material failure')));
- assert.equal(errors.length,7,'Exactly one diagnostic per failed engine');
 
  const hdrPage = await browser.newPage();
  await hdrPage.addInitScript(() => {

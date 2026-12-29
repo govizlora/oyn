@@ -3,7 +3,12 @@ import { createInputs } from "./createInputs.ts";
 import type { Mesh } from "./types/scene.ts";
 import type { SurfaceBinding } from "./types/material.ts";
 import { observeDocument } from "./observeDocument.ts";
-import { createRenderer, type Renderer, type Target } from "./renderer.ts";
+import {
+  createRenderer,
+  WebGPUUnavailable,
+  type Renderer,
+  type Target,
+} from "./renderer.ts";
 import { createPresentation, viewportBounds } from "./presentation.ts";
 
 import { readSurfaceColors } from "./surfaceColors.ts";
@@ -38,7 +43,7 @@ export function createEngine() {
       failed = true;
       engine.stop();
       for (const mesh of [...entries.values()]) mesh.dispose?.();
-      console.error(error);
+      if (!(error instanceof WebGPUUnavailable)) console.error(error);
     },
     start(hdr = false, inputs?: SurfaceInputs) {
       if (running || failed) return;
@@ -243,7 +248,8 @@ function startEngine(
             presentation.dispose();
             throw error;
           }
-        } else if (measure) entry.output.presentation.measure(renderer.limit, renderer.hdr);
+        } else if (measure)
+          entry.output.presentation.measure(renderer.limit, renderer.hdr);
         ready.push(entry);
       }
       mutations.takeRecords();
