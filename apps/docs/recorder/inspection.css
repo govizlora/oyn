@@ -14,9 +14,10 @@
   gap: 0.65rem;
 }
 .mode { display: flex; align-items: center; gap: .625rem; cursor: pointer; }
-.inspection-hint { text-align: center; color: var(--muted); font-size: .875rem; }
+.inspection-hint { display: grid; text-align: center; color: var(--muted); font-size: .875rem; }
+.when-on, .when-off { grid-area: 1 / 1; }
 :scope:not([data-wire]) .when-off,
-:scope[data-wire] .when-on { display: none; }
+:scope[data-wire] .when-on { visibility: hidden; }
 .annotation {
   position: absolute;
   right: 1rem;
@@ -84,7 +85,7 @@
   color: #eee;
 }
 @media (width < 96rem) {
-  :scope[data-wire] .inspection { padding-top: 6.5rem; }
+  .inspection { padding-top: 6.5rem; }
 }
 @media (min-width: 96rem) {
   .annotation {
