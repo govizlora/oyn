@@ -1,4 +1,5 @@
 export const repository = "govizlora/oyn";
+export const xHandle = "YuhengO";
 export const profiles = [
   {
     name: "GitHub",
@@ -9,7 +10,7 @@ export const profiles = [
   {
     name: "X",
     label: "X profile",
-    href: "https://x.com/Govizlora",
+    href: `https://x.com/${xHandle}`,
     path: "M18.9 2h3.3l-7.2 8.25L23.5 22h-6.65l-5.2-6.8L5.7 22H2.4l7.7-8.83L.6 2h6.82l4.7 6.23L18.9 2Zm-1.16 17.92h1.83L6.43 3.97H4.47l13.27 15.95Z",
   },
 ];

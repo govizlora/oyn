@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import { xHandle } from "./project-profiles";
 
 export const origin = "https://oyn.dev";
+export const previewImage = {
+  url: `${origin}/oyn-preview.png?v=recorder`,
+  width: 1280,
+  height: 640,
+  alt: "OYN field recorder with a ceramic jog wheel, waveform and playback controls",
+};
+
 export function pageMeta(
   title: string,
   description: string,
@@ -16,21 +24,14 @@ export function pageMeta(
       url: path,
       siteName: "oyn",
       type: "website",
-      images: [
-        {
-          url: "/oyn-preview.png",
-          width: 1280,
-          height: 640,
-          alt: "Ceramic Tabs on a dark surface",
-        },
-      ],
+      images: [previewImage],
     },
     twitter: {
       card: "summary_large_image",
-      creator: "@Govizlora",
+      creator: `@${xHandle}`,
       title,
       description,
-      images: ["/oyn-preview.png"],
+      images: [previewImage],
     },
   };
 }

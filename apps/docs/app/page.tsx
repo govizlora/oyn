@@ -6,7 +6,7 @@ import { InstallCommand } from "@/component-example";
 import { ComponentSamples } from "@/component-samples";
 import { profiles } from "@/project-profiles";
 import { Recorder } from "@/recorder";
-import { pageMeta } from "@/meta";
+import { pageMeta, previewImage } from "@/meta";
 export const metadata = pageMeta(
   "oyn — Native HTML UI with GPU-rendered materials",
   "oyn brings WebGPU materials to native HTML elements. The DOM handles layout and interaction while WebGPU renders the surfaces.",
@@ -31,7 +31,7 @@ export default async function Home() {
             codeRepository: "https://github.com/govizlora/oyn",
             programmingLanguage: "TypeScript",
             runtimePlatform: "Web browser",
-            image: "https://oyn.dev/oyn-preview.png?v=reflections",
+            image: previewImage.url,
           }),
         }}
       />
