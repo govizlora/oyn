@@ -79,12 +79,25 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .empty-list { margin: 0; padding: 0 1rem 1rem; }
 .docs-article { min-width: 0; line-height: 1.625; }
 .docs-article > h1 { margin: 0; font-size: clamp(2.25rem,4vw,3rem); line-height: 1.1; letter-spacing: -.045em; text-wrap: balance; }
-.docs-article > h2, .example-title { margin: 0; font-size: 1.375rem; line-height: 1.35; letter-spacing: -.025em; scroll-margin-top: 1.5rem; }
-.docs-article > h2, .example { margin-top: 2.75rem; }
+.docs-article > h2:not(.guide-section), .example-title { margin: 0; font-size: 1.375rem; line-height: 1.35; letter-spacing: -.025em; scroll-margin-top: 1.5rem; }
+.docs-article > h2:not(.guide-section), .example { margin-top: 2.75rem; }
 .docs-article > p { margin: .75rem 0 1.25rem; text-wrap: pretty; }
 .docs-article > h1 + p { font-size: 1.125rem; color: var(--muted); line-height: 1.5; }
 .docs-article > p code { font-size: .875em; overflow-wrap: anywhere; }
-.docs-article > h2[id] { scroll-margin-top: 2rem; }
+.guide-section, .guide-step {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  scroll-margin-top: 2rem;
+  line-height: 1.2;
+  font-weight: 500;
+}
+.guide-section { margin: 3.75rem 0 1rem; font-size: clamp(1.75rem, 3vw, 2rem); letter-spacing: -.035em; }
+.guide-step { margin: 2.25rem 0 .875rem; font-size: 1.25rem; letter-spacing: -.015em; }
+.step-number { color: var(--muted); font-variant-numeric: tabular-nums; }
+.heading-link { color: inherit; text-decoration: none; }
+.guide-anchor { color: var(--muted); flex-shrink: 0; }
+.guide-step + p { margin-top: 0; }
 .docs-links { justify-content: flex-start; margin-top: 2rem; }
 .section-links { display: flex; flex-wrap: wrap; gap: .625rem; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); margin-top: 2rem; gap: 1rem; }
@@ -101,13 +114,23 @@ body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; }
 .example-tabs, .copy-code { block-size: 2.75rem; }
 .example-tabs { font-size: .875rem; line-height: 1.25rem; }
 .gallery-demo, .example-frame, .docs-demo { --oyn-elevation: -3px; }
-.example-frame, .docs-demo { border-radius: 22px; }
 .installer { display: grid; gap: .75rem; grid-template-columns: minmax(0,1fr); margin-top: 1rem; }
-.code-recess { border-radius: 28px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .5rem; align-items: start; padding: 6px; }
-.installer .code-block { white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-recess { display: flow-root; padding: 8px; }
 .copy-code { inline-size: 2.75rem; border-radius: 50%; font-size: 1rem; }
-.code-block { margin: 0; overflow: auto; padding: .625rem; background: transparent !important; font-size: .8125rem; line-height: 1.6; }
-.source-code { max-height: 30rem; padding: 1.25rem; }
+.code-recess .copy-code { float: right; margin-inline-start: .5rem; }
+.code-block {
+  margin: 0;
+  padding: .5rem;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  align-content: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: transparent !important;
+  font-size: .8125rem;
+  line-height: 1.6;
+}
+.source-code { padding: 1.25rem; }
 @media (min-width: 40rem) {
   .site-header { min-height: 5rem; padding-inline: 2.5rem; }
   .main-nav { gap: .5rem; }

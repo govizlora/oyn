@@ -4,20 +4,29 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Button } from "@registry/ceramic/button";
 import { Tooltip } from "@registry/ceramic/tooltip";
 import { Recess } from "@registry/ceramic/recess";
-import { Check, Copy, Warning } from "@phosphor-icons/react";
+import { Check, Copy, LinkIcon, Warning } from "@phosphor-icons/react";
 
-export function CopyButton({ read }: { read: () => string }) {
-  const [status, show] = useState("Copy code");
+export function CopyButton({
+  read,
+  label = "Copy code",
+  href,
+}: {
+  read: () => string;
+  label?: string;
+  href?: string;
+}) {
+  const [status, show] = useState(label);
   useEffect(() => {
-    if (status === "Copy code") return;
-    const timer = setTimeout(() => show("Copy code"), 2000);
+    if (status === label) return;
+    const timer = setTimeout(() => show(label), 2000);
     return () => clearTimeout(timer);
-  }, [status]);
+  }, [status, label]);
   return (
     <Tooltip content={status} closeOnPress={false}>
       <Button
-        size="icon"
-        className="copy-code"
+        size={href ? "icon-sm" : "icon"}
+        variant={href ? "ghost" : "secondary"}
+        className={href ? "guide-anchor" : "copy-code"}
         aria-label={status}
         aria-live="polite"
         onClick={async () => {
@@ -25,14 +34,19 @@ export function CopyButton({ read }: { read: () => string }) {
             await navigator.clipboard.writeText(read());
             show("Copied");
           } catch {
-            show("Select to copy");
+            if (href) location.hash = href;
+            else show("Select to copy");
           }
         }}
       >
         {status === "Copied" ? (
           <Check />
-        ) : status === "Copy code" ? (
-          <Copy />
+        ) : status === label ? (
+          href ? (
+            <LinkIcon />
+          ) : (
+            <Copy />
+          )
         ) : (
           <Warning />
         )}
@@ -45,12 +59,15 @@ export function CodeBlock({ className = "", ...props }: ComponentProps<"pre">) {
   return <pre {...props} className={`code-block ${className}`} />;
 }
 
-export function RecessedCode(props: ComponentProps<"pre">) {
+export function RecessedCode({
+  copyLabel,
+  ...props
+}: ComponentProps<"pre"> & { copyLabel?: string }) {
   const ref = useRef<HTMLPreElement>(null);
   return (
     <Recess className="code-recess">
+      <CopyButton label={copyLabel} read={() => ref.current?.innerText ?? ""} />
       <CodeBlock {...props} ref={ref} />
-      <CopyButton read={() => ref.current?.innerText ?? ""} />
     </Recess>
   );
 }

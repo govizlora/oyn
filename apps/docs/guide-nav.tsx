@@ -9,6 +9,7 @@ import {
   ChatText,
   LinkIcon,
   BookOpen,
+  PaintBrush,
   GridFour,
   CursorClick,
   SquaresFour,
@@ -70,6 +71,9 @@ export function GuideNav({ items }: { items: typeof componentsIndex }) {
         <SideNav aria-label="Guides" currentHref={path} onNavigate={navigate}>
           <SideNavItem href="/docs/" icon={<BookOpen />}>
             Getting started
+          </SideNavItem>
+          <SideNavItem href="/docs/styling/" icon={<PaintBrush />}>
+            Styling
           </SideNavItem>
           <SideNavItem href="/docs/ceramic/" icon={<Stack />}>
             Ceramic

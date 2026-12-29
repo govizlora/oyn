@@ -1,0 +1,29 @@
+.range {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #80808020;
+  --oyn-elevation: -6px;
+}
+
+.period {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  --oyn-elevation: 4px;
+}
+
+.period[aria-selected="true"] {
+  background: Canvas;
+  box-shadow: 0 2px 4px #0002;
+}
+
+.range[data-oyn-active],
+.period[data-oyn-active] {
+  background: transparent;
+  box-shadow: none;
+}

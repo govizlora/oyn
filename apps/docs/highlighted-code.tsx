@@ -6,7 +6,7 @@ export async function HighlightedCode({
   lang,
 }: {
   children: string;
-  lang: "tsx" | "bash" | "css";
+  lang: "tsx" | "bash" | "css" | "json";
 }) {
   const tokens = await highlight(children, {
     ...highlightOptions,

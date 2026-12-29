@@ -35,13 +35,6 @@ export default function CeramicGuide() {
         Use <code>:hover</code>, <code>:focus-visible</code> and{" "}
         <code>:active</code> for controls. A static readout keeps its depth.
       </p>
-      <h2>Make room for light</h2>
-      <p>
-        When binding Ceramic directly, set <code>maxElevation</code> to the
-        highest point in the animation so the shadow fits. Use <code>rim</code>{" "}
-        for the raised shoulder and <code>insetWallWidth</code> for the recessed
-        wall.
-      </p>
       <div className="docs-links">
         {["Card", "Recess", "Switch"].map((name) => (
           <Button

@@ -1,5 +1,3 @@
-"use client";
-
 import { OynProvider } from "@oyn/react";
 import { Tabs, TabsList, TabsTab } from "@registry/ceramic/tabs";
 

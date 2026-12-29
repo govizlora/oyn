@@ -1,5 +1,3 @@
-"use client";
-
 import { Tabs, TabsPanel, TabsTab, TabsList, TabsPanels } from "@registry/ceramic/tabs";
 
 export default function TabsDemo() {

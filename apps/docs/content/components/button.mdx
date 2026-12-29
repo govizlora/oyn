@@ -37,11 +37,11 @@ Choose a visual style with `variant` and a size with `size`. Button uses the `"s
 
 To place related actions side by side, use [Button Group](/components/button-group/).
 
-Wrap your app in an `OynProvider` once. With the default shadcn UI alias:
+Wrap your app in an `OynProvider` once. For example, in `src/App.tsx`:
 
 ```tsx
 import { OynProvider } from "@oyn/react";
-import { Button } from "@/components/ui/oyn/button";
+import { Button } from "./components/ui/oyn/button";
 
 export function App() {
   return (

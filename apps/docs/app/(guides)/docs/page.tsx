@@ -1,123 +1,168 @@
-import { Link as TextLink } from "@registry/ceramic/link";
 import Link from "next/link";
+import { Link as TextLink } from "@registry/ceramic/link";
 import { Button } from "@registry/ceramic/button";
 import { Kbd } from "@registry/ceramic/kbd";
-import { Separator } from "@registry/ceramic/separator";
-import { Recess } from "@registry/ceramic/recess";
-import { TimeRangeTabs } from "@/quick-start";
-import { InstallCommand, readExampleSource } from "@/component-example";
-import { HighlightedCode } from "@/highlighted-code";
+import { TabsPanel } from "@registry/ceramic/tabs";
+import { InstallCommand } from "@/component-example";
+import { TimeRangeDemo, Heading, SetupTabs } from "@/guide-steps";
+import { Snippet, Source } from "@/guide-code";
 import { RecessedCode } from "@/code-block";
 import { pageMeta } from "@/meta";
+
 export const metadata = pageMeta(
   "Getting started · oyn Docs",
-  "Build a three-option time range picker with Ceramic Tabs and React.",
+  "Build time range tabs with UI SDK, Base UI or plain React, or add Ceramic to existing tabs.",
   "/docs/",
 );
-export default async function Docs() {
-  const example = await readExampleSource("quick-start.tsx");
+
+const newProject =
+  "Create a Vite React 19 project with TypeScript. Build Day, Week and Month tabs with Week selected. ";
+
+function Prompt({ task }: { task: string }) {
+  return (
+    <RecessedCode copyLabel="Copy prompt">
+      {task +
+        "\n\n" +
+        "Install @oyn/react. Import OynProvider, ceramic and useMaterial from it. Wrap the app once in OynProvider. Inside the provider, call useMaterial({ material: ceramic }) twice. Attach one ref to the tab list and the other to the selected tab or its indicator. Preserve existing refs.\n\n" +
+        "Use the project’s styling conventions. Set --oyn-elevation to -6px on the list and 4px on the selected face. Keep fallback styles until data-oyn-active appears. Check arrow keys, visible focus and the fallback without WebGPU. Run the production build."}
+    </RecessedCode>
+  );
+}
+
+export default function Docs() {
   return (
     <>
       <h1>Getting started</h1>
       <p>
-        Start with a component or give a control you already use a Ceramic
-        surface. HTML and your UI library keep handling input and keyboard
-        navigation.
+        Build a time range picker in React 19. Try the arrow keys to move
+        between tabs.
       </p>
+      <TimeRangeDemo />
       <nav className="section-links" aria-label="Choose a starting point">
-        <Button render={<a href="#new" />}>New project ↓</Button>
+        <Button render={<a href="#new" />}>From scratch ↓</Button>
         <Button render={<a href="#existing" />}>Existing project ↓</Button>
       </nav>
-      <h2 id="new">Start with a component</h2>
+      <Heading id="new">From scratch</Heading>
       <p>
-        Try this time range picker. Our Tabs use{" "}
-        <TextLink href="https://ui-sdk.dev/" external>
-          UI SDK
+        Use our ready-made UI SDK tabs or give your coding agent a prompt for
+        Base UI or plain React.
+      </p>
+      <SetupTabs>
+        <TabsPanel value="sdk">
+          <Heading id="sdk-create" step={1}>
+            Create a Vite app
+          </Heading>
+          <p>
+            Start in an empty folder. If your project already has a working
+            shadcn configuration,{" "}
+            <TextLink href="#sdk-install">skip to installing Tabs</TextLink>.
+          </p>
+          <Snippet lang="bash">{`npm create vite@latest my-app -- --template react-ts --no-interactive
+cd my-app
+npm install
+npm pkg set "imports.#src/*=./src/*"`}</Snippet>
+          <p>
+            The last command maps <code>#src</code> to <code>src/</code> in{" "}
+            <code>package.json</code> using{" "}
+            <TextLink
+              href="https://ui.shadcn.com/docs/package-imports"
+              external
+            >
+              package imports
+            </TextLink>
+            . Leave Vite and TypeScript settings unchanged.
+          </p>
+          <Heading id="sdk-config" step={2}>
+            Configure the shadcn CLI
+          </Heading>
+          <p>
+            Save this as <code>components.json</code> next to{" "}
+            <code>package.json</code>. The CLI reads the style and Tailwind
+            fields. You can skip <code>shadcn init</code> and Tailwind
+            installation.
+          </p>
+          <Snippet lang="json">{`{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/index.css",
+    "baseColor": "neutral",
+    "cssVariables": false
+  },
+  "aliases": {
+    "components": "#src/components",
+    "utils": "#src/lib/utils",
+    "ui": "#src/components/ui"
+  }
+}`}</Snippet>
+          <Heading id="sdk-install" step={3}>
+            Install Tabs
+          </Heading>
+          <p>
+            Run this from the project root. The CLI installs OYN and UI SDK
+            dependencies and copies the component and its styles into{" "}
+            <code>src/components/ui/oyn/</code>.
+          </p>
+          <InstallCommand item="tabs" />
+          <Heading id="sdk-render" step={4}>
+            Render the tabs
+          </Heading>
+          <p>
+            Replace <code>src/App.tsx</code> with this example. Adjust the
+            relative import if you place it elsewhere.
+          </p>
+          <Source file="quick-start.tsx" />
+          <p id="sdk-run">
+            Run <code>npm run dev</code> and open the local URL. Press{" "}
+            <Kbd>Tab</Kbd> to focus Week, then <Kbd>→</Kbd> to select Month.
+          </p>
+        </TabsPanel>
+        <TabsPanel value="base">
+          <Heading id="base-render">Build with Base UI</Heading>
+          <Prompt
+            task={
+              newProject +
+              "Install @base-ui/react and use Tabs from @base-ui/react/tabs with activateOnFocus. Let Base UI handle selection and keyboard navigation."
+            }
+          />
+        </TabsPanel>
+        <TabsPanel value="plain">
+          <Heading id="plain-render">Build with plain React</Heading>
+          <Prompt
+            task={
+              newProject +
+              "Use native buttons and React state without a UI library. Include tab semantics, roving focus and left and right arrow navigation."
+            }
+          />
+        </TabsPanel>
+      </SetupTabs>
+      <Heading id="existing">Existing project</Heading>
+      <Prompt task="Apply Ceramic to the existing tabs in this React project. Keep the current UI library, component API, layout, corner radii and keyboard behavior. Use the project’s package manager." />
+      <Heading id="webgpu">Check WebGPU</Heading>
+      <p>
+        Open{" "}
+        <TextLink
+          href="https://webgpu.github.io/webgpu-samples/?sample=helloTriangle"
+          external
+        >
+          WebGPU Samples: Hello Triangle
         </TextLink>{" "}
-        for selection and keyboard controls. If you build your own components,
-        you can use{" "}
-        <TextLink href="https://base-ui.com/" external>
-          Base UI
-        </TextLink>{" "}
-        or plain{" "}
-        <TextLink href="https://react.dev/" external>
-          React
-        </TextLink>{" "}
-        with the same materials.
+        in the same browser. A red triangle means WebGPU can render.
       </p>
-      <Recess className="docs-demo">
-        <TimeRangeTabs />
-      </Recess>
-      <h2>1. Install Tabs</h2>
       <p>
-        Run the shadcn CLI in your React 19 project root. It adds the component
-        source, styles and dependencies.
-      </p>
-      <InstallCommand item="tabs" />
-      <h2>2. Render the picker</h2>
-      <p>
-        Wrap your app in <code>OynProvider</code> once. The example uses the
-        default shadcn import alias. Set <code>defaultValue</code> to change the
-        initial selection.
-      </p>
-      <RecessedCode>
-        <HighlightedCode lang="tsx">{example}</HighlightedCode>
-      </RecessedCode>
-      <h2>3. Check the interaction</h2>
-      <p>
-        Press <Kbd>Tab</Kbd> to focus the picker. Use <Kbd>←</Kbd> and{" "}
-        <Kbd>→</Kbd> to switch options. Without WebGPU the same controls keep
-        working with CSS.
-      </p>
-      <Separator />
-      <h2 id="existing">Keep your existing components</h2>
-      <p>
-        Already using a UI library? OYN works with any UI library. Keep your
-        button and its behavior. Install <code>@oyn/react</code> and wrap the
-        app in <code>OynProvider</code> once.
-      </p>
-      <ol>
-        <li>
-          Call <code>useMaterial({"{ material: ceramic }"})</code> in your
-          component and attach the returned ref to the visible DOM element. It
-          needs room for a canvas child. For an input, use a wrapper.
-        </li>
-        <li>
-          Keep your size, corner radius and focus styles. When{" "}
-          <code>data-oyn-active</code> is present, clear the background, border
-          and shadow. Keep the original styling as the fallback.
-        </li>
-        <li>
-          Set <code>--oyn-elevation</code> in CSS. Try 4px at rest, 8px on hover
-          and 1px while pressed.
-        </li>
-      </ol>
-      <p>
-        For plain HTML, bind a surface directly with <code>@oyn/core</code> and{" "}
-        <code>@oyn/materials</code>.
+        On localhost or HTTPS, inspect the tab list for{" "}
+        <code>data-oyn-active</code>. Without WebGPU, the tabs keep their CSS
+        styles and keyboard controls.
       </p>
       <div className="docs-links">
-        <Button
-          render={
-            <a href="https://github.com/govizlora/oyn/tree/main/registry/ceramic" />
-          }
-        >
-          Registry source ↗
+        <Button variant="primary" render={<Link href="/docs/styling/" />}>
+          Styling →
         </Button>
-        <Button
-          render={
-            <a href="https://github.com/govizlora/oyn/blob/main/packages/react/README.md" />
-          }
-        >
-          React and DOM examples ↗
-        </Button>
-      </div>
-      <div className="docs-links">
-        <Button variant="primary" render={<Link href="/components/" />}>
-          Explore components →
-        </Button>
-        <Button render={<Link href="/docs/ceramic/" />}>
-          Design with Ceramic
+        <Button render={<Link href="/components/" />}>
+          Explore components
         </Button>
       </div>
     </>

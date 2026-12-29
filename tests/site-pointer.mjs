@@ -334,8 +334,16 @@ try {
   assert.equal(await picker.getByRole("tab", { selected: true }).innerText(), "Day");
   await desktop.keyboard.press("ArrowLeft");
   assert.equal(await picker.getByRole("tab", { selected: true }).innerText(), "Month");
-  assert.equal(await desktop.getByRole("tabpanel", { includeHidden: true }).count(), 0);
-  assert.match(await desktop.locator("pre").first().innerText(), /shadcn@latest add .*\/r\/tabs\.json/);
+
+  // The initial HTML contains only the UI SDK steps. The browser cannot
+  // resolve a different route’s fragment until its panel mounts.
+  await desktop.goto(url + "/docs/#plain-render");
+  await desktop.waitForFunction(() => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) return false;
+    const rect = target.getBoundingClientRect();
+    return rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight;
+  });
 
   await desktop.goto(url + "/components/button/");
   const save = desktop.getByRole("button", { name: "Save", exact: true });

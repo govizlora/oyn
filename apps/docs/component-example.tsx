@@ -8,7 +8,8 @@ export async function readExampleSource(file: string) {
   const source = await readFile(join(process.cwd(), file), "utf8");
   return source
     .trimEnd()
-    .replaceAll(/(from\s+["'])@registry\/ceramic\//g, "$1@/components/ui/oyn/");
+    .replace(/^["']use client["'];?\s*/, "")
+    .replaceAll(/(from\s+["'])@registry\/ceramic\//g, "$1./components/ui/oyn/");
 }
 
 export async function ComponentExample({
