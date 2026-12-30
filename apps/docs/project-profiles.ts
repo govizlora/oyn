@@ -1,5 +1,5 @@
 export const repository = "govizlora/oyn";
-export const xHandle = "YuhengO";
+export const xHandle = "yuhengoy";
 export const profiles = [
   {
     name: "GitHub",
