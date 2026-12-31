@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export const metadata = pageMeta(
   "Ceramic — WebGPU Materials for HTML Controls | OYN",
-  "Build a tactile control panel with raised buttons and recessed displays. See how CSS elevation changes light and shadow on a Ceramic surface.",
+  "Build a control panel with raised buttons and recessed displays. See how CSS elevation changes light and shadow on a Ceramic surface.",
   "/docs/ceramic/",
 );
 

@@ -1,14 +1,14 @@
 # [![oyn wordmark above a raised Ceramic tab in a recessed track](assets/oyn-ceramic.png)](https://oyn.dev/)
 
-**OYN — Tactile UI for React and HTML**
+**OYN — React UI Components with Real-Time Materials, Lighting and Shadows**
 
-OYN is an open-source WebGPU UI library for building interfaces that look and feel like physical objects. Its shaders draw materials, reflections and shadows directly on HTML controls.
+OYN is an open-source WebGPU UI library for React and HTML. Use its components or add real-time materials, lighting and shadows to your own controls.
 
 [Try the field recorder](https://oyn.dev/). Move the pointer across the play button and watch the highlight follow its edge. Turn off **Material layer** to see the HTML underneath.
 
 ## What can I build?
 
-- **Skeuomorphic controls.** Press a [Ceramic button](https://oyn.dev/components/button/) or [switch tabs](https://oyn.dev/components/tabs/) to see the raised indicator glide along a recessed track.
+- **Buttons and tabs.** Press a [Ceramic button](https://oyn.dev/components/button/) or [switch tabs](https://oyn.dev/components/tabs/) to see the raised indicator glide along a recessed track.
 - **Physical details.** Show shortcuts with [concave keycaps](https://oyn.dev/components/kbd/) or set a display into a [control panel](https://oyn.dev/docs/ceramic/).
 - **Your own components.** Apply Ceramic to an existing element with [React or the DOM API](packages/react/README.md). Keep your event handlers and use [CSS or Tailwind](https://oyn.dev/docs/styling/) to control depth.
 

@@ -13,8 +13,8 @@ export default function About() {
     <>
       <h1>How OYN works</h1>
       <p>
-        OYN is an open-source UI library for building tactile, skeuomorphic
-        interfaces in React and HTML. On the{" "}
+        OYN uses WebGPU to render materials, lighting and shadows in real time
+        on HTML controls. On the{" "}
         <TextLink href="/">field recorder</TextLink>, turn off the material
         layer. The play button loses its porcelain finish, but you can still
         focus it with Tab and press it with Space.

@@ -8,8 +8,8 @@ import { profiles, repositoryUrl } from "@/project-profiles";
 import { Recorder } from "@/recorder";
 import { origin, pageMeta, previewImage } from "@/meta";
 export const metadata = pageMeta(
-  "OYN — Tactile WebGPU UI Library for React and HTML",
-  "OYN is an open-source WebGPU UI library for React and HTML. Try the field recorder to see real-time lighting, reflections and shadows on ceramic controls.",
+  "OYN — React UI Components with Real-Time Materials, Lighting and Shadows",
+  "OYN is an open-source WebGPU UI library for React and HTML. Try the field recorder to see real-time materials, lighting and shadows in action.",
   "/",
 );
 export default async function Home() {

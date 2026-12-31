@@ -2,8 +2,8 @@ import { pageMeta } from "@/meta";
 import { ComponentGallery } from "@/component-gallery";
 
 export const metadata = pageMeta(
-  "Tactile React Components — OYN",
-  "Explore interactive React components with real-time lighting, from ceramic buttons to sculpted keycaps. Copy the source or install with the shadcn CLI.",
+  "React Component Gallery — OYN",
+  "Try ceramic buttons and sculpted keycaps with real-time lighting and shadows. Copy the source or install with the shadcn CLI.",
   "/components/",
 );
 
