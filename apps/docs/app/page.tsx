@@ -4,12 +4,12 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { InstallCommand } from "@/component-example";
 import { ComponentSamples } from "@/component-samples";
-import { profiles } from "@/project-profiles";
+import { profiles, repositoryUrl } from "@/project-profiles";
 import { Recorder } from "@/recorder";
-import { pageMeta, previewImage } from "@/meta";
+import { origin, pageMeta, previewImage } from "@/meta";
 export const metadata = pageMeta(
-  "oyn — Native HTML UI with GPU-rendered materials",
-  "oyn brings WebGPU materials to native HTML elements. The DOM handles layout and interaction while WebGPU renders the surfaces.",
+  "OYN — Tactile WebGPU UI Library for React and HTML",
+  "OYN is an open-source WebGPU UI library for React and HTML. Try the field recorder to see real-time lighting, reflections and shadows on ceramic controls.",
   "/",
 );
 export default async function Home() {
@@ -24,15 +24,26 @@ export default async function Home() {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "SoftwareSourceCode",
-            name: "oyn",
-            url: "https://oyn.dev/",
-            description: metadata.description,
-            codeRepository: "https://github.com/govizlora/oyn",
-            programmingLanguage: "TypeScript",
-            runtimePlatform: "Web browser",
-            image: previewImage.url,
-          }),
+            "@type": "WebSite",
+            name: "OYN",
+            url: origin,
+            mainEntity: {
+              "@type": "SoftwareSourceCode",
+              name: "OYN",
+              url: origin,
+              "@id": `${origin}/#oyn`,
+              description: metadata.description,
+              codeRepository: repositoryUrl,
+              license: `${repositoryUrl}/blob/main/LICENSE`,
+              codeSampleType: "Library",
+              programmingLanguage: ["TypeScript", "WGSL"],
+              subjectOf: [`${origin}/docs/`, `${origin}/components/`].map(
+                (url) => ({ "@type": "WebPage", url }),
+              ),
+              runtimePlatform: "Web browser",
+              image: previewImage.url,
+            },
+          }).replace(/</g, "\\u003c"),
         }}
       />
       <main className="home-page">

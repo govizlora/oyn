@@ -10,8 +10,8 @@ import { RecessedCode } from "@/code-block";
 import { origin, pageMeta } from "@/meta";
 
 export const metadata = pageMeta(
-  "Getting started · oyn Docs",
-  "Build time range tabs with UI SDK, Base UI or plain React, or add Ceramic to existing tabs.",
+  "Get started with OYN in React",
+  "Install Ceramic Tabs with the shadcn CLI, build tabs with Base UI or plain React, or add WebGPU materials to your existing components.",
   "/docs/",
 );
 

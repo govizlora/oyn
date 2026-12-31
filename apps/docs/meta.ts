@@ -22,7 +22,7 @@ export function pageMeta(
       title,
       description,
       url: path,
-      siteName: "oyn",
+      siteName: "OYN",
       type: "website",
       images: [previewImage],
     },

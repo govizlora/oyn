@@ -42,8 +42,11 @@ export async function generateMetadata({
 }: PageProps<"/components/[slug]">) {
   const page = await readPage(params);
   return pageMeta(
-    page.data.title + " · oyn Components",
-    page.data.description ?? "",
+    `React ${page.data.title} — OYN Components`,
+    [
+      page.data.description,
+      "Try the live example and copy the React source.",
+    ].join(" "),
     page.url + "/",
   );
 }

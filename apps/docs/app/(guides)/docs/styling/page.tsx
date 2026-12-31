@@ -4,8 +4,8 @@ import { Snippet, Source } from "@/guide-code";
 import { pageMeta } from "@/meta";
 
 export const metadata = pageMeta(
-  "Styling · oyn Docs",
-  "Style Ceramic tabs with plain CSS or Tailwind utilities.",
+  "Styling OYN Components with CSS and Tailwind",
+  "Compare CSS and Tailwind examples for Ceramic tabs. Control the track depth and tab height, and set fallback styles for browsers without WebGPU.",
   "/docs/styling/",
 );
 

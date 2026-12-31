@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "@registry/ceramic/link";
 import { ThemeSwitch } from "../theme-switch";
 import { ComponentGallery } from "./component-gallery";
 import { FavoriteButton, TakeTabs } from "./home-controls";
@@ -11,7 +12,9 @@ export function ComponentSamples({ install }: { install: ReactNode }) {
         <ThemeSwitch />
       </div>
       <p>
-        Native HTML handles input. WebGPU draws the surfaces and reflections.
+        <Link href="/about/">OYN</Link> is an open-source WebGPU UI library for
+        React and HTML. Move your pointer across the ceramic controls to see how
+        light catches their edges.
       </p>
       <ComponentGallery
         previews={{ button: <FavoriteButton />, tabs: <TakeTabs /> }}
